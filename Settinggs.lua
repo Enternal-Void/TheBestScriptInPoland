@@ -84,12 +84,12 @@ local GUI_STYLES = {
 }
 
 local STYLE_PRESETS = {
-	["mojstyl"] = { GuiColor = nil, TextColor = nil, GradA = nil, GradB = nil, StrokeColor = nil, StrokeThickness = 1.5, Transparency = 0.14, Angle = 45 },
-	["Ban600"] = { GuiColor = "Red", TextColor = "White", GradA = Color3.fromRGB(55, 6, 12), GradB = Color3.fromRGB(130, 18, 34), StrokeColor = Color3.fromRGB(145, 20, 38), StrokeThickness = 2.2, Transparency = 0.06, Angle = 135 },
-	["administracja"] = { GuiColor = "Gold", TextColor = "Yellow", GradA = Color3.fromRGB(55, 32, 6), GradB = Color3.fromRGB(130, 96, 18), StrokeColor = Color3.fromRGB(140, 102, 20), StrokeThickness = 2.0, Transparency = 0.08, Angle = 35 },
-	["Enternal-Void"] = { GuiColor = "Purple", TextColor = "Violet", GradA = Color3.fromRGB(18, 6, 42), GradB = Color3.fromRGB(56, 18, 115), StrokeColor = Color3.fromRGB(86, 14, 118), StrokeThickness = 1.9, Transparency = 0.15, Angle = 120 },
-	["bladscript"] = { GuiColor = "Coral", TextColor = "Pink", GradA = Color3.fromRGB(45, 8, 14), GradB = Color3.fromRGB(125, 36, 36), StrokeColor = Color3.fromRGB(130, 18, 34), StrokeThickness = 2.1, Transparency = 0.08, Angle = 90 },
-	["hackingto"] = { GuiColor = "Green", TextColor = "Mint", GradA = Color3.fromRGB(4, 26, 10), GradB = Color3.fromRGB(18, 95, 28), StrokeColor = Color3.fromRGB(10, 105, 72), StrokeThickness = 1.9, Transparency = 0.08, Angle = 150 },
+	["mojstyl"] = { GuiColor = nil, TextColor = nil, StrokeColor = nil, StrokeThickness = 1.5 },
+	["Ban600"] = { GuiColor = "Red", TextColor = "White", StrokeColor = Color3.fromRGB(145, 20, 38), StrokeThickness = 2.2 },
+	["administracja"] = { GuiColor = "Gold", TextColor = "Yellow", StrokeColor = Color3.fromRGB(140, 102, 20), StrokeThickness = 2.0 },
+	["Enternal-Void"] = { GuiColor = "Purple", TextColor = "Violet", StrokeColor = Color3.fromRGB(86, 14, 118), StrokeThickness = 1.9 },
+	["bladscript"] = { GuiColor = "Coral", TextColor = "Pink", StrokeColor = Color3.fromRGB(130, 18, 34), StrokeThickness = 2.1 },
+	["hackingto"] = { GuiColor = "Green", TextColor = "Mint", StrokeColor = Color3.fromRGB(10, 105, 72), StrokeThickness = 1.9 },
 }
 
 local LANGUAGES = {
@@ -203,6 +203,20 @@ local TRANSLATIONS = {
 		UnloadDisclaimer = "після вивантаження скрипту всі функції буде вимкнено автоматично, але не хвилюйтеся: якщо було ввімкнено автозбереження та автозапуск, ваші налаштування запам'ятаються і запустяться під час наступного запуску через ваш екзекутор :>",
 		SeparateInfo = "Активне GUI для цієї мовної версії.",
 	},
+}
+
+local SYSTEM_COREGUI_NAMES = {
+	RobloxGui = true,
+	TopBar = true,
+	TopBarApp = true,
+	Chat = true,
+	BubbleChat = true,
+	Backpack = true,
+	PlayerList = true,
+	EmotesMenu = true,
+	PurchasePrompt = true,
+	DevConsoleMaster = true,
+	ThemeProvider = true,
 }
 
 local function makeDefaultState()
@@ -400,7 +414,6 @@ local function Init(Window, WindUI)
 	local waitingForKey = false
 	local connections = {}
 	local uiElements = {}
-	local styleDecorations = {}
 
 	local function registerEl(key, el)
 		uiElements[key] = el
@@ -476,107 +489,88 @@ local function Init(Window, WindUI)
 		PublishEV()
 	end
 
-	-- Zwraca wylacznie ScreenGui nalezace do naszego okna WindUI / Enternal-Void (nigdy GUI samej gry)
-	local function isOurWindUIGui(gui)
-		if not gui or not gui:IsA("ScreenGui") then return false end
-		local name = tostring(gui.Name)
-		if name == "WindUI" or name == "EnternalVoid_WindUI" then
-			return true
-		end
-		if name:find("WindUI") or name:find("EnternalVoid") or name:find("Enternal%-Void") then
-			return true
-		end
-		local ok, hasOurTitle = pcall(function()
-			for _, d in ipairs(gui:GetDescendants()) do
-				if (d:IsA("TextLabel") or d:IsA("TextButton")) and tostring(d.Text):find("Enternal%-Void") then
-					return true
-				end
-			end
-			return false
-		end)
-		return ok and hasOurTitle
-	end
-
-	local function findOurTargetGuis()
-		local targets = {}
+	local function findColorTargetGuis()
 		local seen = {}
+		local matched = {}
 
-		local function addGui(g)
-			if typeof(g) == "Instance" and g:IsA("ScreenGui") and not seen[g] then
-				seen[g] = true
-				table.insert(targets, g)
+		local function addMatched(gui)
+			if typeof(gui) == "Instance" and gui:IsA("ScreenGui") and not seen[gui] then
+				seen[gui] = true
+				table.insert(matched, gui)
 			end
 		end
 
 		if type(Window) == "table" then
-			for _, field in ipairs({ "Gui", "ScreenGui", "Root", "Instance", "MainFrame" }) do
+			for _, field in ipairs({ "Gui", "ScreenGui", "Root", "Instance", "MainFrame", "Holder" }) do
 				local ref = Window[field]
 				if typeof(ref) == "Instance" then
-					if ref:IsA("ScreenGui") then
-						addGui(ref)
-					else
-						addGui(ref:FindFirstAncestorWhichIsA("ScreenGui"))
-					end
+					local sg = ref:IsA("ScreenGui") and ref or ref:FindFirstAncestorWhichIsA("ScreenGui")
+					addMatched(sg)
 				end
 			end
 		end
 
+		-- Szukamy po nazwie lub po zawartosci (np. "Enternal-Void" / "WindUI")
 		local pg = LocalPlayer and LocalPlayer:FindFirstChildOfClass("PlayerGui")
 		for _, container in ipairs({ CoreGui, pg }) do
 			if container then
 				for _, gui in ipairs(container:GetChildren()) do
-					if isOurWindUIGui(gui) then
-						addGui(gui)
+					if gui:IsA("ScreenGui") and not SYSTEM_COREGUI_NAMES[tostring(gui.Name)] then
+						local n = tostring(gui.Name)
+						if n == "WindUI" or n:find("WindUI") or n:find("Enternal") then
+							addMatched(gui)
+						else
+							local ok, hasTitle = pcall(function()
+								for _, d in ipairs(gui:GetDescendants()) do
+									if (d:IsA("TextLabel") or d:IsA("TextButton")) and tostring(d.Text):find("Enternal%-Void") then
+										return true
+									end
+								end
+								return false
+							end)
+							if ok and hasTitle then
+								addMatched(gui)
+							end
+						end
 					end
 				end
 			end
 		end
 
-		return targets
-	end
+		if #matched > 0 then
+			return matched
+		end
 
-	local function clearStyleDecorations()
-		for _, obj in ipairs(styleDecorations) do destroySafe(obj) end
-		table.clear(styleDecorations)
+		-- Awaryjnie: non-system ScreenGui w CoreGui (executorowe GUI / WindUI)
+		for _, gui in ipairs(CoreGui:GetChildren()) do
+			if gui:IsA("ScreenGui") and not SYSTEM_COREGUI_NAMES[tostring(gui.Name)] then
+				addMatched(gui)
+			end
+		end
+
+		return matched
 	end
 
 	local function applyVisualStyleAndColors()
 		if not alive then return end
-		clearStyleDecorations()
 		local guiColor = getColor3(State.GuiColorName, 0)
 		local textColor = getColor3(State.TextColorName, 2)
 		local preset = STYLE_PRESETS[State.GuiStyle] or STYLE_PRESETS["mojstyl"]
 		local strokeColor = preset.StrokeColor or guiColor
-		local gradA = preset.GradA or guiColor:Lerp(COLORS_MAP.Black, 0.45)
-		local gradB = preset.GradB or guiColor:Lerp(COLORS_MAP.White, 0.12)
 
 		pcall(function()
-			for _, root in ipairs(findOurTargetGuis()) do
+			for _, root in ipairs(findColorTargetGuis()) do
 				for _, desc in ipairs(root:GetDescendants()) do
 					if desc:IsA("TextLabel") or desc:IsA("TextButton") or desc:IsA("TextBox") then
 						desc.TextColor3 = textColor
-						if desc:IsA("TextButton") and desc.BackgroundTransparency < 0.99 then
-							desc.BackgroundColor3 = guiColor:Lerp(COLORS_MAP.Black, 0.25)
-						end
 					elseif desc:IsA("UIStroke") then
 						desc.Color = strokeColor
-						desc.Thickness = preset.StrokeThickness or 1.6
-					elseif desc:IsA("Frame") or desc:IsA("ScrollingFrame") or desc:IsA("CanvasGroup") then
+						if preset.StrokeThickness then
+							desc.Thickness = preset.StrokeThickness
+						end
+					elseif desc:IsA("Frame") or desc:IsA("ScrollingFrame") then
 						if desc.BackgroundTransparency < 0.99 and desc.Size ~= UDim2.fromScale(1, 1) then
 							desc.BackgroundColor3 = guiColor
-							if State.GuiStyle ~= "mojstyl" and desc.AbsoluteSize.X > 120 and desc.AbsoluteSize.Y > 32 then
-								local grad = desc:FindFirstChildOfClass("UIGradient")
-								if not grad then
-									grad = Instance.new("UIGradient")
-									grad.Parent = desc
-									table.insert(styleDecorations, grad)
-								end
-								grad.Rotation = preset.Angle or 45
-								grad.Color = ColorSequence.new({
-									ColorSequenceKeypoint.new(0, gradA),
-									ColorSequenceKeypoint.new(1, gradB),
-								})
-							end
 						end
 					end
 				end
@@ -677,7 +671,6 @@ local function Init(Window, WindUI)
 		if not alive then return end
 		applyMemorizedLanguageOnShutdown()
 		alive = false
-		clearStyleDecorations()
 		for _, conn in ipairs(connections) do
 			pcall(function() if conn and typeof(conn.Disconnect) == "function" then conn:Disconnect() end end)
 		end
@@ -701,7 +694,7 @@ local function Init(Window, WindUI)
 	EV.Tabs.settings = Tab
 	EV.TabRegistry.TabSettings = Tab
 
-	-- 1. Style GUI i kolory (20 kolorow + Rainbow) — tylko na naszym GUI WindUI
+	-- 1. Style GUI i kolory (20 kolorow + Rainbow)
 	local SecStyles = registerEl("SecStyles", Tab:Section({ Title = t("SecStyles"), Icon = "palette", Opened = true }))
 	local GuiColorDropdown, TextColorDropdown
 
