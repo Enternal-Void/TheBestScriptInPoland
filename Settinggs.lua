@@ -1,7 +1,6 @@
 local Players = game:GetService("Players")
 local HttpService = game:GetService("HttpService")
 local UserInputService = game:GetService("UserInputService")
-local RunService = game:GetService("RunService")
 local CoreGui = game:GetService("CoreGui")
 local Debris = game:GetService("Debris")
 
@@ -64,16 +63,16 @@ local GUI_COLORS = {
 
 -- 10 kolorow liter
 local TEXT_COLORS = {
-	{ Name = "PureWhite",   Hex = "#ffffff" },
-	{ Name = "SoftSnow",    Hex = "#f1f5f9" },
-	{ Name = "MatrixLime",  Hex = "#86efac" },
-	{ Name = "IceCyan",     Hex = "#67e8f9" },
-	{ Name = "WarmCream",   Hex = "#fef08a" },
-	{ Name = "PeachGlow",   Hex = "#fdba74" },
-	{ Name = "RoseQuartz",  Hex = "#fda4af" },
-	{ Name = "LavenderMist",Hex = "#d8b4fe" },
-	{ Name = "SkyBreeze",   Hex = "#93c5fd" },
-	{ Name = "PitchBlack",  Hex = "#09090b" },
+	{ Name = "PureWhite",    Hex = "#ffffff" },
+	{ Name = "SoftSnow",     Hex = "#f1f5f9" },
+	{ Name = "MatrixLime",   Hex = "#86efac" },
+	{ Name = "IceCyan",      Hex = "#67e8f9" },
+	{ Name = "WarmCream",    Hex = "#fef08a" },
+	{ Name = "PeachGlow",    Hex = "#fdba74" },
+	{ Name = "RoseQuartz",   Hex = "#fda4af" },
+	{ Name = "LavenderMist", Hex = "#d8b4fe" },
+	{ Name = "SkyBreeze",    Hex = "#93c5fd" },
+	{ Name = "PitchBlack",   Hex = "#09090b" },
 }
 
 -- 6 stylow GUI dopasowanych do nazwy
@@ -88,59 +87,64 @@ local GUI_STYLES = {
 
 local STYLE_PRESETS = {
 	["mojstyl"] = {
-		Transparency = 0.08,
-		StrokeColor = nil, -- uzyje wybranego koloru GUI
-		DefaultGuiColor = nil,
-		DefaultTextColor = nil,
+		GuiColor = nil,
+		TextColor = nil,
+		StrokeHex = nil,
+		Transparency = 0.12,
+		Tag = "CUSTOM",
 	},
 	["Ban600"] = {
-		Transparency = 0.02,
-		StrokeColor = Color3.fromHex("#e11d48"),
-		DefaultGuiColor = "CrimsonBan",
-		DefaultTextColor = "RoseQuartz",
+		GuiColor = "ScarletAlert",
+		TextColor = "PureWhite",
+		StrokeHex = "#ff1e42",
+		Transparency = 0.04,
+		Tag = "BAN-600",
 	},
 	["administracja"] = {
-		Transparency = 0.05,
-		StrokeColor = Color3.fromHex("#d97706"),
-		DefaultGuiColor = "AmberAdmin",
-		DefaultTextColor = "WarmCream",
+		GuiColor = "AmberAdmin",
+		TextColor = "WarmCream",
+		StrokeHex = "#f59e0b",
+		Transparency = 0.08,
+		Tag = "ADMIN",
 	},
 	["Enternal-Void"] = {
-		Transparency = 0.14,
-		StrokeColor = Color3.fromHex("#7c3aed"),
-		DefaultGuiColor = "VoidViolet",
-		DefaultTextColor = "LavenderMist",
+		GuiColor = "VoidViolet",
+		TextColor = "LavenderMist",
+		StrokeHex = "#a855f7",
+		Transparency = 0.16,
+		Tag = "VOID",
 	},
 	["bladscript"] = {
-		Transparency = 0.03,
-		StrokeColor = Color3.fromHex("#ef4444"),
-		DefaultGuiColor = "ScarletAlert",
-		DefaultTextColor = "PureWhite",
+		GuiColor = "CrimsonBan",
+		TextColor = "RoseQuartz",
+		StrokeHex = "#ef4444",
+		Transparency = 0.05,
+		Tag = "ERROR",
 	},
 	["hackingto"] = {
-		Transparency = 0.06,
-		StrokeColor = Color3.fromHex("#18c964"),
-		DefaultGuiColor = "DarkGreen",
-		DefaultTextColor = "MatrixLime",
+		GuiColor = "DarkGreen",
+		TextColor = "MatrixLime",
+		StrokeHex = "#22c55e",
+		Transparency = 0.08,
+		Tag = "HACK",
 	},
 }
 
 -- 8 jezykow z flagami i nazwa w natywnym jezyku
 local LANGUAGES = {
-	{ Label = "🇬🇧 English",     Code = "en" },
-	{ Label = "🇵🇱 Polski",      Code = "pl" },
-	{ Label = "🇩🇪 Deutsch",     Code = "de" },
-	{ Label = "🇪🇸 Español",     Code = "es" },
-	{ Label = "🇫🇷 Français",    Code = "fr" },
-	{ Label = "🇮🇹 Italiano",    Code = "it" },
-	{ Label = "🇵🇹 Português",   Code = "pt" },
-	{ Label = "🇺🇦 Українська",  Code = "uk" },
+	{ Label = "🇬🇧 English",    Code = "en" },
+	{ Label = "🇵🇱 Polski",     Code = "pl" },
+	{ Label = "🇩🇪 Deutsch",    Code = "de" },
+	{ Label = "🇪🇸 Español",    Code = "es" },
+	{ Label = "🇫🇷 Français",   Code = "fr" },
+	{ Label = "🇮🇹 Italiano",   Code = "it" },
+	{ Label = "🇵🇹 Português",  Code = "pt" },
+	{ Label = "🇺🇦 Українська", Code = "uk" },
 }
 
 local TRANSLATIONS = {
 	en = {
 		ScriptName = "Enternal-Void",
-		SubTitle = "99 Nights Hub • Settings",
 		TabSettings = "Settings",
 		SecStyles = "GUI Styles & Colors",
 		SecSound = "Notification Sounds",
@@ -166,14 +170,14 @@ local TRANSLATIONS = {
 		AutoSaveOnStart = "Auto-Save on Startup",
 		UnloadBtn = "Unload Script Enternal-Void",
 		UnloadDisclaimer = "after unloading the script all features will be turned off automatically, but don't worry if you had auto-save and auto-run enabled your script setting will be remembered and on the next launch of the script through your executor your setting will start :>",
-		SoundSaved = "Added sound to Your Sounds: ",
-		SavedNow = "Settings saved.",
+		SoundSaved = "Added to Your Sounds: ",
+		InvalidSound = "Enter a valid sound ID or URL.",
 		DefaultRestored = "Default mode restored (English, Dark Green, White text).",
 		AutoStartEnabled = "Auto-Save on Startup enabled.",
+		StyleApplied = "Applied GUI style: ",
 	},
 	pl = {
-		ScriptName = "Enternal-Void",
-		SubTitle = "99 Nights Hub • Ustawienia",
+		ScriptName = "Enternal-Void (PL)",
 		TabSettings = "Ustawienia",
 		SecStyles = "Style GUI i kolory",
 		SecSound = "Dźwięki powiadomień",
@@ -200,13 +204,13 @@ local TRANSLATIONS = {
 		UnloadBtn = "Rozładuj skrypt Enternal-Void",
 		UnloadDisclaimer = "po rozładowaniu skryptu wszystkie funkcje zostaną wyłączone samodzielnie, ale spokojnie — jeżeli miałeś włączony autozapis i autoodpalanie, twoje ustawienie skryptu się zapamięta i przy następnym uruchomieniu skryptu przez swój executor odpali się twoje ustawienie :>",
 		SoundSaved = "Dodano do Twoje dźwięki: ",
-		SavedNow = "Zapisano ustawienia.",
+		InvalidSound = "Wpisz poprawny link URL lub ID dźwięku.",
 		DefaultRestored = "Przywrócono tryb domyślny (angielski, ciemnozielony, białe napisy).",
 		AutoStartEnabled = "Włączono automatyczne zapisywanie przy uruchomieniu.",
+		StyleApplied = "Ustawiono styl GUI: ",
 	},
 	de = {
-		ScriptName = "Enternal-Void",
-		SubTitle = "99 Nights Hub • Einstellungen",
+		ScriptName = "Enternal-Void (DE)",
 		TabSettings = "Einstellungen",
 		SecStyles = "GUI-Stile & Farben",
 		SecSound = "Benachrichtigungstöne",
@@ -233,13 +237,13 @@ local TRANSLATIONS = {
 		UnloadBtn = "Skript Enternal-Void entladen",
 		UnloadDisclaimer = "nach dem Entladen des Skripts werden alle Funktionen automatisch deaktiviert, aber keine Sorge: Wenn Autosave und Autostart aktiviert waren, bleiben deine Einstellungen gespeichert und starten beim nächsten Ausführen über deinen Executor :>",
 		SoundSaved = "Zu Deine Sounds hinzugefügt: ",
-		SavedNow = "Einstellungen gespeichert.",
+		InvalidSound = "Gib eine gültige Sound-URL oder ID ein.",
 		DefaultRestored = "Standardmodus wiederhergestellt (Englisch, Dunkelgrün, Weiß).",
 		AutoStartEnabled = "Automatisches Speichern beim Start aktiviert.",
+		StyleApplied = "GUI-Stil gesetzt: ",
 	},
 	es = {
-		ScriptName = "Enternal-Void",
-		SubTitle = "99 Nights Hub • Ajustes",
+		ScriptName = "Enternal-Void (ES)",
 		TabSettings = "Ajustes",
 		SecStyles = "Estilos GUI y colores",
 		SecSound = "Sonidos de notificación",
@@ -266,13 +270,13 @@ local TRANSLATIONS = {
 		UnloadBtn = "Descargar script Enternal-Void",
 		UnloadDisclaimer = "al descargar el script todas las funciones se apagarán automáticamente, pero tranquilo: si tenías autoguardado y autoarranque activos, tu configuración se recordará y se cargará al volver a ejecutarlo en tu executor :>",
 		SoundSaved = "Añadido a Tus sonidos: ",
-		SavedNow = "Ajustes guardados.",
+		InvalidSound = "Introduce un enlace URL o ID válido.",
 		DefaultRestored = "Modo por defecto restaurado (Inglés, Verde oscuro, Blanco).",
 		AutoStartEnabled = "Guardado automático al iniciar activado.",
+		StyleApplied = "Estilo GUI aplicado: ",
 	},
 	fr = {
-		ScriptName = "Enternal-Void",
-		SubTitle = "99 Nights Hub • Paramètres",
+		ScriptName = "Enternal-Void (FR)",
 		TabSettings = "Paramètres",
 		SecStyles = "Styles GUI et couleurs",
 		SecSound = "Sons de notification",
@@ -299,13 +303,13 @@ local TRANSLATIONS = {
 		UnloadBtn = "Décharger le script Enternal-Void",
 		UnloadDisclaimer = "après le déchargement du script, toutes les fonctions seront désactivées automatiquement, mais pas d'inquiétude : si la sauvegarde auto et le lancement auto étaient activés, vos réglages seront mémorisés au prochain lancement via votre exécuteur :>",
 		SoundSaved = "Ajouté à Vos sons : ",
-		SavedNow = "Paramètres enregistrés.",
+		InvalidSound = "Entrez un lien URL ou un ID audio valide.",
 		DefaultRestored = "Mode par défaut restauré (Anglais, Vert foncé, Texte blanc).",
 		AutoStartEnabled = "Sauvegarde auto au démarrage activée.",
+		StyleApplied = "Style GUI appliqué : ",
 	},
 	it = {
-		ScriptName = "Enternal-Void",
-		SubTitle = "99 Nights Hub • Impostazioni",
+		ScriptName = "Enternal-Void (IT)",
 		TabSettings = "Impostazioni",
 		SecStyles = "Stili GUI e colori",
 		SecSound = "Suoni di notifica",
@@ -332,13 +336,13 @@ local TRANSLATIONS = {
 		UnloadBtn = "Scarica script Enternal-Void",
 		UnloadDisclaimer = "dopo aver scaricato lo script tutte le funzioni verranno disattivate automaticamente, ma niente paura: se avevi attivato salvataggio automatico e avvio automatico, le tue impostazioni resteranno salvate al prossimo avvio tramite executor :>",
 		SoundSaved = "Aggiunto a I tuoi suoni: ",
-		SavedNow = "Impostazioni salvate.",
+		InvalidSound = "Inserisci un link URL o ID audio valido.",
 		DefaultRestored = "Modalità predefinita ripristinata (Inglese, Verde scuro, Bianco).",
 		AutoStartEnabled = "Salvataggio automatico all'avvio attivato.",
+		StyleApplied = "Stile GUI applicato: ",
 	},
 	pt = {
-		ScriptName = "Enternal-Void",
-		SubTitle = "99 Nights Hub • Configurações",
+		ScriptName = "Enternal-Void (PT)",
 		TabSettings = "Configurações",
 		SecStyles = "Estilos GUI e cores",
 		SecSound = "Sons de notificação",
@@ -365,13 +369,13 @@ local TRANSLATIONS = {
 		UnloadBtn = "Descarregar script Enternal-Void",
 		UnloadDisclaimer = "após descarregar o script todas as funções serão desligadas automaticamente, mas fique tranquilo: se você ativou salvamento automático e início automático, sua configuração ficará salva para a próxima execução no seu executor :>",
 		SoundSaved = "Adicionado a Seus sons: ",
-		SavedNow = "Configurações salvas.",
+		InvalidSound = "Insira um link URL ou ID de áudio válido.",
 		DefaultRestored = "Modo padrão restaurado (Inglês, Verde-escuro, Texto branco).",
 		AutoStartEnabled = "Salvar automaticamente ao iniciar ativado.",
+		StyleApplied = "Estilo GUI aplicado: ",
 	},
 	uk = {
-		ScriptName = "Enternal-Void",
-		SubTitle = "99 Nights Hub • Налаштування",
+		ScriptName = "Enternal-Void (UA)",
 		TabSettings = "Налаштування",
 		SecStyles = "Стилі GUI та кольори",
 		SecSound = "Звуки сповіщень",
@@ -398,9 +402,10 @@ local TRANSLATIONS = {
 		UnloadBtn = "Вивантажити скрипт Enternal-Void",
 		UnloadDisclaimer = "після вивантаження скрипту всі функції буде вимкнено автоматично, але не хвилюйтеся: якщо було ввімкнено автозбереження та автозапуск, ваші налаштування запам'ятаються і запустяться під час наступного запуску через ваш екзекутор :>",
 		SoundSaved = "Додано до Твої звуки: ",
-		SavedNow = "Налаштування збережено.",
+		InvalidSound = "Введіть коректне посилання URL або ID звуку.",
 		DefaultRestored = "Відновлено стандартний режим (Англійська, Темно-зелений, Білий).",
 		AutoStartEnabled = "Автозбереження під час запуску ввімкнено.",
+		StyleApplied = "Застосовано стиль GUI: ",
 	},
 }
 
@@ -477,7 +482,7 @@ local function normalizeSoundUrl(raw)
 	if tonumber(s) then
 		return "rbxassetid://" .. tostring(tonumber(s))
 	end
-	return s
+	return nil
 end
 
 local function findGuiColorHex(name)
@@ -538,8 +543,22 @@ local function setTitleSafe(obj, text)
 			obj:SetTitle(text)
 		elseif typeof(obj.Set) == "function" then
 			obj:Set({ Title = text })
-		elseif type(obj.Title) == "string" then
+		end
+		if type(obj.Title) == "string" then
 			obj.Title = text
+		end
+		for _, field in ipairs({ "TitleLabel", "Label", "TextLabel", "Button", "Instance", "Frame" }) do
+			local sub = obj[field]
+			if typeof(sub) == "Instance" then
+				if sub:IsA("TextLabel") or sub:IsA("TextButton") then
+					sub.Text = text
+				else
+					local lbl = sub:FindFirstChildWhichIsA("TextLabel", true)
+					if lbl then
+						lbl.Text = text
+					end
+				end
+			end
 		end
 	end)
 end
@@ -582,17 +601,6 @@ local function setDropdownValuesSafe(dd, values, selected)
 	end)
 end
 
-local function setToggleSafe(tgl, val)
-	if not tgl then return end
-	pcall(function()
-		if typeof(tgl.SetValue) == "function" then
-			tgl:SetValue(val)
-		elseif typeof(tgl.Set) == "function" then
-			tgl:Set(val)
-		end
-	end)
-end
-
 local function destroySafe(item)
 	if not item then return end
 	pcall(function()
@@ -602,26 +610,6 @@ local function destroySafe(item)
 			item:Destroy()
 		end
 	end)
-end
-
--- Rozladowanie poprzedniej instancji przed ponownym odpaleniem
-local function CleanupPrevious()
-	if type(EV.ActiveUnload) == "function" then
-		pcall(EV.ActiveUnload)
-	end
-	if type(EV.ActiveFeatures) == "table" then
-		for key, feat in pairs(EV.ActiveFeatures) do
-			destroySafe(feat)
-			EV.ActiveFeatures[key] = nil
-		end
-	end
-	if EV.Window then
-		destroySafe(EV.Window)
-		EV.Window = nil
-	end
-	EV.Tabs = {}
-	EV.Modules = {}
-	PublishEV()
 end
 
 local function loadInitialState()
@@ -640,7 +628,6 @@ local function loadInitialState()
 		base.AutoSaveOnStart = true
 		base.AutoSave12s = saved.AutoSave12s == true
 	else
-		-- Tryb domyslny: jezyk angielski, kolor ciemnozielony, biale napisy
 		base.LanguageCode = "en"
 		base.LanguageLabel = "🇬🇧 English"
 		base.GuiColorName = "DarkGreen"
@@ -704,29 +691,37 @@ local function Init(Window, WindUI)
 		end
 		local url = State.YourSoundEnabled and getSelectedSoundUrl() or DEFAULT_SOUND
 		pcall(function()
+			local parentTarget = CoreGui
 			local sound = Instance.new("Sound")
+			sound.Name = "EV_NotifSound"
 			sound.SoundId = url
-			sound.Volume = 0.8
-			sound.Parent = workspace
+			sound.Volume = 0.85
+			sound.Parent = parentTarget
 			sound:Play()
-			Debris:AddItem(sound, 5)
+			Debris:AddItem(sound, 6)
 		end)
 	end
 
-	local function notify(msg)
+	local function notify(msg, customTitle)
 		if not alive or type(msg) ~= "string" or msg == "" then return end
 		playNotificationSound()
 		if WindUI and typeof(WindUI.Notify) == "function" then
 			pcall(function()
 				WindUI:Notify({
-					Title = t("ScriptName"),
+					Title = customTitle or t("ScriptName"),
 					Content = msg,
 					Icon = "bell",
 					Duration = 3,
+					Sound = not State.MuteSound,
 				})
 			end)
 		end
 	end
+
+	EV.Notify = function(content, title)
+		notify(content, title)
+	end
+	EV.PlaySound = playNotificationSound
 
 	local function persistNow()
 		if not alive then return end
@@ -738,12 +733,30 @@ local function Init(Window, WindUI)
 		PublishEV()
 	end
 
+	local function findTargetGuis()
+		local targets = {}
+		local pg = LocalPlayer and LocalPlayer:FindFirstChildOfClass("PlayerGui")
+		for _, container in ipairs({ CoreGui, pg }) do
+			if container then
+				for _, gui in ipairs(container:GetChildren()) do
+					if gui:IsA("ScreenGui") then
+						local n = tostring(gui.Name):lower()
+						if n:find("wind") or n:find("void") or n:find("enternal") then
+							table.insert(targets, gui)
+						end
+					end
+				end
+			end
+		end
+		return targets
+	end
+
 	local function applyVisualStyleAndColors()
 		if not alive then return end
 		local guiColor = Color3.fromHex(findGuiColorHex(State.GuiColorName))
 		local textColor = Color3.fromHex(findTextColorHex(State.TextColorName))
 		local preset = STYLE_PRESETS[State.GuiStyle] or STYLE_PRESETS["mojstyl"]
-		local strokeColor = preset.StrokeColor or guiColor
+		local strokeColor = preset.StrokeHex and Color3.fromHex(preset.StrokeHex) or guiColor
 
 		pcall(function()
 			if Window and typeof(Window.SetTitle) == "function" then
@@ -752,46 +765,38 @@ local function Init(Window, WindUI)
 		end)
 
 		pcall(function()
-			local themeId = "EV_" .. tostring(State.GuiStyle) .. "_" .. tostring(State.GuiColorName)
+			local themeName = "EVTheme_" .. tostring(State.GuiStyle) .. "_" .. tostring(State.GuiColorName) .. "_" .. tostring(State.TextColorName)
 			if WindUI and typeof(WindUI.AddTheme) == "function" then
 				WindUI:AddTheme({
-					Name = themeId,
+					Name = themeName,
 					Accent = guiColor,
 					Text = textColor,
 					Primary = guiColor,
 					Secondary = strokeColor,
+					Outline = strokeColor,
 				})
 			end
 			if Window and typeof(Window.SetTheme) == "function" then
-				Window:SetTheme(themeId)
+				Window:SetTheme(themeName)
+			elseif WindUI and typeof(WindUI.SetTheme) == "function" then
+				WindUI:SetTheme(themeName)
 			end
 		end)
 
 		pcall(function()
-			local targets = {}
-			local pg = LocalPlayer and LocalPlayer:FindFirstChildOfClass("PlayerGui")
-			for _, container in ipairs({ CoreGui, pg }) do
-				if container then
-					for _, gui in ipairs(container:GetChildren()) do
-						if gui:IsA("ScreenGui") then
-							local n = tostring(gui.Name):lower()
-							if n:find("wind") or n:find("void") or n:find("enternal") then
-								table.insert(targets, gui)
-							end
-						end
-					end
-				end
-			end
-
-			for _, root in ipairs(targets) do
+			for _, root in ipairs(findTargetGuis()) do
 				for _, desc in ipairs(root:GetDescendants()) do
-					if desc:IsA("Frame") or desc:IsA("ScrollingFrame") then
-						desc.BackgroundColor3 = guiColor
-						desc.BackgroundTransparency = math.clamp(preset.Transparency or 0.08, 0, 0.85)
-					elseif desc:IsA("TextLabel") or desc:IsA("TextButton") or desc:IsA("TextBox") then
+					if desc:IsA("TextLabel") or desc:IsA("TextButton") or desc:IsA("TextBox") then
 						desc.TextColor3 = textColor
+						if desc.Text == "Enternal-Void" or desc.Text:find("^Enternal%-Void") then
+							desc.Text = t("ScriptName")
+						end
 					elseif desc:IsA("UIStroke") then
 						desc.Color = strokeColor
+					elseif desc:IsA("Frame") or desc:IsA("ScrollingFrame") then
+						if desc.BackgroundTransparency < 0.98 and desc.Size ~= UDim2.fromScale(1, 1) then
+							desc.BackgroundColor3 = guiColor
+						end
 					end
 				end
 			end
@@ -835,6 +840,12 @@ local function Init(Window, WindUI)
 		setTitleSafe(uiElements.SecUnload, t("SecUnload"))
 		setTitleSafe(uiElements.UnloadBtn, t("UnloadBtn"))
 		setDescSafe(uiElements.UnloadBtn, t("UnloadDisclaimer"))
+
+		pcall(function()
+			if Window and typeof(Window.SetTitle) == "function" then
+				Window:SetTitle(t("ScriptName"))
+			end
+		end)
 
 		if type(EV.OnLanguageChanged) == "function" then
 			pcall(EV.OnLanguageChanged, State.LanguageCode)
@@ -895,6 +906,9 @@ local function Init(Window, WindUI)
 		Opened = true,
 	}))
 
+	local GuiColorDropdown = nil
+	local TextColorDropdown = nil
+
 	registerEl("GuiStyle", SecStyles:Dropdown({
 		Title = t("GuiStyle"),
 		Icon = "sparkles",
@@ -907,21 +921,24 @@ local function Init(Window, WindUI)
 				State.GuiStyle = val
 				local preset = STYLE_PRESETS[val]
 				if preset and val ~= "mojstyl" then
-					if preset.DefaultGuiColor then
-						State.GuiColorName = preset.DefaultGuiColor
-						State.GuiColorHex = findGuiColorHex(preset.DefaultGuiColor)
+					if preset.GuiColor then
+						State.GuiColorName = preset.GuiColor
+						State.GuiColorHex = findGuiColorHex(preset.GuiColor)
+						setDropdownValuesSafe(GuiColorDropdown, getGuiColorNames(), State.GuiColorName)
 					end
-					if preset.DefaultTextColor then
-						State.TextColorName = preset.DefaultTextColor
-						State.TextColorHex = findTextColorHex(preset.DefaultTextColor)
+					if preset.TextColor then
+						State.TextColorName = preset.TextColor
+						State.TextColorHex = findTextColorHex(preset.TextColor)
+						setDropdownValuesSafe(TextColorDropdown, getTextColorNames(), State.TextColorName)
 					end
 				end
 				applyVisualStyleAndColors()
+				notify(t("StyleApplied") .. val)
 			end
 		end,
 	}))
 
-	registerEl("GuiColor", SecStyles:Dropdown({
+	GuiColorDropdown = registerEl("GuiColor", SecStyles:Dropdown({
 		Title = t("GuiColor"),
 		Icon = "droplet",
 		Values = getGuiColorNames(),
@@ -937,7 +954,7 @@ local function Init(Window, WindUI)
 		end,
 	}))
 
-	registerEl("TextColor", SecStyles:Dropdown({
+	TextColorDropdown = registerEl("TextColor", SecStyles:Dropdown({
 		Title = t("TextColor"),
 		Icon = "type",
 		Values = getTextColorNames(),
@@ -1019,9 +1036,12 @@ local function Init(Window, WindUI)
 		Callback = function()
 			if not alive then return end
 			local norm = normalizeSoundUrl(State.CustomSoundInput)
-			if not norm then return end
+			if not norm then
+				notify(t("InvalidSound"))
+				return
+			end
 			local idx = #State.YourSounds + 1
-			local label = "Sound #" .. tostring(idx)
+			local label = "Sound #" .. tostring(idx) .. " (" .. norm .. ")"
 			table.insert(State.YourSounds, { Label = label, Url = norm })
 			State.SelectedSoundLabel = label
 			setDropdownValuesSafe(YourSoundsDropdown, getYourSoundLabels(), label)
@@ -1045,7 +1065,7 @@ local function Init(Window, WindUI)
 				if State.AutoSave12s or State.AutoSaveOnStart then
 					persistNow()
 				end
-				if State.YourSoundEnabled then
+				if State.YourSoundEnabled and not State.MuteSound then
 					playNotificationSound()
 				end
 			end
@@ -1062,7 +1082,7 @@ local function Init(Window, WindUI)
 			if State.AutoSave12s or State.AutoSaveOnStart then
 				persistNow()
 			end
-			if State.YourSoundEnabled then
+			if State.YourSoundEnabled and not State.MuteSound then
 				playNotificationSound()
 			end
 		end,
@@ -1075,7 +1095,7 @@ local function Init(Window, WindUI)
 		Opened = true,
 	}))
 
-	local KeybindBtn = registerEl("KeybindBtn", SecKeybind:Button({
+	registerEl("KeybindBtn", SecKeybind:Button({
 		Title = t("KeybindBtn") .. tostring(State.ToggleKeyName),
 		Icon = "command",
 		Callback = function()
@@ -1098,7 +1118,7 @@ local function Init(Window, WindUI)
 			if input.UserInputType == Enum.UserInputType.Keyboard and input.KeyCode ~= Enum.KeyCode.Unknown then
 				waitingForKey = false
 				State.ToggleKeyName = input.KeyCode.Name
-				setTitleSafe(KeybindBtn, t("KeybindBtn") .. tostring(State.ToggleKeyName))
+				setTitleSafe(uiElements.KeybindBtn, t("KeybindBtn") .. tostring(State.ToggleKeyName))
 				if State.AutoSave12s or State.AutoSaveOnStart then
 					persistNow()
 				end
@@ -1149,7 +1169,6 @@ local function Init(Window, WindUI)
 				persistNow()
 				notify(t("AutoStartEnabled"))
 			else
-				-- Ponowne klikniecie przywraca ustawienia domyslne
 				local fresh = makeDefaultState()
 				for k, val in pairs(fresh) do
 					State[k] = val
@@ -1210,7 +1229,6 @@ local function Init(Window, WindUI)
 end
 
 return {
-	CleanupPrevious = CleanupPrevious,
 	Init = Init,
 	Build = Init,
 }
