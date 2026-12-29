@@ -2,6 +2,7 @@ local Players = game:GetService("Players")
 local HttpService = game:GetService("HttpService")
 local UserInputService = game:GetService("UserInputService")
 local CoreGui = game:GetService("CoreGui")
+local StarterGui = game:GetService("StarterGui")
 local Debris = game:GetService("Debris")
 
 local LocalPlayer = Players.LocalPlayer or Players.PlayerAdded:Wait()
@@ -165,7 +166,7 @@ local TRANSLATIONS = {
 		YourSounds = "I tuoi suoni", ToggleYourSound = "Attiva il tuo suono selezionato", KeybindBtn = "Tasto pannello: ", PressKeyPrompt = "Premi un tasto (Tasto sx/dx mouse bloccato)...",
 		Language = "Lingua (8)", LanguageRestartNotice = "Riavvia lo script Enternal-Void per cambiare lingua. Salvato in memoria fino allo scaricamento.",
 		AutoSave12 = "Salva modifiche ogni 12s", AutoSaveOnStart = "Salvataggio automatico all'avvio", UnloadBtn = "Scarica script Enternal-Void",
-		UnloadDisclaimer = "dopo aver scaricato lo script tutte le funções verranno disattivate automaticamente, mais niente paura: se avevi attivato salvataggio automatico e avvio automatico, le tue impostazioni resteranno salvate al prossimo avvio tramite executor :>",
+		UnloadDisclaimer = "dopo aver scaricato lo script tutte le funzioni verranno disattivate automaticamente, mais niente paura: se avevi attivato salvataggio automatico e avvio automatico, le tue impostazioni resteranno salvate al prossimo avvio tramite executor :>",
 		SeparateInfo = "GUI attiva per questa versione linguistica.",
 	},
 	pt = {
@@ -429,21 +430,38 @@ local function Init(Window, WindUI)
 		end)
 	end
 
+	local function showFallbackBanner(titleText, bodyText)
+		pcall(function()
+			StarterGui:SetCore("SendNotification", {
+				Title = titleText,
+				Text = bodyText,
+				Duration = 4,
+			})
+		end)
+	end
+
 	local function notifyMessage(content, customTitle)
 		if not alive or type(content) ~= "string" or content == "" then return end
 		if State.MuteSound ~= true then
 			playNotificationSound()
 		end
+		local titleText = customTitle or t("ScriptName")
+		local shownByWindUI = false
+
 		if WindUI and typeof(WindUI.Notify) == "function" then
-			pcall(function()
+			local okN = pcall(function()
 				WindUI:Notify({
-					Title = customTitle or t("ScriptName"),
+					Title = titleText,
 					Content = content,
 					Icon = "bell",
 					Duration = 4,
-					Sound = false,
 				})
 			end)
+			shownByWindUI = okN == true
+		end
+
+		if not shownByWindUI then
+			showFallbackBanner(titleText, content)
 		end
 	end
 
@@ -467,19 +485,6 @@ local function Init(Window, WindUI)
 		local bgElement = guiColor:Lerp(COLORS_MAP.Black, 0.18)
 
 		if type(WindUI) == "table" then
-			if typeof(WindUI.SetTheme) == "function" then
-				pcall(function()
-					WindUI:SetTheme({
-						Accent = guiColor,
-						ThemeAccent = guiColor,
-						Background = bgSurface,
-						Primary = bgSurface,
-						Secondary = bgElement,
-						Text = textColor,
-						Outline = guiColor,
-					})
-				end)
-			end
 			if type(WindUI.Themes) == "table" then
 				for _, themeData in pairs(WindUI.Themes) do
 					if type(themeData) == "table" then
@@ -500,19 +505,14 @@ local function Init(Window, WindUI)
 					end
 				end
 			end
+			if typeof(WindUI.SetTheme) == "function" then
+				pcall(function()
+					WindUI:SetTheme("Dark")
+				end)
+			end
 		end
 
 		if type(Window) == "table" then
-			if typeof(Window.SetTheme) == "function" then
-				pcall(function()
-					Window:SetTheme({
-						Accent = guiColor,
-						Background = bgSurface,
-						Text = textColor,
-						Outline = guiColor,
-					})
-				end)
-			end
 			if type(Window.Theme) == "table" then
 				pcall(function()
 					for k, v in pairs(Window.Theme) do
@@ -532,7 +532,6 @@ local function Init(Window, WindUI)
 		end
 	end
 
-	-- Bezpiecznie szuka tylko GUI nalezacego do naszego skryptu / WindUI (bez okien gry)
 	local function isOurGuiRoot(lc)
 		if typeof(lc) ~= "Instance" or not lc:IsA("LayerCollector") then return false end
 		local name = tostring(lc.Name)
