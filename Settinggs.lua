@@ -103,103 +103,261 @@ local LANGUAGES = {
 	{ Label = "🇺🇦 Українська", Code = "uk" },
 }
 
+local LANGUAGE_VERSIONS = {
+	en = { VersionTag = "v1.0-EN", GuiTitle = "Enternal-Void [EN Edition]", GuiAuthor = "99 Nights • English GUI" },
+	pl = { VersionTag = "v1.0-PL", GuiTitle = "Enternal-Void [Edycja PL]", GuiAuthor = "99 Nights • Polskie GUI" },
+	de = { VersionTag = "v1.0-DE", GuiTitle = "Enternal-Void [DE Edition]", GuiAuthor = "99 Nights • Deutsches GUI" },
+	es = { VersionTag = "v1.0-ES", GuiTitle = "Enternal-Void [Edición ES]", GuiAuthor = "99 Nights • GUI Español" },
+	fr = { VersionTag = "v1.0-FR", GuiTitle = "Enternal-Void [Édition FR]", GuiAuthor = "99 Nights • GUI Français" },
+	it = { VersionTag = "v1.0-IT", GuiTitle = "Enternal-Void [Edizione IT]", GuiAuthor = "99 Nights • GUI Italiano" },
+	pt = { VersionTag = "v1.0-PT", GuiTitle = "Enternal-Void [Edição PT]", GuiAuthor = "99 Nights • GUI Português" },
+	uk = { VersionTag = "v1.0-UK", GuiTitle = "Enternal-Void [UK Edition]", GuiAuthor = "99 Nights • Український GUI" },
+}
+
 local TRANSLATIONS = {
 	en = {
-		ScriptName = "Enternal-Void", TabSettings = "Settings", SecStyles = "GUI Styles & Colors", SecSound = "Notification Sounds",
-		SecKeybind = "Toggle Keybind", SecLanguage = "Language (8) & Separate GUI", SecSave = "Save & Auto-Load", SecUnload = "Script Control",
-		GuiStyle = "GUI Style", GuiColor = "GUI Color (20 + Rainbow)", TextColor = "Text Color (20 + Rainbow)", MuteSound = "Mute Notification Sound",
-		CustomSoundUrl = "Custom Sound URL or ID", CustomSoundPlaceholder = "Paste asset/audio link or ID...", SaveSound = "Save Sound to Your Sounds",
-		YourSounds = "Your Sounds", ToggleYourSound = "Enable Your Selected Sound", KeybindBtn = "Toggle Key: ", PressKeyPrompt = "Press any key (LMB/RMB blocked)...",
-		MouseBlocked = "Left and right mouse buttons are blocked! Press a keyboard key.", Language = "Language (Separate GUI)",
-		AutoSave12 = "Save Script Every 12s", AutoSaveOnStart = "Auto-Save on Startup", UnloadBtn = "Unload Script Enternal-Void",
+		ScriptName = "Enternal-Void",
+		TabSettings = "Settings",
+		SecStyles = "GUI Styles & Colors",
+		SecSound = "Notification Sounds",
+		SecKeybind = "Toggle Keybind",
+		SecLanguage = "Language (8) & Language GUI",
+		SecSave = "Save & Auto-Load",
+		SecUnload = "Script Control",
+		GuiStyle = "GUI Style",
+		GuiColor = "GUI Color (20 + Rainbow)",
+		TextColor = "Text Color (20 + Rainbow)",
+		MuteSound = "Mute Notification Sound",
+		CustomSoundUrl = "Custom Sound URL or ID",
+		CustomSoundPlaceholder = "Paste asset/audio link or ID...",
+		SaveSound = "Save Sound to Your Sounds",
+		YourSounds = "Your Sounds",
+		ToggleYourSound = "Enable Your Selected Sound",
+		KeybindBtn = "Toggle Key: ",
+		PressKeyPrompt = "Press any key (LMB/RMB blocked)...",
+		Language = "Language (8)",
+		LanguageRestartNotice = "Restart the Enternal-Void script to apply the language change. Saved in memory until unload.",
+		AutoSave12 = "Save Script Every 12s",
+		AutoSaveOnStart = "Auto-Save on Startup",
+		UnloadBtn = "Unload Script Enternal-Void",
 		UnloadDisclaimer = "after unloading the script all features will be turned off automatically, but don't worry if you had auto-save and auto-run enabled your script setting will be remembered and on the next launch of the script through your executor your setting will start :>",
-		SeparateInfo = "Separate language window active.",
+		SeparateInfo = "Language GUI active for this language version.",
 	},
 	pl = {
-		ScriptName = "Enternal-Void", TabSettings = "Ustawienia", SecStyles = "Style GUI i kolory", SecSound = "Dźwięki powiadomień",
-		SecKeybind = "Klawisz otwierania i zamykania", SecLanguage = "Język (8) i osobne GUI", SecSave = "Zapisy skryptu", SecUnload = "Zarządzanie skryptem",
-		GuiStyle = "Styl GUI", GuiColor = "Kolor GUI (20 + Rainbow)", TextColor = "Kolor liter (20 + Rainbow)", MuteSound = "Wycisz dźwięk powiadomień",
-		CustomSoundUrl = "Własny link URL lub ID dźwięku", CustomSoundPlaceholder = "Wklej link URL / ID dźwięku...", SaveSound = "Zapisz dźwięk do Twoje dźwięki",
-		YourSounds = "Twoje dźwięki", ToggleYourSound = "Włącz wybrany dźwięk", KeybindBtn = "Klawisz panelu: ", PressKeyPrompt = "Wciśnij klawisz (LPM/PPM zablokowane)...",
-		MouseBlocked = "Lewy i prawy przycisk myszy są zablokowane! Wybierz klawisz klawiatury.", Language = "Język (osobne GUI)",
-		AutoSave12 = "Zapisuj zmiany skryptu co 12s", AutoSaveOnStart = "Automatyczne zapisywanie przy uruchomieniu", UnloadBtn = "Rozładuj skrypt Enternal-Void",
+		ScriptName = "Enternal-Void",
+		TabSettings = "Ustawienia",
+		SecStyles = "Style GUI i kolory",
+		SecSound = "Dźwięki powiadomień",
+		SecKeybind = "Klawisz otwierania i zamykania",
+		SecLanguage = "Język (8) i GUI językowe",
+		SecSave = "Zapisy skryptu",
+		SecUnload = "Zarządzanie skryptem",
+		GuiStyle = "Styl GUI",
+		GuiColor = "Kolor GUI (20 + Rainbow)",
+		TextColor = "Kolor liter (20 + Rainbow)",
+		MuteSound = "Wycisz dźwięk powiadomień",
+		CustomSoundUrl = "Własny link URL lub ID dźwięku",
+		CustomSoundPlaceholder = "Wklej link URL / ID dźwięku...",
+		SaveSound = "Zapisz dźwięk do Twoje dźwięki",
+		YourSounds = "Twoje dźwięki",
+		ToggleYourSound = "Włącz wybrany dźwięk",
+		KeybindBtn = "Klawisz panelu: ",
+		PressKeyPrompt = "Wciśnij klawisz (LPM/PPM zablokowane)...",
+		Language = "Język (8)",
+		LanguageRestartNotice = "Zrestartuj skrypt Enternal-Void, aby zmienić język. Wybór jest zapamiętany i zastosuje się przy wyłączeniu skryptu.",
+		AutoSave12 = "Zapisuj zmiany skryptu co 12s",
+		AutoSaveOnStart = "Automatyczne zapisywanie przy uruchomieniu",
+		UnloadBtn = "Rozładuj skrypt Enternal-Void",
 		UnloadDisclaimer = "po rozładowaniu skryptu wszystkie funkcje zostaną wyłączone samodzielnie, ale spokojnie — jeżeli miałeś włączony autozapis i autoodpalanie, twoje ustawienie skryptu się zapamięta i przy następnym uruchomieniu skryptu przez swój executor odpali się twoje ustawienie :>",
-		SeparateInfo = "Aktywne osobne okno w wybranym języku.",
+		SeparateInfo = "Aktywne GUI dla tej wersji językowej.",
 	},
 	de = {
-		ScriptName = "Enternal-Void", TabSettings = "Einstellungen", SecStyles = "GUI-Stile & Farben", SecSound = "Benachrichtigungstöne",
-		SecKeybind = "Öffnen/Schließen-Taste", SecLanguage = "Sprache (8) & Extra-GUI", SecSave = "Skript speichern", SecUnload = "Skriptsteuerung",
-		GuiStyle = "GUI-Stil", GuiColor = "GUI-Farbe (20 + Rainbow)", TextColor = "Schriftfarbe (20 + Rainbow)", MuteSound = "Benachrichtigungston stummschalten",
-		CustomSoundUrl = "Eigene Sound-URL oder ID", CustomSoundPlaceholder = "Audio-URL oder ID einfügen...", SaveSound = "Sound zu Deine Sounds speichern",
-		YourSounds = "Deine Sounds", ToggleYourSound = "Ausgewählten Sound aktivieren", KeybindBtn = "Toggle-Taste: ", PressKeyPrompt = "Taste drücken (Links-/Rechtsklick blockiert)...",
-		MouseBlocked = "Linke und rechte Maustaste sind blockiert! Wähle eine Tastaturtaste.", Language = "Sprache (Extra-GUI)",
-		AutoSave12 = "Skriptänderungen alle 12s speichern", AutoSaveOnStart = "Automatisches Speichern beim Start", UnloadBtn = "Skript Enternal-Void entladen",
+		ScriptName = "Enternal-Void",
+		TabSettings = "Einstellungen",
+		SecStyles = "GUI-Stile & Farben",
+		SecSound = "Benachrichtigungstöne",
+		SecKeybind = "Öffnen/Schließen-Taste",
+		SecLanguage = "Sprache (8) & Sprach-GUI",
+		SecSave = "Skript speichern",
+		SecUnload = "Skriptsteuerung",
+		GuiStyle = "GUI-Stil",
+		GuiColor = "GUI-Farbe (20 + Rainbow)",
+		TextColor = "Schriftfarbe (20 + Rainbow)",
+		MuteSound = "Benachrichtigungston stummschalten",
+		CustomSoundUrl = "Eigene Sound-URL oder ID",
+		CustomSoundPlaceholder = "Audio-URL oder ID einfügen...",
+		SaveSound = "Sound zu Deine Sounds speichern",
+		YourSounds = "Deine Sounds",
+		ToggleYourSound = "Ausgewählten Sound aktivieren",
+		KeybindBtn = "Toggle-Taste: ",
+		PressKeyPrompt = "Taste drücken (Links-/Rechtsklick blockiert)...",
+		Language = "Sprache (8)",
+		LanguageRestartNotice = "Starte das Skript Enternal-Void neu, um die Sprache zu ändern. Im Speicher bis zum Entladen vorgemerkt.",
+		AutoSave12 = "Skriptänderungen alle 12s speichern",
+		AutoSaveOnStart = "Automatisches Speichern beim Start",
+		UnloadBtn = "Skript Enternal-Void entladen",
 		UnloadDisclaimer = "nach dem Entladen des Skripts werden alle Funktionen automatisch deaktiviert, aber keine Sorge: Wenn Autosave und Autostart aktiviert waren, bleiben deine Einstellungen gespeichert und starten beim nächsten Ausführen über deinen Executor :>",
-		SeparateInfo = "Separates Sprachfenster aktiv.",
+		SeparateInfo = "Sprach-GUI für diese Sprachversion aktiv.",
 	},
 	es = {
-		ScriptName = "Enternal-Void", TabSettings = "Ajustes", SecStyles = "Estilos GUI y colores", SecSound = "Sonidos de notificación",
-		SecKeybind = "Tecla abrir/cerrar", SecLanguage = "Idioma (8) y GUI aparte", SecSave = "Guardado del script", SecUnload = "Control del script",
-		GuiStyle = "Estilo GUI", GuiColor = "Color GUI (20 + Rainbow)", TextColor = "Color de letras (20 + Rainbow)", MuteSound = "Silenciar sonido de notificaciones",
-		CustomSoundUrl = "URL o ID de sonido personalizado", CustomSoundPlaceholder = "Pega enlace URL o ID de sonido...", SaveSound = "Guardar en Tus sonidos",
-		YourSounds = "Tus sonidos", ToggleYourSound = "Activar tu sonido elegido", KeybindBtn = "Tecla del panel: ", PressKeyPrompt = "Pulsa una tecla (Clic izq./der. bloqueado)...",
-		MouseBlocked = "¡Los botones izquierdo y derecho del ratón están bloqueados! Usa una tecla.", Language = "Idioma (GUI aparte)",
-		AutoSave12 = "Guardar cambios cada 12s", AutoSaveOnStart = "Guardado automático al iniciar", UnloadBtn = "Descargar script Enternal-Void",
+		ScriptName = "Enternal-Void",
+		TabSettings = "Ajustes",
+		SecStyles = "Estilos GUI y colores",
+		SecSound = "Sonidos de notificación",
+		SecKeybind = "Tecla abrir/cerrar",
+		SecLanguage = "Idioma (8) y GUI de idioma",
+		SecSave = "Guardado del script",
+		SecUnload = "Control del script",
+		GuiStyle = "Estilo GUI",
+		GuiColor = "Color GUI (20 + Rainbow)",
+		TextColor = "Color de letras (20 + Rainbow)",
+		MuteSound = "Silenciar sonido de notificaciones",
+		CustomSoundUrl = "URL o ID de sonido personalizado",
+		CustomSoundPlaceholder = "Pega enlace URL o ID de sonido...",
+		SaveSound = "Guardar en Tus sonidos",
+		YourSounds = "Tus sonidos",
+		ToggleYourSound = "Activar tu sonido elegido",
+		KeybindBtn = "Tecla del panel: ",
+		PressKeyPrompt = "Pulsa una tecla (Clic izq./der. bloqueado)...",
+		Language = "Idioma (8)",
+		LanguageRestartNotice = "Reinicia el script Enternal-Void para cambiar el idioma. Guardado en memoria hasta descargar.",
+		AutoSave12 = "Guardar cambios cada 12s",
+		AutoSaveOnStart = "Guardado automático al iniciar",
+		UnloadBtn = "Descargar script Enternal-Void",
 		UnloadDisclaimer = "al descargar el script todas las funciones se apagarán automáticamente, pero tranquilo: si tenías autoguardado y autoarranque activos, tu configuración se recordará y se cargará al volver a ejecutarlo en tu executor :>",
-		SeparateInfo = "Ventana separada en el idioma elegido activa.",
+		SeparateInfo = "GUI de idioma activa para esta versión.",
 	},
 	fr = {
-		ScriptName = "Enternal-Void", TabSettings = "Paramètres", SecStyles = "Styles GUI et couleurs", SecSound = "Sons de notification",
-		SecKeybind = "Touche ouvrir/fermer", SecLanguage = "Langue (8) & GUI séparée", SecSave = "Sauvegarde du script", SecUnload = "Contrôle du script",
-		GuiStyle = "Style GUI", GuiColor = "Couleur GUI (20 + Rainbow)", TextColor = "Couleur du texte (20 + Rainbow)", MuteSound = "Couper le son des notifications",
-		CustomSoundUrl = "URL ou ID du son personnalisé", CustomSoundPlaceholder = "Coller l'URL ou l'ID du son...", SaveSound = "Enregistrer dans Vos sons",
-		YourSounds = "Vos sons", ToggleYourSound = "Activer votre son sélectionné", KeybindBtn = "Touche du panneau : ", PressKeyPrompt = "Appuyez sur une touche (Clic gauche/droit bloqué)...",
-		MouseBlocked = "Les clics gauche et droit de la souris sont bloqués ! Choisissez une touche.", Language = "Langue (GUI séparée)",
-		AutoSave12 = "Enregistrer les changements toutes les 12s", AutoSaveOnStart = "Sauvegarde auto au démarrage", UnloadBtn = "Décharger le script Enternal-Void",
+		ScriptName = "Enternal-Void",
+		TabSettings = "Paramètres",
+		SecStyles = "Styles GUI et couleurs",
+		SecSound = "Sons de notification",
+		SecKeybind = "Touche ouvrir/fermer",
+		SecLanguage = "Langue (8) & GUI langue",
+		SecSave = "Sauvegarde du script",
+		SecUnload = "Contrôle du script",
+		GuiStyle = "Style GUI",
+		GuiColor = "Couleur GUI (20 + Rainbow)",
+		TextColor = "Couleur du texte (20 + Rainbow)",
+		MuteSound = "Couper le son des notifications",
+		CustomSoundUrl = "URL ou ID du son personnalisé",
+		CustomSoundPlaceholder = "Coller l'URL ou l'ID du son...",
+		SaveSound = "Enregistrer dans Vos sons",
+		YourSounds = "Vos sons",
+		ToggleYourSound = "Activer votre son sélectionné",
+		KeybindBtn = "Touche du panneau : ",
+		PressKeyPrompt = "Appuyez sur une touche (Clic gauche/droit bloqué)...",
+		Language = "Langue (8)",
+		LanguageRestartNotice = "Redémarrez le script Enternal-Void pour changer de langue. Mémorisé jusqu'au déchargement.",
+		AutoSave12 = "Enregistrer les changements toutes les 12s",
+		AutoSaveOnStart = "Sauvegarde auto au démarrage",
+		UnloadBtn = "Décharger le script Enternal-Void",
 		UnloadDisclaimer = "après le déchargement du script, toutes les fonctions seront désactivées automatiquement, mais pas d'inquiétude : si la sauvegarde auto et le lancement auto étaient activés, vos réglages seront mémorisés au prochain lancement via votre exécuteur :>",
-		SeparateInfo = "Fenêtre séparée dans la langue choisie active.",
+		SeparateInfo = "GUI active pour cette version linguistique.",
 	},
 	it = {
-		ScriptName = "Enternal-Void", TabSettings = "Impostazioni", SecStyles = "Stili GUI e colori", SecSound = "Suoni di notifica",
-		SecKeybind = "Tasto apri/chiudi", SecLanguage = "Lingua (8) & GUI separata", SecSave = "Salvataggio script", SecUnload = "Controllo script",
-		GuiStyle = "Stile GUI", GuiColor = "Colore GUI (20 + Rainbow)", TextColor = "Colore testo (20 + Rainbow)", MuteSound = "Disattiva audio notifiche",
-		CustomSoundUrl = "URL o ID suono personalizzato", CustomSoundPlaceholder = "Incolla URL o ID audio...", SaveSound = "Salva in I tuoi suoni",
-		YourSounds = "I tuoi suoni", ToggleYourSound = "Attiva il tuo suono selezionato", KeybindBtn = "Tasto pannello: ", PressKeyPrompt = "Premi un tasto (Tasto sx/dx mouse bloccato)...",
-		MouseBlocked = "I pulsanti sinistro e destro del mouse sono bloccati! Premi un tasto.", Language = "Lingua (GUI separata)",
-		AutoSave12 = "Salva modifiche ogni 12s", AutoSaveOnStart = "Salvataggio automatico all'avvio", UnloadBtn = "Scarica script Enternal-Void",
+		ScriptName = "Enternal-Void",
+		TabSettings = "Impostazioni",
+		SecStyles = "Stili GUI e colori",
+		SecSound = "Suoni di notifica",
+		SecKeybind = "Tasto apri/chiudi",
+		SecLanguage = "Lingua (8) & GUI lingua",
+		SecSave = "Salvataggio script",
+		SecUnload = "Controllo script",
+		GuiStyle = "Stile GUI",
+		GuiColor = "Colore GUI (20 + Rainbow)",
+		TextColor = "Colore testo (20 + Rainbow)",
+		MuteSound = "Disattiva audio notifiche",
+		CustomSoundUrl = "URL o ID suono personalizzato",
+		CustomSoundPlaceholder = "Incolla URL o ID audio...",
+		SaveSound = "Salva in I tuoi suoni",
+		YourSounds = "I tuoi suoni",
+		ToggleYourSound = "Attiva il tuo suono selezionato",
+		KeybindBtn = "Tasto pannello: ",
+		PressKeyPrompt = "Premi un tasto (Tasto sx/dx mouse bloccato)...",
+		Language = "Lingua (8)",
+		LanguageRestartNotice = "Riavvia lo script Enternal-Void per cambiare lingua. Salvato in memoria fino allo scaricamento.",
+		AutoSave12 = "Salva modifiche ogni 12s",
+		AutoSaveOnStart = "Salvataggio automatico all'avvio",
+		UnloadBtn = "Scarica script Enternal-Void",
 		UnloadDisclaimer = "dopo aver scaricato lo script tutte le funzioni verranno disattivate automaticamente, ma niente paura: se avevi attivato salvataggio automatico e avvio automatico, le tue impostazioni resteranno salvate al prossimo avvio tramite executor :>",
-		SeparateInfo = "Finestra separata nella lingua scelta attiva.",
+		SeparateInfo = "GUI attiva per questa versione linguistica.",
 	},
 	pt = {
-		ScriptName = "Enternal-Void", TabSettings = "Configurações", SecStyles = "Estilos GUI e cores", SecSound = "Sons de notificação",
-		SecKeybind = "Tecla abrir/fechar", SecLanguage = "Idioma (8) e GUI separada", SecSave = "Salvar script", SecUnload = "Controle do script",
-		GuiStyle = "Estilo GUI", GuiColor = "Cor da GUI (20 + Rainbow)", TextColor = "Cor das letras (20 + Rainbow)", MuteSound = "Silenciar som das notificações",
-		CustomSoundUrl = "URL ou ID de som personalizado", CustomSoundPlaceholder = "Cole a URL ou ID do áudio...", SaveSound = "Salvar em Seus sons",
-		YourSounds = "Seus sons", ToggleYourSound = "Ativar seu som escolhido", KeybindBtn = "Tecla do painel: ", PressKeyPrompt = "Pressione uma tecla (Botão esq./dir. bloqueado)...",
-		MouseBlocked = "Botões esquerdo e direito do mouse bloqueados! Escolha uma tecla.", Language = "Idioma (GUI separada)",
-		AutoSave12 = "Salvar alterações a cada 12s", AutoSaveOnStart = "Salvar automaticamente ao iniciar", UnloadBtn = "Descarregar script Enternal-Void",
+		ScriptName = "Enternal-Void",
+		TabSettings = "Configurações",
+		SecStyles = "Estilos GUI e cores",
+		SecSound = "Sons de notificação",
+		SecKeybind = "Tecla abrir/fechar",
+		SecLanguage = "Idioma (8) e GUI de idioma",
+		SecSave = "Salvar script",
+		SecUnload = "Controle do script",
+		GuiStyle = "Estilo GUI",
+		GuiColor = "Cor da GUI (20 + Rainbow)",
+		TextColor = "Cor das letras (20 + Rainbow)",
+		MuteSound = "Silenciar som das notificações",
+		CustomSoundUrl = "URL ou ID de som personalizado",
+		CustomSoundPlaceholder = "Cole a URL ou ID do áudio...",
+		SaveSound = "Salvar em Seus sons",
+		YourSounds = "Seus sons",
+		ToggleYourSound = "Ativar seu som escolhido",
+		KeybindBtn = "Tecla do painel: ",
+		PressKeyPrompt = "Pressione uma tecla (Botão esq./dir. bloqueado)...",
+		Language = "Idioma (8)",
+		LanguageRestartNotice = "Reinicie o script Enternal-Void para alterar o idioma. Salvo na memória até descarregar.",
+		AutoSave12 = "Salvar alterações a cada 12s",
+		AutoSaveOnStart = "Salvar automaticamente ao iniciar",
+		UnloadBtn = "Descarregar script Enternal-Void",
 		UnloadDisclaimer = "após descarregar o script todas as funções serão desligadas automaticamente, mas fique tranquilo: se você ativou salvamento automático e início automático, sua configuração ficará salva para a próxima execução no seu executor :>",
-		SeparateInfo = "Janela separada no idioma escolhido ativa.",
+		SeparateInfo = "GUI ativa para esta versão de idioma.",
 	},
 	uk = {
-		ScriptName = "Enternal-Void", TabSettings = "Налаштування", SecStyles = "Стилі GUI та кольори", SecSound = "Звуки сповіщень",
-		SecKeybind = "Клавіша відкриття/закриття", SecLanguage = "Мова (8) та окреме GUI", SecSave = "Збереження скрипту", SecUnload = "Керування скриптом",
-		GuiStyle = "Стиль GUI", GuiColor = "Колір GUI (20 + Rainbow)", TextColor = "Колір літер (20 + Rainbow)", MuteSound = "Вимкнути звук сповіщень",
-		CustomSoundUrl = "Власне URL-посилання або ID звуку", CustomSoundPlaceholder = "Вставте посилання URL або ID звуку...", SaveSound = "Зберегти у Твої звуки",
-		YourSounds = "Твої звуки", ToggleYourSound = "Увімкнути обраний звук", KeybindBtn = "Клавіша панелі: ", PressKeyPrompt = "Натисніть клавішу (ЛКМ/ПКМ заблоковано)...",
-		MouseBlocked = "Ліва та права кнопки миші заблоковані! Оберіть клавішу.", Language = "Мова (окреме GUI)",
-		AutoSave12 = "Зберігати зміни скрипту кожні 12с", AutoSaveOnStart = "Автозбереження під час запуску", UnloadBtn = "Вивантажити скрипт Enternal-Void",
+		ScriptName = "Enternal-Void",
+		TabSettings = "Налаштування",
+		SecStyles = "Стилі GUI та кольори",
+		SecSound = "Звуки сповіщень",
+		SecKeybind = "Клавіша відкриття/закриття",
+		SecLanguage = "Мова (8) та мовне GUI",
+		SecSave = "Збереження скрипту",
+		SecUnload = "Керування скриптом",
+		GuiStyle = "Стиль GUI",
+		GuiColor = "Колір GUI (20 + Rainbow)",
+		TextColor = "Колір літер (20 + Rainbow)",
+		MuteSound = "Вимкнути звук сповіщень",
+		CustomSoundUrl = "Власне URL-посилання або ID звуку",
+		CustomSoundPlaceholder = "Вставте посилання URL або ID звуку...",
+		SaveSound = "Зберегти у Твої звуки",
+		YourSounds = "Твої звуки",
+		ToggleYourSound = "Увімкнути обраний звук",
+		KeybindBtn = "Клавіша панелі: ",
+		PressKeyPrompt = "Натисніть клавішу (ЛКМ/ПКМ заблоковано)...",
+		Language = "Мова (8)",
+		LanguageRestartNotice = "Перезапустіть скрипт Enternal-Void, щоб змінити мову. Збережено в пам'яті до вивантаження.",
+		AutoSave12 = "Зберігати зміни скрипту кожні 12с",
+		AutoSaveOnStart = "Автозбереження під час запуску",
+		UnloadBtn = "Вивантажити скрипт Enternal-Void",
 		UnloadDisclaimer = "після вивантаження скрипту всі функції буде вимкнено автоматично, але не хвилюйтеся: якщо було ввімкнено автозбереження та автозапуск, ваші налаштування запам'ятаються і запустяться під час наступного запуску через ваш екзекутор :>",
-		SeparateInfo = "Окреме вікно вибраною мовою активне.",
+		SeparateInfo = "Активне GUI для цієї мовної версії.",
 	},
 }
 
 local function makeDefaultState()
 	return {
-		GuiStyle = "mojstyl", GuiColorName = "Green", TextColorName = "White", LanguageCode = "en", LanguageLabel = "🇬🇧 English",
-		MuteSound = false, CustomSoundInput = "", YourSounds = { { Label = "Default Chime", Url = DEFAULT_SOUND } },
-		SelectedSoundLabel = "Default Chime", YourSoundEnabled = false, ToggleKeyName = "RightShift",
-		AutoSave12s = false, AutoSaveOnStart = false,
+		GuiStyle = "mojstyl",
+		GuiColorName = "Green",
+		TextColorName = "White",
+		LanguageCode = "en",
+		LanguageLabel = "🇬🇧 English",
+		PendingLanguageCode = nil,
+		PendingLanguageLabel = nil,
+		MuteSound = false,
+		CustomSoundInput = "",
+		YourSounds = { { Label = "Default Chime", Url = DEFAULT_SOUND } },
+		SelectedSoundLabel = "Default Chime",
+		YourSoundEnabled = false,
+		ToggleKeyName = "RightShift",
+		AutoSave12s = false,
+		AutoSaveOnStart = false,
 	}
 end
 
@@ -281,6 +439,13 @@ local function findLanguageCode(label)
 	return "en"
 end
 
+local function findLanguageLabel(code)
+	for _, l in ipairs(LANGUAGES) do
+		if l.Code == code then return l.Label end
+	end
+	return "🇬🇧 English"
+end
+
 local function setTitleSafe(obj, text)
 	if not obj or type(text) ~= "string" then return end
 	pcall(function()
@@ -342,23 +507,18 @@ end
 
 local function loadInitialState()
 	local base = makeDefaultState()
-	local saved = readConfigFile() or EV.SavedSettings
-	if type(saved) == "table" and (saved.AutoSaveOnStart == true or saved.ForceApplyNextLaunch == true) then
+	local saved = readConfigFile() or EV.SavedSettings or EV.LanguageMemory
+	if type(saved) == "table" then
 		for k, v in pairs(saved) do
 			if base[k] ~= nil then base[k] = v end
 		end
 		if type(saved.YourSounds) ~= "table" or #saved.YourSounds == 0 then
 			base.YourSounds = { { Label = "Default Chime", Url = DEFAULT_SOUND } }
 		end
-		base.AutoSaveOnStart = saved.AutoSaveOnStart == true
-		base.AutoSave12s = saved.AutoSave12s == true
-	else
-		base.LanguageCode = "en"
-		base.LanguageLabel = "🇬🇧 English"
-		base.GuiColorName = "Green"
-		base.TextColorName = "White"
-		base.AutoSaveOnStart = false
-		base.AutoSave12s = false
+	end
+	if type(EV.LanguageMemory) == "table" and type(EV.LanguageMemory.Code) == "string" then
+		base.LanguageCode = EV.LanguageMemory.Code
+		base.LanguageLabel = EV.LanguageMemory.Label or findLanguageLabel(base.LanguageCode)
 	end
 	return base
 end
@@ -419,11 +579,34 @@ local function Init(Window, WindUI)
 		end)
 	end
 
-	local function persistNow(forceNextLaunch)
+	local function notifyMessage(content, customTitle)
+		if not alive or type(content) ~= "string" or content == "" then return end
+		if State.MuteSound == true then
+			return
+		end
+		playNotificationSound()
+		if WindUI and typeof(WindUI.Notify) == "function" then
+			pcall(function()
+				WindUI:Notify({
+					Title = customTitle or t("ScriptName"),
+					Content = content,
+					Icon = "bell",
+					Duration = 4,
+					Sound = false,
+				})
+			end)
+		end
+	end
+
+	EV.Notify = function(content, title)
+		notifyMessage(content, title)
+	end
+	EV.PlaySound = playNotificationSound
+
+	local function persistNow()
 		if not alive then return end
 		local payload = {}
 		for k, v in pairs(State) do payload[k] = v end
-		if forceNextLaunch then payload.ForceApplyNextLaunch = true end
 		EV.SavedSettings = payload
 		EV.SettingsState = State
 		writeConfigFile(payload)
@@ -437,10 +620,7 @@ local function Init(Window, WindUI)
 			if container then
 				for _, gui in ipairs(container:GetChildren()) do
 					if gui:IsA("ScreenGui") then
-						local n = tostring(gui.Name):lower()
-						if n:find("wind") or n:find("void") or n:find("enternal") then
-							table.insert(targets, gui)
-						end
+						table.insert(targets, gui)
 					end
 				end
 			end
@@ -465,9 +645,6 @@ local function Init(Window, WindUI)
 
 		pcall(function()
 			for _, root in ipairs(findTargetGuis()) do
-				if root:IsA("ScreenGui") and root.Enabled == false then
-					root.Enabled = true
-				end
 				for _, desc in ipairs(root:GetDescendants()) do
 					if desc:IsA("TextLabel") or desc:IsA("TextButton") or desc:IsA("TextBox") then
 						desc.TextColor3 = textColor
@@ -497,18 +674,22 @@ local function Init(Window, WindUI)
 		end)
 	end
 
-	local function createSeparateLanguageGui(langCode, langLabel)
+	local function buildLanguageVersionGui(langCode, langLabel)
 		if type(WindUI) ~= "table" or typeof(WindUI.CreateWindow) ~= "function" then return end
 		if EV.LangWindow then
 			destroySafe(EV.LangWindow)
 			EV.LangWindow = nil
 		end
 		local dict = TRANSLATIONS[langCode] or TRANSLATIONS.en
+		local verInfo = LANGUAGE_VERSIONS[langCode] or LANGUAGE_VERSIONS.en
+		EV.ActiveLanguageVersion = verInfo.VersionTag
+		PublishEV()
+
 		local okW, langWin = pcall(function()
 			return WindUI:CreateWindow({
-				Title = "Enternal-Void [" .. string.upper(langCode) .. "]",
+				Title = verInfo.GuiTitle .. " [" .. verInfo.VersionTag .. "]",
 				Icon = "globe",
-				Author = langLabel,
+				Author = verInfo.GuiAuthor,
 				Folder = "EnternalVoid_Lang_" .. tostring(langCode),
 				Size = UDim2.fromOffset(520, 320),
 			})
@@ -518,8 +699,13 @@ local function Init(Window, WindUI)
 			PublishEV()
 			pcall(function()
 				local lTab = langWin:Tab({ Title = dict.TabSettings, Icon = "languages", Locked = false })
-				local lSec = lTab:Section({ Title = dict.SecLanguage, Icon = "globe", Opened = true })
-				lSec:Button({ Title = langLabel .. " • " .. dict.ScriptName, Desc = dict.SeparateInfo, Icon = "check-circle", Callback = function() end })
+				local lSec = lTab:Section({ Title = dict.SecLanguage .. " (" .. verInfo.VersionTag .. ")", Icon = "globe", Opened = true })
+				lSec:Button({
+					Title = langLabel .. " • " .. verInfo.VersionTag,
+					Desc = dict.SeparateInfo,
+					Icon = "check-circle",
+					Callback = function() end,
+				})
 			end)
 		end
 	end
@@ -561,8 +747,25 @@ local function Init(Window, WindUI)
 		return out
 	end
 
+	local function applyMemorizedLanguageOnShutdown()
+		if type(State.PendingLanguageCode) == "string" and State.PendingLanguageCode ~= "" then
+			State.LanguageCode = State.PendingLanguageCode
+			State.LanguageLabel = State.PendingLanguageLabel or findLanguageLabel(State.LanguageCode)
+			State.PendingLanguageCode = nil
+			State.PendingLanguageLabel = nil
+			EV.LanguageMemory = {
+				Code = State.LanguageCode,
+				Label = State.LanguageLabel,
+			}
+			refreshAllTexts()
+			buildLanguageVersionGui(State.LanguageCode, State.LanguageLabel)
+			persistNow()
+		end
+	end
+
 	local function fullUnload()
 		if not alive then return end
+		applyMemorizedLanguageOnShutdown()
 		alive = false
 		clearStyleDecorations()
 		for _, conn in ipairs(connections) do
@@ -584,15 +787,11 @@ local function Init(Window, WindUI)
 
 	EV.ActiveUnload = fullUnload
 
-	local function saveAndUnloadForLanguageChange()
-		persistNow(true)
-		fullUnload()
-	end
-
 	local Tab = registerEl("Tab", Window:Tab({ Title = t("TabSettings"), Icon = "settings", Locked = false }))
 	EV.Tabs.settings = Tab
 	EV.TabRegistry.TabSettings = Tab
 
+	-- 1. Style GUI i kolory (20 kolorow + Rainbow)
 	local SecStyles = registerEl("SecStyles", Tab:Section({ Title = t("SecStyles"), Icon = "palette", Opened = true }))
 	local GuiColorDropdown, TextColorDropdown
 
@@ -609,7 +808,7 @@ local function Init(Window, WindUI)
 					if preset.TextColor then State.TextColorName = preset.TextColor; setDropdownValuesSafe(TextColorDropdown, getColorNames(), State.TextColorName) end
 				end
 				applyVisualStyleAndColors()
-				if State.AutoSave12s or State.AutoSaveOnStart then persistNow(false) end
+				if State.AutoSave12s or State.AutoSaveOnStart then persistNow() end
 			end
 		end,
 	}))
@@ -622,7 +821,7 @@ local function Init(Window, WindUI)
 			if type(val) == "string" and val ~= "" then
 				State.GuiColorName = val
 				applyVisualStyleAndColors()
-				if State.AutoSave12s or State.AutoSaveOnStart then persistNow(false) end
+				if State.AutoSave12s or State.AutoSaveOnStart then persistNow() end
 			end
 		end,
 	}))
@@ -635,11 +834,12 @@ local function Init(Window, WindUI)
 			if type(val) == "string" and val ~= "" then
 				State.TextColorName = val
 				applyVisualStyleAndColors()
-				if State.AutoSave12s or State.AutoSaveOnStart then persistNow(false) end
+				if State.AutoSave12s or State.AutoSaveOnStart then persistNow() end
 			end
 		end,
 	}))
 
+	-- 2. Jezyki (8 jezykow: zapamietuje klikniety jezyk, wysyla powiadomienie o restarcie i stosuje przy wylaczeniu skryptu)
 	local SecLanguage = registerEl("SecLanguage", Tab:Section({ Title = t("SecLanguage"), Icon = "languages", Opened = true }))
 
 	registerEl("Language", SecLanguage:Dropdown({
@@ -648,15 +848,20 @@ local function Init(Window, WindUI)
 			if not alive or not initDone then return end
 			if type(val) == "table" then val = val[1] end
 			if type(val) == "string" and val ~= "" then
-				State.LanguageLabel = val
-				State.LanguageCode = findLanguageCode(val)
-				refreshAllTexts()
-				createSeparateLanguageGui(State.LanguageCode, State.LanguageLabel)
-				saveAndUnloadForLanguageChange()
+				local clickedCode = findLanguageCode(val)
+				State.PendingLanguageCode = clickedCode
+				State.PendingLanguageLabel = val
+				EV.LanguageMemory = {
+					Code = clickedCode,
+					Label = val,
+				}
+				persistNow()
+				notifyMessage(t("LanguageRestartNotice"), val)
 			end
 		end,
 	}))
 
+	-- 3. Dzwieki powiadomien + wyciszanie + wlasne dzwieki
 	local SecSound = registerEl("SecSound", Tab:Section({ Title = t("SecSound"), Icon = "volume-2", Opened = true }))
 
 	registerEl("MuteSound", SecSound:Toggle({
@@ -664,7 +869,7 @@ local function Init(Window, WindUI)
 		Callback = function(v)
 			if not alive or not initDone then return end
 			State.MuteSound = v == true
-			if State.AutoSave12s or State.AutoSaveOnStart then persistNow(false) end
+			if State.AutoSave12s or State.AutoSaveOnStart then persistNow() end
 		end,
 	}))
 
@@ -689,7 +894,7 @@ local function Init(Window, WindUI)
 			table.insert(State.YourSounds, { Label = label, Url = norm })
 			State.SelectedSoundLabel = label
 			setDropdownValuesSafe(YourSoundsDropdown, getYourSoundLabels(), label)
-			if State.AutoSave12s or State.AutoSaveOnStart then persistNow(false) end
+			if State.AutoSave12s or State.AutoSaveOnStart then persistNow() end
 			playNotificationSound()
 		end,
 	}))
@@ -701,7 +906,7 @@ local function Init(Window, WindUI)
 			if type(val) == "table" then val = val[1] end
 			if type(val) == "string" and val ~= "" then
 				State.SelectedSoundLabel = val
-				if State.AutoSave12s or State.AutoSaveOnStart then persistNow(false) end
+				if State.AutoSave12s or State.AutoSaveOnStart then persistNow() end
 				playNotificationSound()
 			end
 		end,
@@ -712,11 +917,12 @@ local function Init(Window, WindUI)
 		Callback = function(v)
 			if not alive or not initDone then return end
 			State.YourSoundEnabled = v == true
-			if State.AutoSave12s or State.AutoSaveOnStart then persistNow(false) end
+			if State.AutoSave12s or State.AutoSaveOnStart then persistNow() end
 			playNotificationSound()
 		end,
 	}))
 
+	-- 4. Klawisz otwierania i zamykania panelu (LPM/PPM zablokowane przy wyborze)
 	local SecKeybind = registerEl("SecKeybind", Tab:Section({ Title = t("SecKeybind"), Icon = "keyboard", Opened = true }))
 
 	registerEl("KeybindBtn", SecKeybind:Button({
@@ -729,18 +935,38 @@ local function Init(Window, WindUI)
 	}))
 
 	track(UserInputService.InputBegan:Connect(function(input, processed)
-		if not alive or not initDone or not waitingForKey then return end
-		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.MouseButton2 then
+		if not alive or not initDone then return end
+
+		if waitingForKey then
+			if input.UserInputType == Enum.UserInputType.MouseButton1
+				or input.UserInputType == Enum.UserInputType.MouseButton2 then
+				return
+			end
+			if input.UserInputType == Enum.UserInputType.Keyboard and input.KeyCode ~= Enum.KeyCode.Unknown then
+				waitingForKey = false
+				State.ToggleKeyName = input.KeyCode.Name
+				setTitleSafe(uiElements.KeybindBtn, t("KeybindBtn") .. tostring(State.ToggleKeyName))
+				if State.AutoSave12s or State.AutoSaveOnStart then persistNow() end
+			end
 			return
 		end
-		if input.UserInputType == Enum.UserInputType.Keyboard and input.KeyCode ~= Enum.KeyCode.Unknown then
-			waitingForKey = false
-			State.ToggleKeyName = input.KeyCode.Name
-			setTitleSafe(uiElements.KeybindBtn, t("KeybindBtn") .. tostring(State.ToggleKeyName))
-			if State.AutoSave12s or State.AutoSaveOnStart then persistNow(false) end
+
+		if processed then return end
+		local kc = Enum.KeyCode[tostring(State.ToggleKeyName or "RightShift")]
+		if kc and input.KeyCode == kc then
+			pcall(function()
+				if type(Window) == "table" then
+					if typeof(Window.Toggle) == "function" then
+						Window:Toggle()
+					elseif typeof(Window.Open) == "function" and typeof(Window.Close) == "function" then
+						Window:Toggle()
+					end
+				end
+			end)
 		end
 	end))
 
+	-- 5. Zapisy skryptu
 	local SecSave = registerEl("SecSave", Tab:Section({ Title = t("SecSave"), Icon = "save", Opened = true }))
 
 	registerEl("AutoSave12", SecSave:Toggle({
@@ -748,7 +974,7 @@ local function Init(Window, WindUI)
 		Callback = function(v)
 			if not alive or not initDone then return end
 			State.AutoSave12s = v == true
-			if State.AutoSave12s then persistNow(false) end
+			if State.AutoSave12s then persistNow() end
 		end,
 	}))
 
@@ -758,13 +984,12 @@ local function Init(Window, WindUI)
 			if not alive or not initDone then return end
 			if v == true then
 				State.AutoSaveOnStart = true
-				persistNow(false)
+				persistNow()
 			else
 				local fresh = makeDefaultState()
 				for k, val in pairs(fresh) do State[k] = val end
 				State.AutoSaveOnStart = false
 				State.AutoSave12s = false
-				State.ForceApplyNextLaunch = false
 				writeConfigFile(State)
 				refreshAllTexts()
 				applyVisualStyleAndColors()
@@ -772,12 +997,13 @@ local function Init(Window, WindUI)
 		end,
 	}))
 
+	-- 6. Rozladuj skrypt Enternal-Void
 	local SecUnload = registerEl("SecUnload", Tab:Section({ Title = t("SecUnload"), Icon = "power", Opened = true }))
 
 	registerEl("UnloadBtn", SecUnload:Button({
 		Title = t("UnloadBtn"), Desc = t("UnloadDisclaimer"), Icon = "trash-2",
 		Callback = function()
-			if State.AutoSaveOnStart or State.AutoSave12s then persistNow(false) end
+			if State.AutoSaveOnStart or State.AutoSave12s then persistNow() end
 			fullUnload()
 		end,
 	}))
@@ -801,7 +1027,7 @@ local function Init(Window, WindUI)
 		while alive do
 			task.wait(12)
 			if not alive then break end
-			if State.AutoSave12s then persistNow(false) end
+			if State.AutoSave12s then persistNow() end
 		end
 	end)
 
@@ -813,6 +1039,7 @@ local function Init(Window, WindUI)
 		Tab = Tab,
 		State = State,
 		Colors = COLORS_MAP,
+		LanguageVersions = LANGUAGE_VERSIONS,
 		Unload = fullUnload,
 		RefreshLanguage = refreshAllTexts,
 		ApplyStyle = applyVisualStyleAndColors,
