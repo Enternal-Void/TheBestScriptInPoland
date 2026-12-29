@@ -475,62 +475,97 @@ local function Init(Window, WindUI)
 		PublishEV()
 	end
 
-	local function collectDescendantsFrom(container, out)
-		if not container then return end
-		pcall(function()
-			for _, child in ipairs(container:GetChildren()) do
-				if child:IsA("LayerCollector") or child:IsA("ScreenGui") then
-					table.insert(out, child)
-				end
+	-- Sprawdza czy dany kontener (ScreenGui / LayerCollector) jest rzeczywistym oknem WindUI, a nie GUI gry
+	local function isActualWindUIRoot(root)
+		if typeof(root) ~= "Instance" then return false end
+		if root.Parent == (LocalPlayer and LocalPlayer:FindFirstChildOfClass("PlayerGui")) then
+			-- GUI w PlayerGui nalezace do gry potrafia miec nazwy typu Diamonds / Classes / Shop;
+			-- nasz WindUI ma w sobie odniesienie do naszego tytulu "Enternal-Void" lub "WindUI"
+			local name = tostring(root.Name)
+			if name == "WindUI" or name == "EnternalVoid_WindUI" or name:find("WindUI") then
+				return true
 			end
-		end)
+			local hasBrand = false
+			pcall(function()
+				for _, d in ipairs(root:GetDescendants()) do
+					if (d:IsA("TextLabel") or d:IsA("TextButton")) and tostring(d.Text):find("Enternal%-Void") then
+						hasBrand = true
+						break
+					end
+				end
+			end)
+			return hasBrand
+		end
+
+		if root.Parent == CoreGui then
+			local name = tostring(root.Name)
+			local blocked = {
+				RobloxGui = true, TopBar = true, TopBarApp = true, Chat = true, BubbleChat = true,
+				Backpack = true, PlayerList = true, EmotesMenu = true, PurchasePrompt = true,
+				DevConsoleMaster = true, ThemeProvider = true,
+			}
+			if blocked[name] then return false end
+			if name == "WindUI" or name == "EnternalVoid_WindUI" or name:find("WindUI") or name:find("Enternal") then
+				return true
+			end
+			local hasBrand = false
+			pcall(function()
+				for _, d in ipairs(root:GetDescendants()) do
+					if (d:IsA("TextLabel") or d:IsA("TextButton")) and tostring(d.Text):find("Enternal%-Void") then
+						hasBrand = true
+						break
+					end
+				end
+			end)
+			return hasBrand
+		end
+
+		return false
 	end
 
 	local function findColorRoots()
 		local roots = {}
 		local seen = {}
 
-		local function addRoot(inst)
+		local function tryAdd(inst)
 			if typeof(inst) == "Instance" and not seen[inst] then
-				seen[inst] = true
-				table.insert(roots, inst)
+				local lc = inst:IsA("LayerCollector") and inst or inst:FindFirstAncestorWhichIsA("LayerCollector")
+				if lc and isActualWindUIRoot(lc) then
+					seen[lc] = true
+					table.insert(roots, lc)
+				end
 			end
 		end
 
-		-- 1. Bezposredni przodek LayerCollector / ScreenGui dla naszych elementow
 		for _, el in pairs(uiElements) do
 			if type(el) == "table" then
 				for _, field in ipairs({ "Instance", "Frame", "Holder", "Root", "Button", "Label", "TitleLabel", "Gui", "ScreenGui" }) do
-					local sub = el[field]
-					if typeof(sub) == "Instance" then
-						local ancestor = sub:IsA("LayerCollector") and sub or sub:FindFirstAncestorWhichIsA("LayerCollector")
-						addRoot(ancestor)
-					end
+					tryAdd(el[field])
 				end
 			elseif typeof(el) == "Instance" then
-				local ancestor = el:IsA("LayerCollector") and el or el:FindFirstAncestorWhichIsA("LayerCollector")
-				addRoot(ancestor)
+				tryAdd(el)
 			end
 		end
 
-		-- 2. Pola Window / EV.Window
 		for _, winObj in ipairs({ Window, EV.Window }) do
 			if type(winObj) == "table" then
 				for _, field in ipairs({ "Gui", "ScreenGui", "Root", "Instance", "MainFrame", "Holder" }) do
-					local sub = winObj[field]
-					if typeof(sub) == "Instance" then
-						local ancestor = sub:IsA("LayerCollector") and sub or sub:FindFirstAncestorWhichIsA("LayerCollector")
-						addRoot(ancestor)
-					end
+					tryAdd(winObj[field])
 				end
 			end
 		end
 
-		-- 3. Jesli nadal pusto, przeszukaj bezpiecznie PlayerGui i CoreGui
-		if #roots == 0 then
-			local pg = LocalPlayer and LocalPlayer:FindFirstChildOfClass("PlayerGui")
-			collectDescendantsFrom(pg, roots)
-			collectDescendantsFrom(CoreGui, roots)
+		local pg = LocalPlayer and LocalPlayer:FindFirstChildOfClass("PlayerGui")
+		for _, container in ipairs({ CoreGui, pg }) do
+			if container then
+				pcall(function()
+					for _, child in ipairs(container:GetChildren()) do
+						if (child:IsA("LayerCollector") or child:IsA("ScreenGui")) and isActualWindUIRoot(child) then
+							tryAdd(child)
+						end
+					end
+				end)
+			end
 		end
 
 		return roots
