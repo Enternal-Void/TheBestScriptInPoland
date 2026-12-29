@@ -165,7 +165,7 @@ local TRANSLATIONS = {
 		YourSounds = "I tuoi suoni", ToggleYourSound = "Attiva il tuo suono selezionato", KeybindBtn = "Tasto pannello: ", PressKeyPrompt = "Premi un tasto (Tasto sx/dx mouse bloccato)...",
 		Language = "Lingua (8)", LanguageRestartNotice = "Riavvia lo script Enternal-Void per cambiare lingua. Salvato in memoria fino allo scaricamento.",
 		AutoSave12 = "Salva modifiche ogni 12s", AutoSaveOnStart = "Salvataggio automatico all'avvio", UnloadBtn = "Scarica script Enternal-Void",
-		UnloadDisclaimer = "dopo aver scaricato lo script tutte le funzioni verranno disattivate automaticamente, mais niente paura: se avevi attivato salvataggio automatico e avvio automatico, le tue impostazioni resteranno salvate al prossimo avvio tramite executor :>",
+		UnloadDisclaimer = "dopo aver scaricato lo script tutte le funções verranno disattivate automaticamente, mais niente paura: se avevi attivato salvataggio automatico e avvio automatico, le tue impostazioni resteranno salvate al prossimo avvio tramite executor :>",
 		SeparateInfo = "GUI attiva per questa versione linguistica.",
 	},
 	pt = {
@@ -532,35 +532,58 @@ local function Init(Window, WindUI)
 		end
 	end
 
+	-- Bezpiecznie szuka tylko GUI nalezacego do naszego skryptu / WindUI (bez okien gry)
+	local function isOurGuiRoot(lc)
+		if typeof(lc) ~= "Instance" or not lc:IsA("LayerCollector") then return false end
+		local name = tostring(lc.Name)
+		local blocked = {
+			RobloxGui = true, TopBar = true, TopBarApp = true, Chat = true, BubbleChat = true,
+			Backpack = true, PlayerList = true, EmotesMenu = true, PurchasePrompt = true,
+			DevConsoleMaster = true, ThemeProvider = true,
+		}
+		if blocked[name] then return false end
+		if name == "WindUI" or name == "EnternalVoid_WindUI" or name:find("WindUI") or name:find("Enternal") then
+			return true
+		end
+		local matched = false
+		pcall(function()
+			for _, d in ipairs(lc:GetDescendants()) do
+				if d:IsA("TextLabel") or d:IsA("TextButton") then
+					local txt = tostring(d.Text)
+					if txt:find("Enternal%-Void") or txt:find("Kolor GUI") or txt:find("GUI Color") then
+						matched = true
+						break
+					end
+				end
+			end
+		end)
+		return matched
+	end
+
 	local function findOurWindUIRoots()
 		local roots = {}
 		local seen = {}
 
-		local function addRoot(inst)
+		local function tryAdd(inst)
 			if typeof(inst) == "Instance" then
 				local lc = inst:IsA("LayerCollector") and inst or inst:FindFirstAncestorWhichIsA("LayerCollector")
-				if lc and not seen[lc] then
+				if lc and not seen[lc] and isOurGuiRoot(lc) then
 					seen[lc] = true
 					table.insert(roots, lc)
 				end
 			end
 		end
 
-		for _, el in pairs(uiElements) do
-			if type(el) == "table" then
-				for _, field in ipairs({ "Instance", "Frame", "Holder", "Root", "Button", "Label", "TitleLabel", "Gui", "ScreenGui" }) do
-					addRoot(el[field])
-				end
-			elseif typeof(el) == "Instance" then
-				addRoot(el)
-			end
-		end
-
-		for _, winObj in ipairs({ Window, EV.Window }) do
-			if type(winObj) == "table" then
-				for _, field in ipairs({ "Gui", "ScreenGui", "Root", "Instance", "MainFrame", "Holder" }) do
-					addRoot(winObj[field])
-				end
+		local pg = LocalPlayer and LocalPlayer:FindFirstChildOfClass("PlayerGui")
+		for _, container in ipairs({ CoreGui, pg }) do
+			if container then
+				pcall(function()
+					for _, child in ipairs(container:GetChildren()) do
+						if child:IsA("LayerCollector") then
+							tryAdd(child)
+						end
+					end
+				end)
 			end
 		end
 
@@ -581,13 +604,6 @@ local function Init(Window, WindUI)
 		elseif desc:IsA("Frame") or desc:IsA("ScrollingFrame") or desc:IsA("CanvasGroup") then
 			if desc.BackgroundTransparency < 1 and desc.Size ~= UDim2.fromScale(1, 1) then
 				desc.BackgroundColor3 = bgSurface
-			end
-		elseif desc:IsA("ImageLabel") or desc:IsA("ImageButton") then
-			if desc.BackgroundTransparency < 1 and desc.Size ~= UDim2.fromScale(1, 1) then
-				desc.BackgroundColor3 = bgSurface
-			end
-			if desc.Image ~= "" and desc.Size ~= UDim2.fromScale(1, 1) then
-				desc.ImageColor3 = bgElement
 			end
 		end
 	end
