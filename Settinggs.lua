@@ -178,7 +178,7 @@ local TRANSLATIONS = {
 		YourSounds = "I tuoi suoni", ToggleYourSound = "Attiva il tuo suono selezionato", KeybindBtn = "Tasto pannello: ", PressKeyPrompt = "Premi un tasto (Tasto sx/dx mouse bloccato)...",
 		Language = "Lingua (8)", LanguageRestartNotice = "Riavvia lo script Enternal-Void per cambiare lingua. Salvato in memoria fino allo scaricamento.",
 		AutoSave12 = "Salva modifiche ogni 12s", AutoSaveOnStart = "Salvataggio automatico all'avvio", UnloadBtn = "Scarica script Enternal-Void",
-		UnloadDisclaimer = "dopo aver scaricato lo script tutte le funzioni verranno disattivate automaticamente, ma niente paura: se avevi attivato salvataggio automatico e avvio automatico, le tue impostazioni resteranno salvate al prossimo avvio tramite executor :>",
+		UnloadDisclaimer = "dopo aver scaricato lo script tutte le funzioni verranno disattivate automaticamente, mais niente paura: se avevi attivato salvataggio automatico e avvio automatico, le tue impostazioni resteranno salvate al prossimo avvio tramite executor :>",
 		SeparateInfo = "GUI attiva per questa versione linguistica.",
 	},
 	pt = {
@@ -203,20 +203,6 @@ local TRANSLATIONS = {
 		UnloadDisclaimer = "після вивантаження скрипту всі функції буде вимкнено автоматично, але не хвилюйтеся: якщо було ввімкнено автозбереження та автозапуск, ваші налаштування запам'ятаються і запустяться під час наступного запуску через ваш екзекутор :>",
 		SeparateInfo = "Активне GUI для цієї мовної версії.",
 	},
-}
-
-local SYSTEM_COREGUI_NAMES = {
-	RobloxGui = true,
-	TopBar = true,
-	TopBarApp = true,
-	Chat = true,
-	BubbleChat = true,
-	Backpack = true,
-	PlayerList = true,
-	EmotesMenu = true,
-	PurchasePrompt = true,
-	DevConsoleMaster = true,
-	ThemeProvider = true,
 }
 
 local function makeDefaultState()
@@ -489,66 +475,65 @@ local function Init(Window, WindUI)
 		PublishEV()
 	end
 
-	local function findColorTargetGuis()
-		local seen = {}
-		local matched = {}
-
-		local function addMatched(gui)
-			if typeof(gui) == "Instance" and gui:IsA("ScreenGui") and not seen[gui] then
-				seen[gui] = true
-				table.insert(matched, gui)
-			end
-		end
-
-		if type(Window) == "table" then
-			for _, field in ipairs({ "Gui", "ScreenGui", "Root", "Instance", "MainFrame", "Holder" }) do
-				local ref = Window[field]
-				if typeof(ref) == "Instance" then
-					local sg = ref:IsA("ScreenGui") and ref or ref:FindFirstAncestorWhichIsA("ScreenGui")
-					addMatched(sg)
+	local function collectDescendantsFrom(container, out)
+		if not container then return end
+		pcall(function()
+			for _, child in ipairs(container:GetChildren()) do
+				if child:IsA("LayerCollector") or child:IsA("ScreenGui") then
+					table.insert(out, child)
 				end
 			end
+		end)
+	end
+
+	local function findColorRoots()
+		local roots = {}
+		local seen = {}
+
+		local function addRoot(inst)
+			if typeof(inst) == "Instance" and not seen[inst] then
+				seen[inst] = true
+				table.insert(roots, inst)
+			end
 		end
 
-		-- Szukamy po nazwie lub po zawartosci (np. "Enternal-Void" / "WindUI")
-		local pg = LocalPlayer and LocalPlayer:FindFirstChildOfClass("PlayerGui")
-		for _, container in ipairs({ CoreGui, pg }) do
-			if container then
-				for _, gui in ipairs(container:GetChildren()) do
-					if gui:IsA("ScreenGui") and not SYSTEM_COREGUI_NAMES[tostring(gui.Name)] then
-						local n = tostring(gui.Name)
-						if n == "WindUI" or n:find("WindUI") or n:find("Enternal") then
-							addMatched(gui)
-						else
-							local ok, hasTitle = pcall(function()
-								for _, d in ipairs(gui:GetDescendants()) do
-									if (d:IsA("TextLabel") or d:IsA("TextButton")) and tostring(d.Text):find("Enternal%-Void") then
-										return true
-									end
-								end
-								return false
-							end)
-							if ok and hasTitle then
-								addMatched(gui)
-							end
-						end
+		-- 1. Bezposredni przodek LayerCollector / ScreenGui dla naszych elementow
+		for _, el in pairs(uiElements) do
+			if type(el) == "table" then
+				for _, field in ipairs({ "Instance", "Frame", "Holder", "Root", "Button", "Label", "TitleLabel", "Gui", "ScreenGui" }) do
+					local sub = el[field]
+					if typeof(sub) == "Instance" then
+						local ancestor = sub:IsA("LayerCollector") and sub or sub:FindFirstAncestorWhichIsA("LayerCollector")
+						addRoot(ancestor)
+					end
+				end
+			elseif typeof(el) == "Instance" then
+				local ancestor = el:IsA("LayerCollector") and el or el:FindFirstAncestorWhichIsA("LayerCollector")
+				addRoot(ancestor)
+			end
+		end
+
+		-- 2. Pola Window / EV.Window
+		for _, winObj in ipairs({ Window, EV.Window }) do
+			if type(winObj) == "table" then
+				for _, field in ipairs({ "Gui", "ScreenGui", "Root", "Instance", "MainFrame", "Holder" }) do
+					local sub = winObj[field]
+					if typeof(sub) == "Instance" then
+						local ancestor = sub:IsA("LayerCollector") and sub or sub:FindFirstAncestorWhichIsA("LayerCollector")
+						addRoot(ancestor)
 					end
 				end
 			end
 		end
 
-		if #matched > 0 then
-			return matched
+		-- 3. Jesli nadal pusto, przeszukaj bezpiecznie PlayerGui i CoreGui
+		if #roots == 0 then
+			local pg = LocalPlayer and LocalPlayer:FindFirstChildOfClass("PlayerGui")
+			collectDescendantsFrom(pg, roots)
+			collectDescendantsFrom(CoreGui, roots)
 		end
 
-		-- Awaryjnie: non-system ScreenGui w CoreGui (executorowe GUI / WindUI)
-		for _, gui in ipairs(CoreGui:GetChildren()) do
-			if gui:IsA("ScreenGui") and not SYSTEM_COREGUI_NAMES[tostring(gui.Name)] then
-				addMatched(gui)
-			end
-		end
-
-		return matched
+		return roots
 	end
 
 	local function applyVisualStyleAndColors()
@@ -558,24 +543,27 @@ local function Init(Window, WindUI)
 		local preset = STYLE_PRESETS[State.GuiStyle] or STYLE_PRESETS["mojstyl"]
 		local strokeColor = preset.StrokeColor or guiColor
 
-		pcall(function()
-			for _, root in ipairs(findColorTargetGuis()) do
+		for _, root in ipairs(findColorRoots()) do
+			pcall(function()
 				for _, desc in ipairs(root:GetDescendants()) do
 					if desc:IsA("TextLabel") or desc:IsA("TextButton") or desc:IsA("TextBox") then
 						desc.TextColor3 = textColor
+						if desc:IsA("TextButton") and desc.BackgroundTransparency < 0.98 then
+							desc.BackgroundColor3 = guiColor
+						end
 					elseif desc:IsA("UIStroke") then
 						desc.Color = strokeColor
 						if preset.StrokeThickness then
 							desc.Thickness = preset.StrokeThickness
 						end
 					elseif desc:IsA("Frame") or desc:IsA("ScrollingFrame") then
-						if desc.BackgroundTransparency < 0.99 and desc.Size ~= UDim2.fromScale(1, 1) then
+						if desc.BackgroundTransparency < 0.98 and desc.Size ~= UDim2.fromScale(1, 1) then
 							desc.BackgroundColor3 = guiColor
 						end
 					end
 				end
-			end
-		end)
+			end)
+		end
 	end
 
 	local function buildLanguageVersionGui(langCode, langLabel)
