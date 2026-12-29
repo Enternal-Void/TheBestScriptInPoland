@@ -131,7 +131,7 @@ local TRANSLATIONS = {
 		SecKeybind = "Klawisz otwierania i zamykania", SecLanguage = "Język (8) i GUI językowe", SecSave = "Zapisy skryptu", SecUnload = "Zarządzanie skryptem",
 		GuiStyle = "Styl GUI", GuiColor = "Kolor GUI (20 + Rainbow)", TextColor = "Kolor liter (20 + Rainbow)", MuteSound = "Wycisz dźwięk powiadomień",
 		CustomSoundUrl = "Własny link URL lub ID dźwięku", CustomSoundPlaceholder = "Wklej link URL / ID dźwięku...", SaveSound = "Zapisz dźwięk do Twoje dźwięki",
-		YourSounds = "Twoje dźwięki", ToggleYourSound = "Włącz wybrany dźwięk", KeybindBtn = "Klawisz panelu: ", PressKeyPrompt = "Wciśnij klawisz (LPM/PPM zablokowane)...",
+		YourSounds = "Twoje dźwięki", ToggleYourSound = "Włącz wybrany dźwięk", KeybindBtn = "Klawisz panelu: ", PressKeyPrompt = "Wciśnij klisz (LPM/PPM zablokowane)...",
 		Language = "Język (8)", LanguageRestartNotice = "Zrestartuj skrypt Enternal-Void, aby zmienić język. Wybór jest zapamiętany i zastosuje się przy wyłączeniu skryptu.",
 		AutoSave12 = "Zapisuj zmiany skryptu co 12s", AutoSaveOnStart = "Automatyczne zapisywanie przy uruchomieniu", UnloadBtn = "Rozładuj skrypt Enternal-Void",
 		UnloadDisclaimer = "po rozładowaniu skryptu wszystkie funkcje zostaną wyłączone samodzielnie, ale spokojnie — jeżeli miałeś włączony autozapis i autoodpalanie, twoje ustawienie skryptu się zapamięta i przy następnym uruchomieniu skryptu przez swój executor odpali się twoje ustawienie :>",
@@ -156,7 +156,7 @@ local TRANSLATIONS = {
 		YourSounds = "Tus sonidos", ToggleYourSound = "Activar tu sonido elegido", KeybindBtn = "Tecla del panel: ", PressKeyPrompt = "Pulsa una tecla (Clic izq./der. bloqueado)...",
 		Language = "Idioma (8)", LanguageRestartNotice = "Reinicia el script Enternal-Void para cambiar el idioma. Guardado en memoria hasta descargar.",
 		AutoSave12 = "Guardar cambios cada 12s", AutoSaveOnStart = "Guardado automático al iniciar", UnloadBtn = "Descargar script Enternal-Void",
-		UnloadDisclaimer = "al descargar el script todas las funciones se apagarán automáticamente, pero tranquilo: si tenías autoguardado y autoarranque activos, tu configuração se recordará y se cargará al volver a ejecutarlo en tu executor :>",
+		UnloadDisclaimer = "al descargar el script todas las funciones se apagarán automáticamente, pero tranquilo: si tenías autoguardado y autoarranque activos, tu configuración se recordará y se cargará al volver a ejecutarlo en tu executor :>",
 		SeparateInfo = "GUI de idioma activa para esta versión.",
 	},
 	fr = {
@@ -178,8 +178,8 @@ local TRANSLATIONS = {
 		YourSounds = "I tuoi suoni", ToggleYourSound = "Attiva il tuo suono selezionato", KeybindBtn = "Tasto pannello: ", PressKeyPrompt = "Premi un tasto (Tasto sx/dx mouse bloccato)...",
 		Language = "Lingua (8)", LanguageRestartNotice = "Riavvia lo script Enternal-Void per cambiare lingua. Salvato in memoria fino allo scaricamento.",
 		AutoSave12 = "Salva modifiche ogni 12s", AutoSaveOnStart = "Salvataggio automatico all'avvio", UnloadBtn = "Scarica script Enternal-Void",
-		UnloadDisclaimer = "dopo aver scaricato lo script tutte le funzioni verranno disattivate automaticamente, mais niente paura: se avevi attivato salvataggio automatico e avvio automatico, le tue impostazioni resteranno salvate al prossimo avvio tramite executor :>",
-		SeparateInfo = "GUI attiva per questa versione linguistica.",
+		UnloadDisclaimer = "dopo aver scaricato lo script tutte le funções verranno disattivate automaticamente, mais niente paura: se avevi attivato salvataggio automatico e avvio automatico, le tue impostazioni resteranno salvate al prossimo avvio tramite executor :>",
+		SeparateInfo = "GUI attiva per esta versione linguistica.",
 	},
 	pt = {
 		ScriptName = "Enternal-Void", TabSettings = "Configurações", SecStyles = "Estilos GUI e cores", SecSound = "Sons de notificação",
@@ -400,6 +400,7 @@ local function Init(Window, WindUI)
 	local waitingForKey = false
 	local connections = {}
 	local uiElements = {}
+	local hookedRoots = {}
 
 	local function registerEl(key, el)
 		uiElements[key] = el
@@ -475,33 +476,45 @@ local function Init(Window, WindUI)
 		PublishEV()
 	end
 
-	-- Przekazuje zmiane koloru bezposrednio do WindUI (jesli WindUI obsluguje motywy/kolory)
+	-- Wysyla wybrany kolor GUI / tekstu / obramowania do WindUI oraz Window
 	local function pushColorToWindUI(guiColor, textColor, strokeColor)
-		if type(WindUI) ~= "table" then return end
+		local bgSurface = guiColor:Lerp(COLORS_MAP.Black, 0.42)
+		local bgElement = guiColor:Lerp(COLORS_MAP.Black, 0.22)
 
-		if typeof(WindUI.SetTheme) == "function" then
-			pcall(function()
-				WindUI:SetTheme({
-					Accent = guiColor,
-					ThemeAccent = guiColor,
-					Background = guiColor:Lerp(COLORS_MAP.Black, 0.55),
-					Text = textColor,
-					Outline = strokeColor,
-				})
-			end)
-			pcall(function()
-				WindUI:SetTheme("Dark")
-			end)
-		end
-
-		if type(WindUI.Themes) == "table" then
-			for _, themeData in pairs(WindUI.Themes) do
-				if type(themeData) == "table" then
-					pcall(function()
-						if themeData.Accent ~= nil then themeData.Accent = guiColor end
-						if themeData.Text ~= nil then themeData.Text = textColor end
-						if themeData.Outline ~= nil then themeData.Outline = strokeColor end
-					end)
+		if type(WindUI) == "table" then
+			if typeof(WindUI.SetTheme) == "function" then
+				pcall(function()
+					WindUI:SetTheme({
+						Accent = guiColor,
+						ThemeAccent = guiColor,
+						Background = bgSurface,
+						Primary = bgSurface,
+						Secondary = bgElement,
+						Text = textColor,
+						Outline = strokeColor,
+					})
+				end)
+			end
+			if type(WindUI.Themes) == "table" then
+				for _, themeData in pairs(WindUI.Themes) do
+					if type(themeData) == "table" then
+						pcall(function()
+							for k, v in pairs(themeData) do
+								if typeof(v) == "Color3" then
+									local lk = tostring(k):lower()
+									if lk:find("accent") or lk:find("primary") or lk:find("theme") then
+										themeData[k] = guiColor
+									elseif lk:find("back") or lk:find("surface") or lk:find("panel") or lk:find("sec") or lk:find("card") then
+										themeData[k] = bgSurface
+									elseif lk:find("text") or lk:find("title") or lk:find("label") then
+										themeData[k] = textColor
+									elseif lk:find("stroke") or lk:find("outline") or lk:find("border") then
+										themeData[k] = strokeColor
+									end
+								end
+							end
+						end)
+					end
 				end
 			end
 		end
@@ -511,6 +524,7 @@ local function Init(Window, WindUI)
 				pcall(function()
 					Window:SetTheme({
 						Accent = guiColor,
+						Background = bgSurface,
 						Text = textColor,
 						Outline = strokeColor,
 					})
@@ -518,15 +532,26 @@ local function Init(Window, WindUI)
 			end
 			if type(Window.Theme) == "table" then
 				pcall(function()
-					if Window.Theme.Accent ~= nil then Window.Theme.Accent = guiColor end
-					if Window.Theme.Text ~= nil then Window.Theme.Text = textColor end
-					if Window.Theme.Outline ~= nil then Window.Theme.Outline = strokeColor end
+					for k, v in pairs(Window.Theme) do
+						if typeof(v) == "Color3" then
+							local lk = tostring(k):lower()
+							if lk:find("accent") or lk:find("primary") or lk:find("theme") then
+								Window.Theme[k] = guiColor
+							elseif lk:find("back") or lk:find("surface") or lk:find("panel") or lk:find("sec") or lk:find("card") then
+								Window.Theme[k] = bgSurface
+							elseif lk:find("text") or lk:find("title") or lk:find("label") then
+								Window.Theme[k] = textColor
+							elseif lk:find("stroke") or lk:find("outline") or lk:find("border") then
+								Window.Theme[k] = strokeColor
+							end
+						end
+					end
 				end)
 			end
 		end
 	end
 
-	-- Znajduje tylko ScreenGui / LayerCollector nalezace do naszego WindUI (nigdy okna gry)
+	-- Znajduje tylko kontenery naszego okna WindUI (nigdy okna gry)
 	local function findOurWindUIRoots()
 		local roots = {}
 		local seen = {}
@@ -562,6 +587,51 @@ local function Init(Window, WindUI)
 		return roots
 	end
 
+	local function applyColorToSingleDesc(desc, guiColor, textColor, strokeColor, strokeThickness)
+		local bgSurface = guiColor:Lerp(COLORS_MAP.Black, 0.42)
+		local bgElement = guiColor:Lerp(COLORS_MAP.Black, 0.24)
+
+		if desc:IsA("TextLabel") or desc:IsA("TextButton") or desc:IsA("TextBox") then
+			desc.TextColor3 = textColor
+			if desc:IsA("TextButton") and desc.BackgroundTransparency < 1 then
+				desc.BackgroundColor3 = bgElement
+			end
+		elseif desc:IsA("UIStroke") then
+			desc.Color = strokeColor
+			if strokeThickness then
+				desc.Thickness = strokeThickness
+			end
+		elseif desc:IsA("Frame") or desc:IsA("ScrollingFrame") or desc:IsA("CanvasGroup") then
+			if desc.BackgroundTransparency < 1 and desc.Size ~= UDim2.fromScale(1, 1) then
+				desc.BackgroundColor3 = bgSurface
+			end
+		elseif desc:IsA("ImageLabel") or desc:IsA("ImageButton") then
+			if desc.BackgroundTransparency < 1 and desc.Size ~= UDim2.fromScale(1, 1) then
+				desc.BackgroundColor3 = bgSurface
+			end
+			if desc.Image ~= "" and desc.Size ~= UDim2.fromScale(1, 1) then
+				desc.ImageColor3 = bgElement
+			end
+		end
+	end
+
+	local function ensureRootHook(root)
+		if not root or hookedRoots[root] then return end
+		hookedRoots[root] = true
+		track(root.DescendantAdded:Connect(function(desc)
+			if not alive or not initDone then return end
+			local guiColor = getColor3(State.GuiColorName, 0)
+			local textColor = getColor3(State.TextColorName, 2)
+			local preset = STYLE_PRESETS[State.GuiStyle] or STYLE_PRESETS["mojstyl"]
+			local strokeColor = preset.StrokeColor or guiColor
+			task.defer(function()
+				if alive and desc and desc.Parent then
+					pcall(applyColorToSingleDesc, desc, guiColor, textColor, strokeColor, preset.StrokeThickness)
+				end
+			end)
+		end))
+	end
+
 	local function applyVisualStyleAndColors()
 		if not alive then return end
 		local guiColor = getColor3(State.GuiColorName, 0)
@@ -569,25 +639,13 @@ local function Init(Window, WindUI)
 		local preset = STYLE_PRESETS[State.GuiStyle] or STYLE_PRESETS["mojstyl"]
 		local strokeColor = preset.StrokeColor or guiColor
 
-		-- 1. Komunikat/motyw do WindUI, aby WindUI samo przyjelo wybrany kolor (np. Yellow)
 		pushColorToWindUI(guiColor, textColor, strokeColor)
 
-		-- 2. Bezposrednia aktualizacja wylacznie w kontenerze naszego okna WindUI
 		for _, root in ipairs(findOurWindUIRoots()) do
+			ensureRootHook(root)
 			pcall(function()
 				for _, desc in ipairs(root:GetDescendants()) do
-					if desc:IsA("TextLabel") or desc:IsA("TextButton") or desc:IsA("TextBox") then
-						desc.TextColor3 = textColor
-					elseif desc:IsA("UIStroke") then
-						desc.Color = strokeColor
-						if preset.StrokeThickness then
-							desc.Thickness = preset.StrokeThickness
-						end
-					elseif desc:IsA("Frame") or desc:IsA("ScrollingFrame") then
-						if desc.BackgroundTransparency < 0.98 and desc.Size ~= UDim2.fromScale(1, 1) then
-							desc.BackgroundColor3 = guiColor
-						end
-					end
+					applyColorToSingleDesc(desc, guiColor, textColor, strokeColor, preset.StrokeThickness)
 				end
 			end)
 		end
