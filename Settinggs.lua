@@ -19,6 +19,7 @@ end
 local GlobalEnv = GetGlobalEnv()
 local EV = GlobalEnv.EV or _G.EV or {}
 EV.Tabs = EV.Tabs or {}
+EV.TabRegistry = EV.TabRegistry or {}
 EV.Modules = EV.Modules or {}
 EV.ActiveFeatures = EV.ActiveFeatures or {}
 EV.Player = EV.Player or LocalPlayer
@@ -39,40 +40,40 @@ local CONFIG_FOLDER = "EnternalVoid_WindUI"
 local CONFIG_FILE = CONFIG_FOLDER .. "/settings_config.json"
 local DEFAULT_SOUND = "rbxassetid://4590662766"
 
--- 18 kolorow GUI
+-- 18 starannie dobranych kolorow GUI
 local GUI_COLORS = {
-	{ Name = "DarkGreen",     Hex = "#0b3d20" },
-	{ Name = "EmeraldVoid",   Hex = "#0f6b3a" },
-	{ Name = "NeonMint",      Hex = "#18c964" },
-	{ Name = "CrimsonBan",    Hex = "#7f141d" },
-	{ Name = "ScarletAlert",  Hex = "#e11d48" },
-	{ Name = "AmberAdmin",    Hex = "#d97706" },
-	{ Name = "SolarGold",     Hex = "#eab308" },
-	{ Name = "CyberCyan",     Hex = "#06b6d4" },
-	{ Name = "ElectricBlue",  Hex = "#2563eb" },
-	{ Name = "DeepNavy",      Hex = "#1e3a8a" },
-	{ Name = "VoidViolet",    Hex = "#7c3aed" },
-	{ Name = "PlasmaPurple",  Hex = "#a855f7" },
-	{ Name = "HyperPink",     Hex = "#ec4899" },
-	{ Name = "SunsetOrange",  Hex = "#ea580c" },
-	{ Name = "TealMatrix",    Hex = "#0d9488" },
-	{ Name = "ObsidianSlate", Hex = "#1e293b" },
-	{ Name = "GraphiteDark",  Hex = "#27272a" },
-	{ Name = "SteelSilver",   Hex = "#64748b" },
+	{ Name = "DarkGreen",      Hex = "#0b3d20" },
+	{ Name = "DeepForest",     Hex = "#092e1b" },
+	{ Name = "EmeraldVoid",    Hex = "#0d7a42" },
+	{ Name = "NeonMint",       Hex = "#10b981" },
+	{ Name = "BanCrimson",     Hex = "#7f141d" },
+	{ Name = "ScarletAlert",   Hex = "#e11d48" },
+	{ Name = "AmberAdmin",     Hex = "#d97706" },
+	{ Name = "RoyalGold",      Hex = "#eab308" },
+	{ Name = "CyberCyan",      Hex = "#0891b2" },
+	{ Name = "ElectricBlue",   Hex = "#2563eb" },
+	{ Name = "DeepCobalt",     Hex = "#1d4ed8" },
+	{ Name = "VoidViolet",     Hex = "#6d28d9" },
+	{ Name = "PlasmaPurple",   Hex = "#9333ea" },
+	{ Name = "HyperMagenta",   Hex = "#db2777" },
+	{ Name = "SunsetEmber",    Hex = "#ea580c" },
+	{ Name = "TealMatrix",     Hex = "#0f766e" },
+	{ Name = "ObsidianSlate",  Hex = "#1e293b" },
+	{ Name = "MidnightCarbon", Hex = "#18181b" },
 }
 
--- 10 kolorow liter
+-- 10 wyrazistych kolorow liter
 local TEXT_COLORS = {
-	{ Name = "PureWhite",    Hex = "#ffffff" },
-	{ Name = "SoftSnow",     Hex = "#f1f5f9" },
-	{ Name = "MatrixLime",   Hex = "#86efac" },
-	{ Name = "IceCyan",      Hex = "#67e8f9" },
-	{ Name = "WarmCream",    Hex = "#fef08a" },
-	{ Name = "PeachGlow",    Hex = "#fdba74" },
-	{ Name = "RoseQuartz",   Hex = "#fda4af" },
-	{ Name = "LavenderMist", Hex = "#d8b4fe" },
-	{ Name = "SkyBreeze",    Hex = "#93c5fd" },
-	{ Name = "PitchBlack",   Hex = "#09090b" },
+	{ Name = "PureWhite",     Hex = "#ffffff" },
+	{ Name = "PearlSilver",   Hex = "#f8fafc" },
+	{ Name = "MatrixLime",    Hex = "#4ade80" },
+	{ Name = "IceCyan",       Hex = "#38bdf8" },
+	{ Name = "WarmGold",      Hex = "#fde047" },
+	{ Name = "PeachApricot",  Hex = "#fb923c" },
+	{ Name = "RoseQuartz",    Hex = "#fb7185" },
+	{ Name = "LavenderGlow",  Hex = "#c084fc" },
+	{ Name = "SkyBreeze",     Hex = "#93c5fd" },
+	{ Name = "VoidInk",       Hex = "#09090b" },
 }
 
 -- 6 stylow GUI dopasowanych do nazwy
@@ -89,44 +90,62 @@ local STYLE_PRESETS = {
 	["mojstyl"] = {
 		GuiColor = nil,
 		TextColor = nil,
+		GradA = nil,
+		GradB = nil,
 		StrokeHex = nil,
-		Transparency = 0.12,
-		Tag = "CUSTOM",
+		StrokeThickness = 1.4,
+		Transparency = 0.14,
+		Angle = 45,
 	},
 	["Ban600"] = {
 		GuiColor = "ScarletAlert",
 		TextColor = "PureWhite",
-		StrokeHex = "#ff1e42",
-		Transparency = 0.04,
-		Tag = "BAN-600",
+		GradA = Color3.fromHex("#991b1b"),
+		GradB = Color3.fromHex("#ff1e42"),
+		StrokeHex = "#ff2a4b",
+		StrokeThickness = 2.2,
+		Transparency = 0.05,
+		Angle = 135,
 	},
 	["administracja"] = {
 		GuiColor = "AmberAdmin",
-		TextColor = "WarmCream",
-		StrokeHex = "#f59e0b",
+		TextColor = "WarmGold",
+		GradA = Color3.fromHex("#78350f"),
+		GradB = Color3.fromHex("#f59e0b"),
+		StrokeHex = "#fbbf24",
+		StrokeThickness = 2.0,
 		Transparency = 0.08,
-		Tag = "ADMIN",
+		Angle = 35,
 	},
 	["Enternal-Void"] = {
 		GuiColor = "VoidViolet",
-		TextColor = "LavenderMist",
+		TextColor = "LavenderGlow",
+		GradA = Color3.fromHex("#2e1065"),
+		GradB = Color3.fromHex("#7c3aed"),
 		StrokeHex = "#a855f7",
+		StrokeThickness = 1.8,
 		Transparency = 0.16,
-		Tag = "VOID",
+		Angle = 120,
 	},
 	["bladscript"] = {
-		GuiColor = "CrimsonBan",
+		GuiColor = "BanCrimson",
 		TextColor = "RoseQuartz",
-		StrokeHex = "#ef4444",
-		Transparency = 0.05,
-		Tag = "ERROR",
+		GradA = Color3.fromHex("#450a0a"),
+		GradB = Color3.fromHex("#dc2626"),
+		StrokeHex = "#f87171",
+		StrokeThickness = 2.0,
+		Transparency = 0.06,
+		Angle = 90,
 	},
 	["hackingto"] = {
 		GuiColor = "DarkGreen",
 		TextColor = "MatrixLime",
+		GradA = Color3.fromHex("#052e16"),
+		GradB = Color3.fromHex("#16a34a"),
 		StrokeHex = "#22c55e",
+		StrokeThickness = 1.8,
 		Transparency = 0.08,
-		Tag = "HACK",
+		Angle = 150,
 	},
 }
 
@@ -547,7 +566,7 @@ local function setTitleSafe(obj, text)
 		if type(obj.Title) == "string" then
 			obj.Title = text
 		end
-		for _, field in ipairs({ "TitleLabel", "Label", "TextLabel", "Button", "Instance", "Frame" }) do
+		for _, field in ipairs({ "TitleLabel", "Label", "TextLabel", "Button", "Instance", "Frame", "TabButton" }) do
 			local sub = obj[field]
 			if typeof(sub) == "Instance" then
 				if sub:IsA("TextLabel") or sub:IsA("TextButton") then
@@ -642,7 +661,7 @@ local function loadInitialState()
 end
 
 local function Init(Window, WindUI)
-	if not Window or typeof(Window.Tab) ~= "function" then
+	if type(Window) ~= "table" or typeof(Window.Tab) ~= "function" then
 		return nil
 	end
 
@@ -653,6 +672,7 @@ local function Init(Window, WindUI)
 	local waitingForKey = false
 	local connections = {}
 	local uiElements = {}
+	local styleDecorations = {}
 
 	local function registerEl(key, el)
 		uiElements[key] = el
@@ -669,6 +689,17 @@ local function Init(Window, WindUI)
 	local function t(key)
 		local dict = TRANSLATIONS[State.LanguageCode] or TRANSLATIONS.en
 		return dict[key] or TRANSLATIONS.en[key] or key
+	end
+
+	EV.Translate = function(key)
+		return t(key)
+	end
+
+	EV.RegisterTab = function(tabObj, langKey)
+		if tabObj and type(langKey) == "string" then
+			EV.TabRegistry[langKey] = tabObj
+			setTitleSafe(tabObj, t(langKey))
+		end
 	end
 
 	local function getSelectedSoundUrl()
@@ -691,12 +722,11 @@ local function Init(Window, WindUI)
 		end
 		local url = State.YourSoundEnabled and getSelectedSoundUrl() or DEFAULT_SOUND
 		pcall(function()
-			local parentTarget = CoreGui
 			local sound = Instance.new("Sound")
 			sound.Name = "EV_NotifSound"
 			sound.SoundId = url
 			sound.Volume = 0.85
-			sound.Parent = parentTarget
+			sound.Parent = CoreGui
 			sound:Play()
 			Debris:AddItem(sound, 6)
 		end)
@@ -751,12 +781,23 @@ local function Init(Window, WindUI)
 		return targets
 	end
 
+	local function clearStyleDecorations()
+		for _, obj in ipairs(styleDecorations) do
+			destroySafe(obj)
+		end
+		table.clear(styleDecorations)
+	end
+
 	local function applyVisualStyleAndColors()
 		if not alive then return end
+		clearStyleDecorations()
+
 		local guiColor = Color3.fromHex(findGuiColorHex(State.GuiColorName))
 		local textColor = Color3.fromHex(findTextColorHex(State.TextColorName))
 		local preset = STYLE_PRESETS[State.GuiStyle] or STYLE_PRESETS["mojstyl"]
 		local strokeColor = preset.StrokeHex and Color3.fromHex(preset.StrokeHex) or guiColor
+		local gradA = preset.GradA or guiColor:Lerp(Color3.new(0, 0, 0), 0.35)
+		local gradB = preset.GradB or guiColor:Lerp(Color3.new(1, 1, 1), 0.25)
 
 		pcall(function()
 			if Window and typeof(Window.SetTitle) == "function" then
@@ -765,13 +806,13 @@ local function Init(Window, WindUI)
 		end)
 
 		pcall(function()
-			local themeName = "EVTheme_" .. tostring(State.GuiStyle) .. "_" .. tostring(State.GuiColorName) .. "_" .. tostring(State.TextColorName)
+			local themeName = "EVStyle_" .. tostring(State.GuiStyle) .. "_" .. tostring(State.GuiColorName) .. "_" .. tostring(State.TextColorName)
 			if WindUI and typeof(WindUI.AddTheme) == "function" then
 				WindUI:AddTheme({
 					Name = themeName,
 					Accent = guiColor,
 					Text = textColor,
-					Primary = guiColor,
+					Primary = gradB,
 					Secondary = strokeColor,
 					Outline = strokeColor,
 				})
@@ -793,9 +834,23 @@ local function Init(Window, WindUI)
 						end
 					elseif desc:IsA("UIStroke") then
 						desc.Color = strokeColor
+						desc.Thickness = preset.StrokeThickness or 1.5
 					elseif desc:IsA("Frame") or desc:IsA("ScrollingFrame") then
 						if desc.BackgroundTransparency < 0.98 and desc.Size ~= UDim2.fromScale(1, 1) then
 							desc.BackgroundColor3 = guiColor
+							if State.GuiStyle ~= "mojstyl" and desc.AbsoluteSize.X > 140 and desc.AbsoluteSize.Y > 40 then
+								local grad = desc:FindFirstChildOfClass("UIGradient")
+								if not grad then
+									grad = Instance.new("UIGradient")
+									grad.Parent = desc
+									table.insert(styleDecorations, grad)
+								end
+								grad.Rotation = preset.Angle or 45
+								grad.Color = ColorSequence.new({
+									ColorSequenceKeypoint.new(0, gradA),
+									ColorSequenceKeypoint.new(1, gradB),
+								})
+							end
 						end
 					end
 				end
@@ -807,9 +862,35 @@ local function Init(Window, WindUI)
 		end
 	end
 
+	local allTabTranslations = {}
+	for _, langDict in pairs(TRANSLATIONS) do
+		if langDict.TabSettings then
+			allTabTranslations[langDict.TabSettings] = true
+		end
+	end
+
+	local function updateTabLabelsInGuis(newTabText)
+		pcall(function()
+			for _, root in ipairs(findTargetGuis()) do
+				for _, lbl in ipairs(root:GetDescendants()) do
+					if (lbl:IsA("TextLabel") or lbl:IsA("TextButton")) and allTabTranslations[lbl.Text] then
+						lbl.Text = newTabText
+					end
+				end
+			end
+		end)
+	end
+
 	local function refreshAllTexts()
 		if not alive then return end
-		setTitleSafe(uiElements.Tab, t("TabSettings"))
+		local tabText = t("TabSettings")
+		setTitleSafe(uiElements.Tab, tabText)
+		updateTabLabelsInGuis(tabText)
+
+		for langKey, tabObj in pairs(EV.TabRegistry) do
+			setTitleSafe(tabObj, t(langKey))
+		end
+
 		setTitleSafe(uiElements.SecStyles, t("SecStyles"))
 		setTitleSafe(uiElements.GuiStyle, t("GuiStyle"))
 		setTitleSafe(uiElements.GuiColor, t("GuiColor"))
@@ -863,6 +944,7 @@ local function Init(Window, WindUI)
 	local function fullUnload()
 		if not alive then return end
 		alive = false
+		clearStyleDecorations()
 
 		for _, conn in ipairs(connections) do
 			pcall(function()
@@ -885,6 +967,7 @@ local function Init(Window, WindUI)
 			EV.Window = nil
 		end
 		EV.Tabs.settings = nil
+		EV.TabRegistry.TabSettings = nil
 		EV.Modules.settings = nil
 		EV.ActiveUnload = nil
 		PublishEV()
@@ -898,6 +981,7 @@ local function Init(Window, WindUI)
 		Locked = false,
 	}))
 	EV.Tabs.settings = Tab
+	EV.TabRegistry.TabSettings = Tab
 
 	-- 1. Style GUI i kolory (18 GUI + 10 liter + 6 stylow)
 	local SecStyles = registerEl("SecStyles", Tab:Section({
@@ -1131,7 +1215,7 @@ local function Init(Window, WindUI)
 		local kc = Enum.KeyCode[tostring(State.ToggleKeyName or "RightShift")]
 		if kc and input.KeyCode == kc then
 			pcall(function()
-				if Window and typeof(Window.Toggle) == "function" then
+				if type(Window) == "table" and typeof(Window.Toggle) == "function" then
 					Window:Toggle()
 				end
 			end)
