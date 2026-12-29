@@ -40,40 +40,51 @@ local CONFIG_FOLDER = "EnternalVoid_WindUI"
 local CONFIG_FILE = CONFIG_FOLDER .. "/settings_config.json"
 local DEFAULT_SOUND = "rbxassetid://4590662766"
 
--- 18 starannie dobranych kolorow GUI
-local GUI_COLORS = {
-	{ Name = "DarkGreen",      Hex = "#0b3d20" },
-	{ Name = "DeepForest",     Hex = "#092e1b" },
-	{ Name = "EmeraldVoid",    Hex = "#0d7a42" },
-	{ Name = "NeonMint",       Hex = "#10b981" },
-	{ Name = "BanCrimson",     Hex = "#7f141d" },
-	{ Name = "ScarletAlert",   Hex = "#e11d48" },
-	{ Name = "AmberAdmin",     Hex = "#d97706" },
-	{ Name = "RoyalGold",      Hex = "#eab308" },
-	{ Name = "CyberCyan",      Hex = "#0891b2" },
-	{ Name = "ElectricBlue",   Hex = "#2563eb" },
-	{ Name = "DeepCobalt",     Hex = "#1d4ed8" },
-	{ Name = "VoidViolet",     Hex = "#6d28d9" },
-	{ Name = "PlasmaPurple",   Hex = "#9333ea" },
-	{ Name = "HyperMagenta",   Hex = "#db2777" },
-	{ Name = "SunsetEmber",    Hex = "#ea580c" },
-	{ Name = "TealMatrix",     Hex = "#0f766e" },
-	{ Name = "ObsidianSlate",  Hex = "#1e293b" },
-	{ Name = "MidnightCarbon", Hex = "#18181b" },
+-- 20 kolorow z twojej tabeli Colors
+local COLORS_MAP = {
+	Black     = Color3.fromRGB(8, 8, 10),
+	White     = Color3.fromRGB(255, 255, 255),
+	Red       = Color3.fromRGB(255, 48, 79),
+	Orange    = Color3.fromRGB(255, 122, 24),
+	Gold      = Color3.fromRGB(255, 210, 63),
+	Yellow    = Color3.fromRGB(255, 242, 0),
+	Lime      = Color3.fromRGB(182, 255, 0),
+	Green     = Color3.fromRGB(57, 255, 20),
+	Mint      = Color3.fromRGB(0, 255, 157),
+	Turquoise = Color3.fromRGB(0, 229, 212),
+	Cyan      = Color3.fromRGB(0, 217, 255),
+	Blue      = Color3.fromRGB(40, 123, 255),
+	Navy      = Color3.fromRGB(48, 48, 255),
+	Purple    = Color3.fromRGB(123, 44, 255),
+	Violet    = Color3.fromRGB(192, 38, 255),
+	Pink      = Color3.fromRGB(255, 43, 214),
+	Magenta   = Color3.fromRGB(255, 0, 127),
+	Coral     = Color3.fromRGB(255, 92, 92),
+	Brown     = Color3.fromRGB(168, 93, 50),
+	Gray      = Color3.fromRGB(139, 143, 152),
 }
 
--- 10 wyrazistych kolorow liter
-local TEXT_COLORS = {
-	{ Name = "PureWhite",     Hex = "#ffffff" },
-	{ Name = "PearlSilver",   Hex = "#f8fafc" },
-	{ Name = "MatrixLime",    Hex = "#4ade80" },
-	{ Name = "IceCyan",       Hex = "#38bdf8" },
-	{ Name = "WarmGold",      Hex = "#fde047" },
-	{ Name = "PeachApricot",  Hex = "#fb923c" },
-	{ Name = "RoseQuartz",    Hex = "#fb7185" },
-	{ Name = "LavenderGlow",  Hex = "#c084fc" },
-	{ Name = "SkyBreeze",     Hex = "#93c5fd" },
-	{ Name = "VoidInk",       Hex = "#09090b" },
+local COLOR_ORDER = {
+	"Black",
+	"White",
+	"Red",
+	"Orange",
+	"Gold",
+	"Yellow",
+	"Lime",
+	"Green",
+	"Mint",
+	"Turquoise",
+	"Cyan",
+	"Blue",
+	"Navy",
+	"Purple",
+	"Violet",
+	"Pink",
+	"Magenta",
+	"Coral",
+	"Brown",
+	"Gray",
 }
 
 -- 6 stylow GUI dopasowanych do nazwy
@@ -92,59 +103,59 @@ local STYLE_PRESETS = {
 		TextColor = nil,
 		GradA = nil,
 		GradB = nil,
-		StrokeHex = nil,
-		StrokeThickness = 1.4,
+		StrokeColor = nil,
+		StrokeThickness = 1.5,
 		Transparency = 0.14,
 		Angle = 45,
 	},
 	["Ban600"] = {
-		GuiColor = "ScarletAlert",
-		TextColor = "PureWhite",
-		GradA = Color3.fromHex("#991b1b"),
-		GradB = Color3.fromHex("#ff1e42"),
-		StrokeHex = "#ff2a4b",
-		StrokeThickness = 2.2,
-		Transparency = 0.05,
+		GuiColor = "Red",
+		TextColor = "White",
+		GradA = Color3.fromRGB(120, 10, 24),
+		GradB = Color3.fromRGB(255, 48, 79),
+		StrokeColor = Color3.fromRGB(255, 48, 79),
+		StrokeThickness = 2.4,
+		Transparency = 0.04,
 		Angle = 135,
 	},
 	["administracja"] = {
-		GuiColor = "AmberAdmin",
-		TextColor = "WarmGold",
-		GradA = Color3.fromHex("#78350f"),
-		GradB = Color3.fromHex("#f59e0b"),
-		StrokeHex = "#fbbf24",
-		StrokeThickness = 2.0,
+		GuiColor = "Gold",
+		TextColor = "Yellow",
+		GradA = Color3.fromRGB(120, 72, 10),
+		GradB = Color3.fromRGB(255, 210, 63),
+		StrokeColor = Color3.fromRGB(255, 210, 63),
+		StrokeThickness = 2.1,
 		Transparency = 0.08,
 		Angle = 35,
 	},
 	["Enternal-Void"] = {
-		GuiColor = "VoidViolet",
-		TextColor = "LavenderGlow",
-		GradA = Color3.fromHex("#2e1065"),
-		GradB = Color3.fromHex("#7c3aed"),
-		StrokeHex = "#a855f7",
-		StrokeThickness = 1.8,
-		Transparency = 0.16,
+		GuiColor = "Purple",
+		TextColor = "Violet",
+		GradA = Color3.fromRGB(36, 10, 82),
+		GradB = Color3.fromRGB(123, 44, 255),
+		StrokeColor = Color3.fromRGB(192, 38, 255),
+		StrokeThickness = 2.0,
+		Transparency = 0.15,
 		Angle = 120,
 	},
 	["bladscript"] = {
-		GuiColor = "BanCrimson",
-		TextColor = "RoseQuartz",
-		GradA = Color3.fromHex("#450a0a"),
-		GradB = Color3.fromHex("#dc2626"),
-		StrokeHex = "#f87171",
-		StrokeThickness = 2.0,
+		GuiColor = "Coral",
+		TextColor = "Pink",
+		GradA = Color3.fromRGB(90, 14, 24),
+		GradB = Color3.fromRGB(255, 92, 92),
+		StrokeColor = Color3.fromRGB(255, 48, 79),
+		StrokeThickness = 2.2,
 		Transparency = 0.06,
 		Angle = 90,
 	},
 	["hackingto"] = {
-		GuiColor = "DarkGreen",
-		TextColor = "MatrixLime",
-		GradA = Color3.fromHex("#052e16"),
-		GradB = Color3.fromHex("#16a34a"),
-		StrokeHex = "#22c55e",
-		StrokeThickness = 1.8,
-		Transparency = 0.08,
+		GuiColor = "Green",
+		TextColor = "Mint",
+		GradA = Color3.fromRGB(6, 48, 18),
+		GradB = Color3.fromRGB(57, 255, 20),
+		StrokeColor = Color3.fromRGB(0, 255, 157),
+		StrokeThickness = 2.0,
+		Transparency = 0.07,
 		Angle = 150,
 	},
 }
@@ -172,8 +183,8 @@ local TRANSLATIONS = {
 		SecSave = "Save & Auto-Load",
 		SecUnload = "Script Control",
 		GuiStyle = "GUI Style",
-		GuiColor = "GUI Color (18)",
-		TextColor = "Text Color (10)",
+		GuiColor = "GUI Color (20)",
+		TextColor = "Text Color (20)",
 		MuteSound = "Mute Notification Sound",
 		CustomSoundUrl = "Custom Sound URL or ID",
 		CustomSoundPlaceholder = "Paste asset/audio link or ID...",
@@ -196,7 +207,7 @@ local TRANSLATIONS = {
 		StyleApplied = "Applied GUI style: ",
 	},
 	pl = {
-		ScriptName = "Enternal-Void (PL)",
+		ScriptName = "Enternal-Void",
 		TabSettings = "Ustawienia",
 		SecStyles = "Style GUI i kolory",
 		SecSound = "Dźwięki powiadomień",
@@ -205,8 +216,8 @@ local TRANSLATIONS = {
 		SecSave = "Zapisy skryptu",
 		SecUnload = "Zarządzanie skryptem",
 		GuiStyle = "Styl GUI",
-		GuiColor = "Kolor GUI (18)",
-		TextColor = "Kolor liter (10)",
+		GuiColor = "Kolor GUI (20)",
+		TextColor = "Kolor liter (20)",
 		MuteSound = "Wycisz dźwięk powiadomień",
 		CustomSoundUrl = "Własny link URL lub ID dźwięku",
 		CustomSoundPlaceholder = "Wklej link URL / ID dźwięku...",
@@ -229,7 +240,7 @@ local TRANSLATIONS = {
 		StyleApplied = "Ustawiono styl GUI: ",
 	},
 	de = {
-		ScriptName = "Enternal-Void (DE)",
+		ScriptName = "Enternal-Void",
 		TabSettings = "Einstellungen",
 		SecStyles = "GUI-Stile & Farben",
 		SecSound = "Benachrichtigungstöne",
@@ -238,8 +249,8 @@ local TRANSLATIONS = {
 		SecSave = "Skript speichern",
 		SecUnload = "Skriptsteuerung",
 		GuiStyle = "GUI-Stil",
-		GuiColor = "GUI-Farbe (18)",
-		TextColor = "Schriftfarbe (10)",
+		GuiColor = "GUI-Farbe (20)",
+		TextColor = "Schriftfarbe (20)",
 		MuteSound = "Benachrichtigungston stummschalten",
 		CustomSoundUrl = "Eigene Sound-URL oder ID",
 		CustomSoundPlaceholder = "Audio-URL oder ID einfügen...",
@@ -262,7 +273,7 @@ local TRANSLATIONS = {
 		StyleApplied = "GUI-Stil gesetzt: ",
 	},
 	es = {
-		ScriptName = "Enternal-Void (ES)",
+		ScriptName = "Enternal-Void",
 		TabSettings = "Ajustes",
 		SecStyles = "Estilos GUI y colores",
 		SecSound = "Sonidos de notificación",
@@ -271,8 +282,8 @@ local TRANSLATIONS = {
 		SecSave = "Guardado del script",
 		SecUnload = "Control del script",
 		GuiStyle = "Estilo GUI",
-		GuiColor = "Color GUI (18)",
-		TextColor = "Color de letras (10)",
+		GuiColor = "Color GUI (20)",
+		TextColor = "Color de letras (20)",
 		MuteSound = "Silenciar sonido de notificaciones",
 		CustomSoundUrl = "URL o ID de sonido personalizado",
 		CustomSoundPlaceholder = "Pega enlace URL o ID de sonido...",
@@ -295,7 +306,7 @@ local TRANSLATIONS = {
 		StyleApplied = "Estilo GUI aplicado: ",
 	},
 	fr = {
-		ScriptName = "Enternal-Void (FR)",
+		ScriptName = "Enternal-Void",
 		TabSettings = "Paramètres",
 		SecStyles = "Styles GUI et couleurs",
 		SecSound = "Sons de notification",
@@ -304,8 +315,8 @@ local TRANSLATIONS = {
 		SecSave = "Sauvegarde du script",
 		SecUnload = "Contrôle du script",
 		GuiStyle = "Style GUI",
-		GuiColor = "Couleur GUI (18)",
-		TextColor = "Couleur du texte (10)",
+		GuiColor = "Couleur GUI (20)",
+		TextColor = "Couleur du texte (20)",
 		MuteSound = "Couper le son des notifications",
 		CustomSoundUrl = "URL ou ID du son personnalisé",
 		CustomSoundPlaceholder = "Coller l'URL ou l'ID du son...",
@@ -328,7 +339,7 @@ local TRANSLATIONS = {
 		StyleApplied = "Style GUI appliqué : ",
 	},
 	it = {
-		ScriptName = "Enternal-Void (IT)",
+		ScriptName = "Enternal-Void",
 		TabSettings = "Impostazioni",
 		SecStyles = "Stili GUI e colori",
 		SecSound = "Suoni di notifica",
@@ -337,8 +348,8 @@ local TRANSLATIONS = {
 		SecSave = "Salvataggio script",
 		SecUnload = "Controllo script",
 		GuiStyle = "Stile GUI",
-		GuiColor = "Colore GUI (18)",
-		TextColor = "Colore testo (10)",
+		GuiColor = "Colore GUI (20)",
+		TextColor = "Colore testo (20)",
 		MuteSound = "Disattiva audio notifiche",
 		CustomSoundUrl = "URL o ID suono personalizzato",
 		CustomSoundPlaceholder = "Incolla URL o ID audio...",
@@ -361,7 +372,7 @@ local TRANSLATIONS = {
 		StyleApplied = "Stile GUI applicato: ",
 	},
 	pt = {
-		ScriptName = "Enternal-Void (PT)",
+		ScriptName = "Enternal-Void",
 		TabSettings = "Configurações",
 		SecStyles = "Estilos GUI e cores",
 		SecSound = "Sons de notificação",
@@ -370,8 +381,8 @@ local TRANSLATIONS = {
 		SecSave = "Salvar script",
 		SecUnload = "Controle do script",
 		GuiStyle = "Estilo GUI",
-		GuiColor = "Cor da GUI (18)",
-		TextColor = "Cor das letras (10)",
+		GuiColor = "Cor da GUI (20)",
+		TextColor = "Cor das letras (20)",
 		MuteSound = "Silenciar som das notificações",
 		CustomSoundUrl = "URL ou ID de som personalizado",
 		CustomSoundPlaceholder = "Cole a URL ou ID do áudio...",
@@ -394,7 +405,7 @@ local TRANSLATIONS = {
 		StyleApplied = "Estilo GUI aplicado: ",
 	},
 	uk = {
-		ScriptName = "Enternal-Void (UA)",
+		ScriptName = "Enternal-Void",
 		TabSettings = "Налаштування",
 		SecStyles = "Стилі GUI та кольори",
 		SecSound = "Звуки сповіщень",
@@ -403,8 +414,8 @@ local TRANSLATIONS = {
 		SecSave = "Збереження скрипту",
 		SecUnload = "Керування скриптом",
 		GuiStyle = "Стиль GUI",
-		GuiColor = "Колір GUI (18)",
-		TextColor = "Колір літер (10)",
+		GuiColor = "Колір GUI (20)",
+		TextColor = "Колір літер (20)",
 		MuteSound = "Вимкнути звук сповіщень",
 		CustomSoundUrl = "Власне URL-посилання або ID звуку",
 		CustomSoundPlaceholder = "Вставте посилання URL або ID звуку...",
@@ -431,10 +442,8 @@ local TRANSLATIONS = {
 local function makeDefaultState()
 	return {
 		GuiStyle = "mojstyl",
-		GuiColorName = "DarkGreen",
-		GuiColorHex = "#0b3d20",
-		TextColorName = "PureWhite",
-		TextColorHex = "#ffffff",
+		GuiColorName = "Green",
+		TextColorName = "White",
 		LanguageCode = "en",
 		LanguageLabel = "🇬🇧 English",
 		MuteSound = false,
@@ -504,38 +513,19 @@ local function normalizeSoundUrl(raw)
 	return nil
 end
 
-local function findGuiColorHex(name)
-	for _, c in ipairs(GUI_COLORS) do
-		if c.Name == name then
-			return c.Hex
-		end
+local function getColor3(name)
+	if type(name) == "string" and COLORS_MAP[name] then
+		return COLORS_MAP[name]
 	end
-	return "#0b3d20"
+	return COLORS_MAP.White
 end
 
-local function findTextColorHex(name)
-	for _, c in ipairs(TEXT_COLORS) do
-		if c.Name == name then
-			return c.Hex
-		end
+local function getColorNames()
+	local copy = {}
+	for _, n in ipairs(COLOR_ORDER) do
+		table.insert(copy, n)
 	end
-	return "#ffffff"
-end
-
-local function getGuiColorNames()
-	local list = {}
-	for _, c in ipairs(GUI_COLORS) do
-		table.insert(list, c.Name)
-	end
-	return list
-end
-
-local function getTextColorNames()
-	local list = {}
-	for _, c in ipairs(TEXT_COLORS) do
-		table.insert(list, c.Name)
-	end
-	return list
+	return copy
 end
 
 local function getLanguageLabels()
@@ -558,25 +548,33 @@ end
 local function setTitleSafe(obj, text)
 	if not obj or type(text) ~= "string" then return end
 	pcall(function()
-		if typeof(obj.SetTitle) == "function" then
-			obj:SetTitle(text)
-		elseif typeof(obj.Set) == "function" then
-			obj:Set({ Title = text })
-		end
-		if type(obj.Title) == "string" then
-			obj.Title = text
-		end
-		for _, field in ipairs({ "TitleLabel", "Label", "TextLabel", "Button", "Instance", "Frame", "TabButton" }) do
-			local sub = obj[field]
-			if typeof(sub) == "Instance" then
-				if sub:IsA("TextLabel") or sub:IsA("TextButton") then
-					sub.Text = text
-				else
-					local lbl = sub:FindFirstChildWhichIsA("TextLabel", true)
-					if lbl then
-						lbl.Text = text
+		if type(obj) == "table" then
+			if typeof(obj.SetTitle) == "function" then
+				obj:SetTitle(text)
+			end
+			if typeof(obj.Set) == "function" then
+				obj:Set({ Title = text })
+			end
+			if type(obj.Title) == "string" then
+				obj.Title = text
+			end
+			for _, field in ipairs({ "TitleLabel", "Label", "TextLabel", "Button", "Instance", "Frame", "TabButton" }) do
+				local sub = obj[field]
+				if typeof(sub) == "Instance" then
+					if sub:IsA("TextLabel") or sub:IsA("TextButton") then
+						sub.Text = text
+					else
+						for _, d in ipairs(sub:GetDescendants()) do
+							if d:IsA("TextLabel") or d:IsA("TextButton") then
+								d.Text = text
+							end
+						end
 					end
 				end
+			end
+		elseif typeof(obj) == "Instance" then
+			if obj:IsA("TextLabel") or obj:IsA("TextButton") then
+				obj.Text = text
 			end
 		end
 	end)
@@ -649,10 +647,8 @@ local function loadInitialState()
 	else
 		base.LanguageCode = "en"
 		base.LanguageLabel = "🇬🇧 English"
-		base.GuiColorName = "DarkGreen"
-		base.GuiColorHex = "#0b3d20"
-		base.TextColorName = "PureWhite"
-		base.TextColorHex = "#ffffff"
+		base.GuiColorName = "Green"
+		base.TextColorName = "White"
 		base.AutoSaveOnStart = false
 		base.AutoSave12s = false
 	end
@@ -673,6 +669,7 @@ local function Init(Window, WindUI)
 	local connections = {}
 	local uiElements = {}
 	local styleDecorations = {}
+	local trackedTabLabels = {}
 
 	local function registerEl(key, el)
 		uiElements[key] = el
@@ -693,13 +690,6 @@ local function Init(Window, WindUI)
 
 	EV.Translate = function(key)
 		return t(key)
-	end
-
-	EV.RegisterTab = function(tabObj, langKey)
-		if tabObj and type(langKey) == "string" then
-			EV.TabRegistry[langKey] = tabObj
-			setTitleSafe(tabObj, t(langKey))
-		end
 	end
 
 	local function getSelectedSoundUrl()
@@ -755,8 +745,6 @@ local function Init(Window, WindUI)
 
 	local function persistNow()
 		if not alive then return end
-		State.GuiColorHex = findGuiColorHex(State.GuiColorName)
-		State.TextColorHex = findTextColorHex(State.TextColorName)
 		EV.SavedSettings = State
 		EV.SettingsState = State
 		writeConfigFile(State)
@@ -792,12 +780,12 @@ local function Init(Window, WindUI)
 		if not alive then return end
 		clearStyleDecorations()
 
-		local guiColor = Color3.fromHex(findGuiColorHex(State.GuiColorName))
-		local textColor = Color3.fromHex(findTextColorHex(State.TextColorName))
+		local guiColor = getColor3(State.GuiColorName)
+		local textColor = getColor3(State.TextColorName)
 		local preset = STYLE_PRESETS[State.GuiStyle] or STYLE_PRESETS["mojstyl"]
-		local strokeColor = preset.StrokeHex and Color3.fromHex(preset.StrokeHex) or guiColor
-		local gradA = preset.GradA or guiColor:Lerp(Color3.new(0, 0, 0), 0.35)
-		local gradB = preset.GradB or guiColor:Lerp(Color3.new(1, 1, 1), 0.25)
+		local strokeColor = preset.StrokeColor or guiColor
+		local gradA = preset.GradA or guiColor:Lerp(COLORS_MAP.Black, 0.35)
+		local gradB = preset.GradB or guiColor:Lerp(COLORS_MAP.White, 0.25)
 
 		pcall(function()
 			if Window and typeof(Window.SetTitle) == "function" then
@@ -806,7 +794,7 @@ local function Init(Window, WindUI)
 		end)
 
 		pcall(function()
-			local themeName = "EVStyle_" .. tostring(State.GuiStyle) .. "_" .. tostring(State.GuiColorName) .. "_" .. tostring(State.TextColorName)
+			local themeName = "EV20_" .. tostring(State.GuiStyle) .. "_" .. tostring(State.GuiColorName) .. "_" .. tostring(State.TextColorName)
 			if WindUI and typeof(WindUI.AddTheme) == "function" then
 				WindUI:AddTheme({
 					Name = themeName,
@@ -829,16 +817,13 @@ local function Init(Window, WindUI)
 				for _, desc in ipairs(root:GetDescendants()) do
 					if desc:IsA("TextLabel") or desc:IsA("TextButton") or desc:IsA("TextBox") then
 						desc.TextColor3 = textColor
-						if desc.Text == "Enternal-Void" or desc.Text:find("^Enternal%-Void") then
-							desc.Text = t("ScriptName")
-						end
 					elseif desc:IsA("UIStroke") then
 						desc.Color = strokeColor
-						desc.Thickness = preset.StrokeThickness or 1.5
+						desc.Thickness = preset.StrokeThickness or 1.6
 					elseif desc:IsA("Frame") or desc:IsA("ScrollingFrame") then
 						if desc.BackgroundTransparency < 0.98 and desc.Size ~= UDim2.fromScale(1, 1) then
 							desc.BackgroundColor3 = guiColor
-							if State.GuiStyle ~= "mojstyl" and desc.AbsoluteSize.X > 140 and desc.AbsoluteSize.Y > 40 then
+							if State.GuiStyle ~= "mojstyl" and desc.AbsoluteSize.X > 120 and desc.AbsoluteSize.Y > 32 then
 								local grad = desc:FindFirstChildOfClass("UIGradient")
 								if not grad then
 									grad = Instance.new("UIGradient")
@@ -862,34 +847,61 @@ local function Init(Window, WindUI)
 		end
 	end
 
-	local allTabTranslations = {}
-	for _, langDict in pairs(TRANSLATIONS) do
-		if langDict.TabSettings then
-			allTabTranslations[langDict.TabSettings] = true
+	local knownTabTexts = {}
+	for _, dict in pairs(TRANSLATIONS) do
+		if dict.TabSettings then
+			knownTabTexts[dict.TabSettings] = "TabSettings"
 		end
 	end
 
-	local function updateTabLabelsInGuis(newTabText)
-		pcall(function()
-			for _, root in ipairs(findTargetGuis()) do
-				for _, lbl in ipairs(root:GetDescendants()) do
-					if (lbl:IsA("TextLabel") or lbl:IsA("TextButton")) and allTabTranslations[lbl.Text] then
-						lbl.Text = newTabText
+	local function indexTabTextObjects()
+		for _, root in ipairs(findTargetGuis()) do
+			for _, obj in ipairs(root:GetDescendants()) do
+				if obj:IsA("TextLabel") or obj:IsA("TextButton") then
+					local key = knownTabTexts[obj.Text]
+					if key then
+						trackedTabLabels[obj] = key
 					end
 				end
 			end
-		end)
+		end
 	end
 
-	local function refreshAllTexts()
-		if not alive then return end
-		local tabText = t("TabSettings")
-		setTitleSafe(uiElements.Tab, tabText)
-		updateTabLabelsInGuis(tabText)
+	local function refreshAllTabLabels()
+		indexTabTextObjects()
+		local newSettingsTitle = t("TabSettings")
+
+		for lbl, langKey in pairs(trackedTabLabels) do
+			if typeof(lbl) == "Instance" and lbl.Parent then
+				pcall(function()
+					lbl.Text = t(langKey)
+				end)
+			else
+				trackedTabLabels[lbl] = nil
+			end
+		end
 
 		for langKey, tabObj in pairs(EV.TabRegistry) do
 			setTitleSafe(tabObj, t(langKey))
 		end
+
+		setTitleSafe(uiElements.Tab, newSettingsTitle)
+	end
+
+	EV.RegisterTab = function(tabObj, langKey, oldTitle)
+		if tabObj and type(langKey) == "string" then
+			EV.TabRegistry[langKey] = tabObj
+			if type(oldTitle) == "string" and oldTitle ~= "" then
+				knownTabTexts[oldTitle] = langKey
+			end
+			setTitleSafe(tabObj, t(langKey))
+			refreshAllTabLabels()
+		end
+	end
+
+	local function refreshAllTexts()
+		if not alive then return end
+		refreshAllTabLabels()
 
 		setTitleSafe(uiElements.SecStyles, t("SecStyles"))
 		setTitleSafe(uiElements.GuiStyle, t("GuiStyle"))
@@ -982,8 +994,9 @@ local function Init(Window, WindUI)
 	}))
 	EV.Tabs.settings = Tab
 	EV.TabRegistry.TabSettings = Tab
+	task.defer(refreshAllTabLabels)
 
-	-- 1. Style GUI i kolory (18 GUI + 10 liter + 6 stylow)
+	-- 1. Style GUI i kolory (20 GUI + 20 liter + 6 stylow)
 	local SecStyles = registerEl("SecStyles", Tab:Section({
 		Title = t("SecStyles"),
 		Icon = "palette",
@@ -1007,13 +1020,11 @@ local function Init(Window, WindUI)
 				if preset and val ~= "mojstyl" then
 					if preset.GuiColor then
 						State.GuiColorName = preset.GuiColor
-						State.GuiColorHex = findGuiColorHex(preset.GuiColor)
-						setDropdownValuesSafe(GuiColorDropdown, getGuiColorNames(), State.GuiColorName)
+						setDropdownValuesSafe(GuiColorDropdown, getColorNames(), State.GuiColorName)
 					end
 					if preset.TextColor then
 						State.TextColorName = preset.TextColor
-						State.TextColorHex = findTextColorHex(preset.TextColor)
-						setDropdownValuesSafe(TextColorDropdown, getTextColorNames(), State.TextColorName)
+						setDropdownValuesSafe(TextColorDropdown, getColorNames(), State.TextColorName)
 					end
 				end
 				applyVisualStyleAndColors()
@@ -1025,14 +1036,13 @@ local function Init(Window, WindUI)
 	GuiColorDropdown = registerEl("GuiColor", SecStyles:Dropdown({
 		Title = t("GuiColor"),
 		Icon = "droplet",
-		Values = getGuiColorNames(),
+		Values = getColorNames(),
 		Value = State.GuiColorName,
 		Callback = function(val)
 			if not alive then return end
 			if type(val) == "table" then val = val[1] end
 			if type(val) == "string" and val ~= "" then
 				State.GuiColorName = val
-				State.GuiColorHex = findGuiColorHex(val)
 				applyVisualStyleAndColors()
 			end
 		end,
@@ -1041,20 +1051,19 @@ local function Init(Window, WindUI)
 	TextColorDropdown = registerEl("TextColor", SecStyles:Dropdown({
 		Title = t("TextColor"),
 		Icon = "type",
-		Values = getTextColorNames(),
+		Values = getColorNames(),
 		Value = State.TextColorName,
 		Callback = function(val)
 			if not alive then return end
 			if type(val) == "table" then val = val[1] end
 			if type(val) == "string" and val ~= "" then
 				State.TextColorName = val
-				State.TextColorHex = findTextColorHex(val)
 				applyVisualStyleAndColors()
 			end
 		end,
 	}))
 
-	-- 2. Jezyki (8 jezykow z flagami i nazwami w swoim jezyku)
+	-- 2. Jezyki (8 jezykow z flagami i nazwa w natywnym jezyku)
 	local SecLanguage = registerEl("SecLanguage", Tab:Section({
 		Title = t("SecLanguage"),
 		Icon = "languages",
@@ -1303,6 +1312,7 @@ local function Init(Window, WindUI)
 	local api = {
 		Tab = Tab,
 		State = State,
+		Colors = COLORS_MAP,
 		Unload = fullUnload,
 		RefreshLanguage = refreshAllTexts,
 		ApplyStyle = applyVisualStyleAndColors,
