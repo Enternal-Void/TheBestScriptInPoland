@@ -429,7 +429,6 @@ local function Init(Window, WindUI)
 		return DEFAULT_SOUND
 	end
 
-	-- Wycisza wylacznie dzwiek powiadomienia (nie usuwa samej wiadomosci/powiadomienia)
 	local function playNotificationSound()
 		if not alive or State.MuteSound == true then return end
 		local url = State.YourSoundEnabled and getSelectedSoundUrl() or DEFAULT_SOUND
@@ -444,7 +443,6 @@ local function Init(Window, WindUI)
 		end)
 	end
 
-	-- Wiadomosc zawsze moze sie pojawic; dzwiek jest odtwarzany tylko gdy MuteSound ~= true
 	local function notifyMessage(content, customTitle)
 		if not alive or type(content) ~= "string" or content == "" then return end
 		if State.MuteSound ~= true then
@@ -478,18 +476,62 @@ local function Init(Window, WindUI)
 		PublishEV()
 	end
 
-	local function findTargetGuis()
+	-- Zwraca wylacznie ScreenGui nalezace do naszego okna WindUI / Enternal-Void (nigdy GUI samej gry)
+	local function isOurWindUIGui(gui)
+		if not gui or not gui:IsA("ScreenGui") then return false end
+		local name = tostring(gui.Name)
+		if name == "WindUI" or name == "EnternalVoid_WindUI" then
+			return true
+		end
+		if name:find("WindUI") or name:find("EnternalVoid") or name:find("Enternal%-Void") then
+			return true
+		end
+		local ok, hasOurTitle = pcall(function()
+			for _, d in ipairs(gui:GetDescendants()) do
+				if (d:IsA("TextLabel") or d:IsA("TextButton")) and tostring(d.Text):find("Enternal%-Void") then
+					return true
+				end
+			end
+			return false
+		end)
+		return ok and hasOurTitle
+	end
+
+	local function findOurTargetGuis()
 		local targets = {}
-		local pg = LocalPlayer and LocalPlayer:FindFirstChildOfClass("PlayerGui")
-		for _, container in ipairs({ CoreGui, pg }) do
-			if container then
-				for _, gui in ipairs(container:GetChildren()) do
-					if gui:IsA("ScreenGui") then
-						table.insert(targets, gui)
+		local seen = {}
+
+		local function addGui(g)
+			if typeof(g) == "Instance" and g:IsA("ScreenGui") and not seen[g] then
+				seen[g] = true
+				table.insert(targets, g)
+			end
+		end
+
+		if type(Window) == "table" then
+			for _, field in ipairs({ "Gui", "ScreenGui", "Root", "Instance", "MainFrame" }) do
+				local ref = Window[field]
+				if typeof(ref) == "Instance" then
+					if ref:IsA("ScreenGui") then
+						addGui(ref)
+					else
+						addGui(ref:FindFirstAncestorWhichIsA("ScreenGui"))
 					end
 				end
 			end
 		end
+
+		local pg = LocalPlayer and LocalPlayer:FindFirstChildOfClass("PlayerGui")
+		for _, container in ipairs({ CoreGui, pg }) do
+			if container then
+				for _, gui in ipairs(container:GetChildren()) do
+					if isOurWindUIGui(gui) then
+						addGui(gui)
+					end
+				end
+			end
+		end
+
 		return targets
 	end
 
@@ -509,16 +551,7 @@ local function Init(Window, WindUI)
 		local gradB = preset.GradB or guiColor:Lerp(COLORS_MAP.White, 0.12)
 
 		pcall(function()
-			if WindUI and typeof(WindUI.SetTheme) == "function" then
-				pcall(function()
-					WindUI:SetTheme({
-						Accent = guiColor,
-						Text = textColor,
-					})
-				end)
-			end
-
-			for _, root in ipairs(findTargetGuis()) do
+			for _, root in ipairs(findOurTargetGuis()) do
 				for _, desc in ipairs(root:GetDescendants()) do
 					if desc:IsA("TextLabel") or desc:IsA("TextButton") or desc:IsA("TextBox") then
 						desc.TextColor3 = textColor
@@ -668,7 +701,7 @@ local function Init(Window, WindUI)
 	EV.Tabs.settings = Tab
 	EV.TabRegistry.TabSettings = Tab
 
-	-- 1. Style GUI i kolory (20 kolorow + Rainbow)
+	-- 1. Style GUI i kolory (20 kolorow + Rainbow) — tylko na naszym GUI WindUI
 	local SecStyles = registerEl("SecStyles", Tab:Section({ Title = t("SecStyles"), Icon = "palette", Opened = true }))
 	local GuiColorDropdown, TextColorDropdown
 
