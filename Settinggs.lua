@@ -79,19 +79,6 @@ local COLOR_ORDER = {
 	"Cyan", "Blue", "Navy", "Purple", "Violet", "Pink", "Magenta", "Coral", "Brown", "Gray", "Rainbow",
 }
 
-local GUI_STYLES = {
-	"mojstyl", "Ban600", "administracja", "Enternal-Void", "bladscript", "hackingto",
-}
-
-local STYLE_PRESETS = {
-	["mojstyl"] = { GuiColor = nil, TextColor = nil, StrokeColor = nil, StrokeThickness = 1.5 },
-	["Ban600"] = { GuiColor = "Red", TextColor = "White", StrokeColor = Color3.fromRGB(145, 20, 38), StrokeThickness = 2.2 },
-	["administracja"] = { GuiColor = "Gold", TextColor = "Yellow", StrokeColor = Color3.fromRGB(140, 102, 20), StrokeThickness = 2.0 },
-	["Enternal-Void"] = { GuiColor = "Purple", TextColor = "Violet", StrokeColor = Color3.fromRGB(86, 14, 118), StrokeThickness = 1.9 },
-	["bladscript"] = { GuiColor = "Coral", TextColor = "Pink", StrokeColor = Color3.fromRGB(130, 18, 34), StrokeThickness = 2.1 },
-	["hackingto"] = { GuiColor = "Green", TextColor = "Mint", StrokeColor = Color3.fromRGB(10, 105, 72), StrokeThickness = 1.9 },
-}
-
 local LANGUAGES = {
 	{ Label = "🇬🇧 English", Code = "en" },
 	{ Label = "🇵🇱 Polski", Code = "pl" },
@@ -116,9 +103,9 @@ local LANGUAGE_VERSIONS = {
 
 local TRANSLATIONS = {
 	en = {
-		ScriptName = "Enternal-Void", TabSettings = "Settings", SecStyles = "GUI Styles & Colors", SecSound = "Notification Sounds",
+		ScriptName = "Enternal-Void", TabSettings = "Settings", SecColors = "GUI Colors", SecSound = "Notification Sounds",
 		SecKeybind = "Toggle Keybind", SecLanguage = "Language (8) & Language GUI", SecSave = "Save & Auto-Load", SecUnload = "Script Control",
-		GuiStyle = "GUI Style", GuiColor = "GUI Color (20 + Rainbow)", TextColor = "Text Color (20 + Rainbow)", MuteSound = "Mute Notification Sound",
+		GuiColor = "GUI Color (20 + Rainbow)", TextColor = "Text Color (20 + Rainbow)", MuteSound = "Mute Notification Sound",
 		CustomSoundUrl = "Custom Sound URL or ID", CustomSoundPlaceholder = "Paste asset/audio link or ID...", SaveSound = "Save Sound to Your Sounds",
 		YourSounds = "Your Sounds", ToggleYourSound = "Enable Your Selected Sound", KeybindBtn = "Toggle Key: ", PressKeyPrompt = "Press any key (LMB/RMB blocked)...",
 		Language = "Language (8)", LanguageRestartNotice = "Restart the Enternal-Void script to apply the language change. Saved in memory until unload.",
@@ -127,20 +114,20 @@ local TRANSLATIONS = {
 		SeparateInfo = "Language GUI active for this language version.",
 	},
 	pl = {
-		ScriptName = "Enternal-Void", TabSettings = "Ustawienia", SecStyles = "Style GUI i kolory", SecSound = "Dźwięki powiadomień",
+		ScriptName = "Enternal-Void", TabSettings = "Ustawienia", SecColors = "Kolory GUI", SecSound = "Dźwięki powiadomień",
 		SecKeybind = "Klawisz otwierania i zamykania", SecLanguage = "Język (8) i GUI językowe", SecSave = "Zapisy skryptu", SecUnload = "Zarządzanie skryptem",
-		GuiStyle = "Styl GUI", GuiColor = "Kolor GUI (20 + Rainbow)", TextColor = "Kolor liter (20 + Rainbow)", MuteSound = "Wycisz dźwięk powiadomień",
+		GuiColor = "Kolor GUI (20 + Rainbow)", TextColor = "Kolor liter (20 + Rainbow)", MuteSound = "Wycisz dźwięk powiadomień",
 		CustomSoundUrl = "Własny link URL lub ID dźwięku", CustomSoundPlaceholder = "Wklej link URL / ID dźwięku...", SaveSound = "Zapisz dźwięk do Twoje dźwięki",
-		YourSounds = "Twoje dźwięki", ToggleYourSound = "Włącz wybrany dźwięk", KeybindBtn = "Klawisz panelu: ", PressKeyPrompt = "Wciśnij klisz (LPM/PPM zablokowane)...",
+		YourSounds = "Twoje dźwięki", ToggleYourSound = "Włącz wybrany dźwięk", KeybindBtn = "Klawisz panelu: ", PressKeyPrompt = "Wciśnij klawisz (LPM/PPM zablokowane)...",
 		Language = "Język (8)", LanguageRestartNotice = "Zrestartuj skrypt Enternal-Void, aby zmienić język. Wybór jest zapamiętany i zastosuje się przy wyłączeniu skryptu.",
 		AutoSave12 = "Zapisuj zmiany skryptu co 12s", AutoSaveOnStart = "Automatyczne zapisywanie przy uruchomieniu", UnloadBtn = "Rozładuj skrypt Enternal-Void",
 		UnloadDisclaimer = "po rozładowaniu skryptu wszystkie funkcje zostaną wyłączone samodzielnie, ale spokojnie — jeżeli miałeś włączony autozapis i autoodpalanie, twoje ustawienie skryptu się zapamięta i przy następnym uruchomieniu skryptu przez swój executor odpali się twoje ustawienie :>",
 		SeparateInfo = "Aktywne GUI dla tej wersji językowej.",
 	},
 	de = {
-		ScriptName = "Enternal-Void", TabSettings = "Einstellungen", SecStyles = "GUI-Stile & Farben", SecSound = "Benachrichtigungstöne",
+		ScriptName = "Enternal-Void", TabSettings = "Einstellungen", SecColors = "GUI-Farben", SecSound = "Benachrichtigungstöne",
 		SecKeybind = "Öffnen/Schließen-Taste", SecLanguage = "Sprache (8) & Sprach-GUI", SecSave = "Skript speichern", SecUnload = "Skriptsteuerung",
-		GuiStyle = "GUI-Stil", GuiColor = "GUI-Farbe (20 + Rainbow)", TextColor = "Schriftfarbe (20 + Rainbow)", MuteSound = "Benachrichtigungston stummschalten",
+		GuiColor = "GUI-Farbe (20 + Rainbow)", TextColor = "Schriftfarbe (20 + Rainbow)", MuteSound = "Benachrichtigungston stummschalten",
 		CustomSoundUrl = "Eigene Sound-URL oder ID", CustomSoundPlaceholder = "Audio-URL oder ID einfügen...", SaveSound = "Sound zu Deine Sounds speichern",
 		YourSounds = "Deine Sounds", ToggleYourSound = "Ausgewählten Sound aktivieren", KeybindBtn = "Toggle-Taste: ", PressKeyPrompt = "Taste drücken (Links-/Rechtsklick blockiert)...",
 		Language = "Sprache (8)", LanguageRestartNotice = "Starte das Skript Enternal-Void neu, um die Sprache zu ändern. Im Speicher bis zum Entladen vorgemerkt.",
@@ -149,9 +136,9 @@ local TRANSLATIONS = {
 		SeparateInfo = "Sprach-GUI für diese Sprachversion aktiv.",
 	},
 	es = {
-		ScriptName = "Enternal-Void", TabSettings = "Ajustes", SecStyles = "Estilos GUI y colores", SecSound = "Sonidos de notificación",
+		ScriptName = "Enternal-Void", TabSettings = "Ajustes", SecColors = "Colores GUI", SecSound = "Sonidos de notificación",
 		SecKeybind = "Tecla abrir/cerrar", SecLanguage = "Idioma (8) y GUI de idioma", SecSave = "Guardado del script", SecUnload = "Control del script",
-		GuiStyle = "Estilo GUI", GuiColor = "Color GUI (20 + Rainbow)", TextColor = "Color de letras (20 + Rainbow)", MuteSound = "Silenciar sonido de notificaciones",
+		GuiColor = "Color GUI (20 + Rainbow)", TextColor = "Color de letras (20 + Rainbow)", MuteSound = "Silenciar sonido de notificaciones",
 		CustomSoundUrl = "URL o ID de sonido personalizado", CustomSoundPlaceholder = "Pega enlace URL o ID de sonido...", SaveSound = "Guardar en Tus sonidos",
 		YourSounds = "Tus sonidos", ToggleYourSound = "Activar tu sonido elegido", KeybindBtn = "Tecla del panel: ", PressKeyPrompt = "Pulsa una tecla (Clic izq./der. bloqueado)...",
 		Language = "Idioma (8)", LanguageRestartNotice = "Reinicia el script Enternal-Void para cambiar el idioma. Guardado en memoria hasta descargar.",
@@ -160,9 +147,9 @@ local TRANSLATIONS = {
 		SeparateInfo = "GUI de idioma activa para esta versión.",
 	},
 	fr = {
-		ScriptName = "Enternal-Void", TabSettings = "Paramètres", SecStyles = "Styles GUI et couleurs", SecSound = "Sons de notification",
+		ScriptName = "Enternal-Void", TabSettings = "Paramètres", SecColors = "Couleurs GUI", SecSound = "Sons de notification",
 		SecKeybind = "Touche ouvrir/fermer", SecLanguage = "Langue (8) & GUI langue", SecSave = "Sauvegarde du script", SecUnload = "Contrôle du script",
-		GuiStyle = "Style GUI", GuiColor = "Couleur GUI (20 + Rainbow)", TextColor = "Couleur du texte (20 + Rainbow)", MuteSound = "Couper le son des notifications",
+		GuiColor = "Couleur GUI (20 + Rainbow)", TextColor = "Couleur du texte (20 + Rainbow)", MuteSound = "Couper le son des notifications",
 		CustomSoundUrl = "URL ou ID du son personnalisé", CustomSoundPlaceholder = "Coller l'URL ou l'ID du son...", SaveSound = "Enregistrer dans Vos sons",
 		YourSounds = "Vos sons", ToggleYourSound = "Activer votre son sélectionné", KeybindBtn = "Touche du panneau : ", PressKeyPrompt = "Appuyez sur une touche (Clic gauche/droit bloqué)...",
 		Language = "Langue (8)", LanguageRestartNotice = "Redémarrez le script Enternal-Void pour changer de langue. Mémorisé jusqu'au déchargement.",
@@ -171,20 +158,20 @@ local TRANSLATIONS = {
 		SeparateInfo = "GUI active pour cette version linguistique.",
 	},
 	it = {
-		ScriptName = "Enternal-Void", TabSettings = "Impostazioni", SecStyles = "Stili GUI e colori", SecSound = "Suoni di notifica",
+		ScriptName = "Enternal-Void", TabSettings = "Impostazioni", SecColors = "Colori GUI", SecSound = "Suoni di notifica",
 		SecKeybind = "Tasto apri/chiudi", SecLanguage = "Lingua (8) & GUI lingua", SecSave = "Salvataggio script", SecUnload = "Controllo script",
-		GuiStyle = "Stile GUI", GuiColor = "Colore GUI (20 + Rainbow)", TextColor = "Colore testo (20 + Rainbow)", MuteSound = "Disattiva audio notifiche",
+		GuiColor = "Colore GUI (20 + Rainbow)", TextColor = "Colore testo (20 + Rainbow)", MuteSound = "Disattiva audio notifiche",
 		CustomSoundUrl = "URL o ID suono personalizzato", CustomSoundPlaceholder = "Incolla URL o ID audio...", SaveSound = "Salva in I tuoi suoni",
 		YourSounds = "I tuoi suoni", ToggleYourSound = "Attiva il tuo suono selezionato", KeybindBtn = "Tasto pannello: ", PressKeyPrompt = "Premi un tasto (Tasto sx/dx mouse bloccato)...",
 		Language = "Lingua (8)", LanguageRestartNotice = "Riavvia lo script Enternal-Void per cambiare lingua. Salvato in memoria fino allo scaricamento.",
 		AutoSave12 = "Salva modifiche ogni 12s", AutoSaveOnStart = "Salvataggio automatico all'avvio", UnloadBtn = "Scarica script Enternal-Void",
-		UnloadDisclaimer = "dopo aver scaricato lo script tutte le funções verranno disattivate automaticamente, mais niente paura: se avevi attivato salvataggio automatico e avvio automatico, le tue impostazioni resteranno salvate al prossimo avvio tramite executor :>",
-		SeparateInfo = "GUI attiva per esta versione linguistica.",
+		UnloadDisclaimer = "dopo aver scaricato lo script tutte le funzioni verranno disattivate automaticamente, mais niente paura: se avevi attivato salvataggio automatico e avvio automatico, le tue impostazioni resteranno salvate al prossimo avvio tramite executor :>",
+		SeparateInfo = "GUI attiva per questa versione linguistica.",
 	},
 	pt = {
-		ScriptName = "Enternal-Void", TabSettings = "Configurações", SecStyles = "Estilos GUI e cores", SecSound = "Sons de notificação",
+		ScriptName = "Enternal-Void", TabSettings = "Configurações", SecColors = "Cores GUI", SecSound = "Sons de notificação",
 		SecKeybind = "Tecla abrir/fechar", SecLanguage = "Idioma (8) e GUI de idioma", SecSave = "Salvar script", SecUnload = "Controle do script",
-		GuiStyle = "Estilo GUI", GuiColor = "Cor da GUI (20 + Rainbow)", TextColor = "Cor das letras (20 + Rainbow)", MuteSound = "Silenciar som das notificações",
+		GuiColor = "Cor da GUI (20 + Rainbow)", TextColor = "Cor das letras (20 + Rainbow)", MuteSound = "Silenciar som das notificações",
 		CustomSoundUrl = "URL ou ID de som personalizado", CustomSoundPlaceholder = "Cole a URL ou ID do áudio...", SaveSound = "Salvar em Seus sons",
 		YourSounds = "Seus sons", ToggleYourSound = "Ativar seu som escolhido", KeybindBtn = "Tecla do painel: ", PressKeyPrompt = "Pressione uma tecla (Botão esq./dir. bloqueado)...",
 		Language = "Idioma (8)", LanguageRestartNotice = "Reinicie o script Enternal-Void para alterar o idioma. Salvo na memória até descarregar.",
@@ -193,9 +180,9 @@ local TRANSLATIONS = {
 		SeparateInfo = "GUI ativa para esta versão de idioma.",
 	},
 	uk = {
-		ScriptName = "Enternal-Void", TabSettings = "Налаштування", SecStyles = "Стилі GUI та кольори", SecSound = "Звуки сповіщень",
+		ScriptName = "Enternal-Void", TabSettings = "Налаштування", SecColors = "Кольори GUI", SecSound = "Звуки сповіщень",
 		SecKeybind = "Клавіша відкриття/закриття", SecLanguage = "Мова (8) та мовне GUI", SecSave = "Збереження скрипту", SecUnload = "Керування скриптом",
-		GuiStyle = "Стиль GUI", GuiColor = "Колір GUI (20 + Rainbow)", TextColor = "Колір літер (20 + Rainbow)", MuteSound = "Вимкнути звук сповіщень",
+		GuiColor = "Колір GUI (20 + Rainbow)", TextColor = "Колір літер (20 + Rainbow)", MuteSound = "Вимкнути звук сповіщень",
 		CustomSoundUrl = "Власне URL-посилання або ID звуку", CustomSoundPlaceholder = "Вставте посилання URL або ID звуку...", SaveSound = "Зберегти у Твої звуки",
 		YourSounds = "Твої звуки", ToggleYourSound = "Увімкнути обраний звук", KeybindBtn = "Клавіша панелі: ", PressKeyPrompt = "Натисніть клавішу (ЛКМ/ПКМ заблоковано)...",
 		Language = "Мова (8)", LanguageRestartNotice = "Перезапустіть скрипт Enternal-Void, щоб змінити мову. Збережено в пам'яті до вивантаження.",
@@ -207,7 +194,6 @@ local TRANSLATIONS = {
 
 local function makeDefaultState()
 	return {
-		GuiStyle = "mojstyl",
 		GuiColorName = "Green",
 		TextColorName = "White",
 		LanguageCode = "en",
@@ -476,10 +462,9 @@ local function Init(Window, WindUI)
 		PublishEV()
 	end
 
-	-- Wysyla wybrany kolor GUI / tekstu / obramowania do WindUI oraz Window
-	local function pushColorToWindUI(guiColor, textColor, strokeColor)
-		local bgSurface = guiColor:Lerp(COLORS_MAP.Black, 0.42)
-		local bgElement = guiColor:Lerp(COLORS_MAP.Black, 0.22)
+	local function pushColorToWindUI(guiColor, textColor)
+		local bgSurface = guiColor:Lerp(COLORS_MAP.Black, 0.35)
+		local bgElement = guiColor:Lerp(COLORS_MAP.Black, 0.18)
 
 		if type(WindUI) == "table" then
 			if typeof(WindUI.SetTheme) == "function" then
@@ -491,7 +476,7 @@ local function Init(Window, WindUI)
 						Primary = bgSurface,
 						Secondary = bgElement,
 						Text = textColor,
-						Outline = strokeColor,
+						Outline = guiColor,
 					})
 				end)
 			end
@@ -502,14 +487,12 @@ local function Init(Window, WindUI)
 							for k, v in pairs(themeData) do
 								if typeof(v) == "Color3" then
 									local lk = tostring(k):lower()
-									if lk:find("accent") or lk:find("primary") or lk:find("theme") then
+									if lk:find("accent") or lk:find("primary") or lk:find("theme") or lk:find("stroke") or lk:find("outline") then
 										themeData[k] = guiColor
 									elseif lk:find("back") or lk:find("surface") or lk:find("panel") or lk:find("sec") or lk:find("card") then
 										themeData[k] = bgSurface
 									elseif lk:find("text") or lk:find("title") or lk:find("label") then
 										themeData[k] = textColor
-									elseif lk:find("stroke") or lk:find("outline") or lk:find("border") then
-										themeData[k] = strokeColor
 									end
 								end
 							end
@@ -526,7 +509,7 @@ local function Init(Window, WindUI)
 						Accent = guiColor,
 						Background = bgSurface,
 						Text = textColor,
-						Outline = strokeColor,
+						Outline = guiColor,
 					})
 				end)
 			end
@@ -535,14 +518,12 @@ local function Init(Window, WindUI)
 					for k, v in pairs(Window.Theme) do
 						if typeof(v) == "Color3" then
 							local lk = tostring(k):lower()
-							if lk:find("accent") or lk:find("primary") or lk:find("theme") then
+							if lk:find("accent") or lk:find("primary") or lk:find("theme") or lk:find("stroke") or lk:find("outline") then
 								Window.Theme[k] = guiColor
 							elseif lk:find("back") or lk:find("surface") or lk:find("panel") or lk:find("sec") or lk:find("card") then
 								Window.Theme[k] = bgSurface
 							elseif lk:find("text") or lk:find("title") or lk:find("label") then
 								Window.Theme[k] = textColor
-							elseif lk:find("stroke") or lk:find("outline") or lk:find("border") then
-								Window.Theme[k] = strokeColor
 							end
 						end
 					end
@@ -551,13 +532,12 @@ local function Init(Window, WindUI)
 		end
 	end
 
-	-- Znajduje tylko kontenery naszego okna WindUI (nigdy okna gry)
 	local function findOurWindUIRoots()
 		local roots = {}
 		local seen = {}
 
 		local function addRoot(inst)
-			if typeof(inst) == "Instance" and not seen[inst] then
+			if typeof(inst) == "Instance" then
 				local lc = inst:IsA("LayerCollector") and inst or inst:FindFirstAncestorWhichIsA("LayerCollector")
 				if lc and not seen[lc] then
 					seen[lc] = true
@@ -587,9 +567,9 @@ local function Init(Window, WindUI)
 		return roots
 	end
 
-	local function applyColorToSingleDesc(desc, guiColor, textColor, strokeColor, strokeThickness)
-		local bgSurface = guiColor:Lerp(COLORS_MAP.Black, 0.42)
-		local bgElement = guiColor:Lerp(COLORS_MAP.Black, 0.24)
+	local function applyColorToSingleDesc(desc, guiColor, textColor)
+		local bgSurface = guiColor:Lerp(COLORS_MAP.Black, 0.35)
+		local bgElement = guiColor:Lerp(COLORS_MAP.Black, 0.18)
 
 		if desc:IsA("TextLabel") or desc:IsA("TextButton") or desc:IsA("TextBox") then
 			desc.TextColor3 = textColor
@@ -597,10 +577,7 @@ local function Init(Window, WindUI)
 				desc.BackgroundColor3 = bgElement
 			end
 		elseif desc:IsA("UIStroke") then
-			desc.Color = strokeColor
-			if strokeThickness then
-				desc.Thickness = strokeThickness
-			end
+			desc.Color = guiColor
 		elseif desc:IsA("Frame") or desc:IsA("ScrollingFrame") or desc:IsA("CanvasGroup") then
 			if desc.BackgroundTransparency < 1 and desc.Size ~= UDim2.fromScale(1, 1) then
 				desc.BackgroundColor3 = bgSurface
@@ -622,11 +599,9 @@ local function Init(Window, WindUI)
 			if not alive or not initDone then return end
 			local guiColor = getColor3(State.GuiColorName, 0)
 			local textColor = getColor3(State.TextColorName, 2)
-			local preset = STYLE_PRESETS[State.GuiStyle] or STYLE_PRESETS["mojstyl"]
-			local strokeColor = preset.StrokeColor or guiColor
 			task.defer(function()
 				if alive and desc and desc.Parent then
-					pcall(applyColorToSingleDesc, desc, guiColor, textColor, strokeColor, preset.StrokeThickness)
+					pcall(applyColorToSingleDesc, desc, guiColor, textColor)
 				end
 			end)
 		end))
@@ -636,16 +611,14 @@ local function Init(Window, WindUI)
 		if not alive then return end
 		local guiColor = getColor3(State.GuiColorName, 0)
 		local textColor = getColor3(State.TextColorName, 2)
-		local preset = STYLE_PRESETS[State.GuiStyle] or STYLE_PRESETS["mojstyl"]
-		local strokeColor = preset.StrokeColor or guiColor
 
-		pushColorToWindUI(guiColor, textColor, strokeColor)
+		pushColorToWindUI(guiColor, textColor)
 
 		for _, root in ipairs(findOurWindUIRoots()) do
 			ensureRootHook(root)
 			pcall(function()
 				for _, desc in ipairs(root:GetDescendants()) do
-					applyColorToSingleDesc(desc, guiColor, textColor, strokeColor, preset.StrokeThickness)
+					applyColorToSingleDesc(desc, guiColor, textColor)
 				end
 			end)
 		end
@@ -690,8 +663,7 @@ local function Init(Window, WindUI)
 	local function refreshAllTexts()
 		if not alive then return end
 		setTitleSafe(uiElements.Tab, t("TabSettings"))
-		setTitleSafe(uiElements.SecStyles, t("SecStyles"))
-		setTitleSafe(uiElements.GuiStyle, t("GuiStyle"))
+		setTitleSafe(uiElements.SecColors, t("SecColors"))
 		setTitleSafe(uiElements.GuiColor, t("GuiColor"))
 		setTitleSafe(uiElements.TextColor, t("TextColor"))
 		setTitleSafe(uiElements.SecLanguage, t("SecLanguage"))
@@ -767,29 +739,10 @@ local function Init(Window, WindUI)
 	EV.Tabs.settings = Tab
 	EV.TabRegistry.TabSettings = Tab
 
-	-- 1. Style GUI i kolory (20 kolorow + Rainbow)
-	local SecStyles = registerEl("SecStyles", Tab:Section({ Title = t("SecStyles"), Icon = "palette", Opened = true }))
-	local GuiColorDropdown, TextColorDropdown
+	-- 1. Kolory GUI (20 kolorow + Rainbow)
+	local SecColors = registerEl("SecColors", Tab:Section({ Title = t("SecColors"), Icon = "palette", Opened = true }))
 
-	registerEl("GuiStyle", SecStyles:Dropdown({
-		Title = t("GuiStyle"), Icon = "sparkles", Values = GUI_STYLES, Value = State.GuiStyle,
-		Callback = function(val)
-			if not alive or not initDone then return end
-			if type(val) == "table" then val = val[1] end
-			if type(val) == "string" and val ~= "" then
-				State.GuiStyle = val
-				local preset = STYLE_PRESETS[val]
-				if preset and val ~= "mojstyl" then
-					if preset.GuiColor then State.GuiColorName = preset.GuiColor; setDropdownValuesSafe(GuiColorDropdown, getColorNames(), State.GuiColorName) end
-					if preset.TextColor then State.TextColorName = preset.TextColor; setDropdownValuesSafe(TextColorDropdown, getColorNames(), State.TextColorName) end
-				end
-				applyVisualStyleAndColors()
-				if State.AutoSave12s or State.AutoSaveOnStart then persistNow() end
-			end
-		end,
-	}))
-
-	GuiColorDropdown = registerEl("GuiColor", SecStyles:Dropdown({
+	registerEl("GuiColor", SecColors:Dropdown({
 		Title = t("GuiColor"), Icon = "droplet", Values = getColorNames(), Value = State.GuiColorName,
 		Callback = function(val)
 			if not alive or not initDone then return end
@@ -802,7 +755,7 @@ local function Init(Window, WindUI)
 		end,
 	}))
 
-	TextColorDropdown = registerEl("TextColor", SecStyles:Dropdown({
+	registerEl("TextColor", SecColors:Dropdown({
 		Title = t("TextColor"), Icon = "type", Values = getColorNames(), Value = State.TextColorName,
 		Callback = function(val)
 			if not alive or not initDone then return end
