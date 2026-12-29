@@ -46,7 +46,7 @@ local COLORS_MAP = {
 	Red       = Color3.fromRGB(130, 18, 34),
 	Orange    = Color3.fromRGB(135, 54, 10),
 	Gold      = Color3.fromRGB(130, 96, 18),
-	Yellow    = Color3.fromRGB(125, 118, 8),
+	Yellow    = Color3.fromRGB(145, 132, 16),
 	Lime      = Color3.fromRGB(82, 125, 8),
 	Green     = Color3.fromRGB(18, 95, 28),
 	Mint      = Color3.fromRGB(10, 105, 72),
@@ -67,7 +67,7 @@ local COLORS_MAP = {
 local RAINBOW_PALETTE = {
 	Color3.fromRGB(130, 18, 34),
 	Color3.fromRGB(135, 54, 10),
-	Color3.fromRGB(130, 96, 18),
+	Color3.fromRGB(145, 132, 16),
 	Color3.fromRGB(18, 95, 28),
 	Color3.fromRGB(10, 86, 110),
 	Color3.fromRGB(56, 18, 115),
@@ -156,7 +156,7 @@ local TRANSLATIONS = {
 		YourSounds = "Tus sonidos", ToggleYourSound = "Activar tu sonido elegido", KeybindBtn = "Tecla del panel: ", PressKeyPrompt = "Pulsa una tecla (Clic izq./der. bloqueado)...",
 		Language = "Idioma (8)", LanguageRestartNotice = "Reinicia el script Enternal-Void para cambiar el idioma. Guardado en memoria hasta descargar.",
 		AutoSave12 = "Guardar cambios cada 12s", AutoSaveOnStart = "Guardado automático al iniciar", UnloadBtn = "Descargar script Enternal-Void",
-		UnloadDisclaimer = "al descargar el script todas las funciones se apagarán automáticamente, pero tranquilo: si tenías autoguardado y autoarranque activos, tu configuración se recordará y se cargará al volver a ejecutarlo en tu executor :>",
+		UnloadDisclaimer = "al descargar el script todas las funciones se apagarán automáticamente, pero tranquilo: si tenías autoguardado y autoarranque activos, tu configuração se recordará y se cargará al volver a ejecutarlo en tu executor :>",
 		SeparateInfo = "GUI de idioma activa para esta versión.",
 	},
 	fr = {
@@ -475,62 +475,66 @@ local function Init(Window, WindUI)
 		PublishEV()
 	end
 
-	-- Sprawdza czy dany kontener (ScreenGui / LayerCollector) jest rzeczywistym oknem WindUI, a nie GUI gry
-	local function isActualWindUIRoot(root)
-		if typeof(root) ~= "Instance" then return false end
-		if root.Parent == (LocalPlayer and LocalPlayer:FindFirstChildOfClass("PlayerGui")) then
-			-- GUI w PlayerGui nalezace do gry potrafia miec nazwy typu Diamonds / Classes / Shop;
-			-- nasz WindUI ma w sobie odniesienie do naszego tytulu "Enternal-Void" lub "WindUI"
-			local name = tostring(root.Name)
-			if name == "WindUI" or name == "EnternalVoid_WindUI" or name:find("WindUI") then
-				return true
-			end
-			local hasBrand = false
+	-- Przekazuje zmiane koloru bezposrednio do WindUI (jesli WindUI obsluguje motywy/kolory)
+	local function pushColorToWindUI(guiColor, textColor, strokeColor)
+		if type(WindUI) ~= "table" then return end
+
+		if typeof(WindUI.SetTheme) == "function" then
 			pcall(function()
-				for _, d in ipairs(root:GetDescendants()) do
-					if (d:IsA("TextLabel") or d:IsA("TextButton")) and tostring(d.Text):find("Enternal%-Void") then
-						hasBrand = true
-						break
-					end
-				end
+				WindUI:SetTheme({
+					Accent = guiColor,
+					ThemeAccent = guiColor,
+					Background = guiColor:Lerp(COLORS_MAP.Black, 0.55),
+					Text = textColor,
+					Outline = strokeColor,
+				})
 			end)
-			return hasBrand
+			pcall(function()
+				WindUI:SetTheme("Dark")
+			end)
 		end
 
-		if root.Parent == CoreGui then
-			local name = tostring(root.Name)
-			local blocked = {
-				RobloxGui = true, TopBar = true, TopBarApp = true, Chat = true, BubbleChat = true,
-				Backpack = true, PlayerList = true, EmotesMenu = true, PurchasePrompt = true,
-				DevConsoleMaster = true, ThemeProvider = true,
-			}
-			if blocked[name] then return false end
-			if name == "WindUI" or name == "EnternalVoid_WindUI" or name:find("WindUI") or name:find("Enternal") then
-				return true
-			end
-			local hasBrand = false
-			pcall(function()
-				for _, d in ipairs(root:GetDescendants()) do
-					if (d:IsA("TextLabel") or d:IsA("TextButton")) and tostring(d.Text):find("Enternal%-Void") then
-						hasBrand = true
-						break
-					end
+		if type(WindUI.Themes) == "table" then
+			for _, themeData in pairs(WindUI.Themes) do
+				if type(themeData) == "table" then
+					pcall(function()
+						if themeData.Accent ~= nil then themeData.Accent = guiColor end
+						if themeData.Text ~= nil then themeData.Text = textColor end
+						if themeData.Outline ~= nil then themeData.Outline = strokeColor end
+					end)
 				end
-			end)
-			return hasBrand
+			end
 		end
 
-		return false
+		if type(Window) == "table" then
+			if typeof(Window.SetTheme) == "function" then
+				pcall(function()
+					Window:SetTheme({
+						Accent = guiColor,
+						Text = textColor,
+						Outline = strokeColor,
+					})
+				end)
+			end
+			if type(Window.Theme) == "table" then
+				pcall(function()
+					if Window.Theme.Accent ~= nil then Window.Theme.Accent = guiColor end
+					if Window.Theme.Text ~= nil then Window.Theme.Text = textColor end
+					if Window.Theme.Outline ~= nil then Window.Theme.Outline = strokeColor end
+				end)
+			end
+		end
 	end
 
-	local function findColorRoots()
+	-- Znajduje tylko ScreenGui / LayerCollector nalezace do naszego WindUI (nigdy okna gry)
+	local function findOurWindUIRoots()
 		local roots = {}
 		local seen = {}
 
-		local function tryAdd(inst)
+		local function addRoot(inst)
 			if typeof(inst) == "Instance" and not seen[inst] then
 				local lc = inst:IsA("LayerCollector") and inst or inst:FindFirstAncestorWhichIsA("LayerCollector")
-				if lc and isActualWindUIRoot(lc) then
+				if lc and not seen[lc] then
 					seen[lc] = true
 					table.insert(roots, lc)
 				end
@@ -540,31 +544,18 @@ local function Init(Window, WindUI)
 		for _, el in pairs(uiElements) do
 			if type(el) == "table" then
 				for _, field in ipairs({ "Instance", "Frame", "Holder", "Root", "Button", "Label", "TitleLabel", "Gui", "ScreenGui" }) do
-					tryAdd(el[field])
+					addRoot(el[field])
 				end
 			elseif typeof(el) == "Instance" then
-				tryAdd(el)
+				addRoot(el)
 			end
 		end
 
 		for _, winObj in ipairs({ Window, EV.Window }) do
 			if type(winObj) == "table" then
 				for _, field in ipairs({ "Gui", "ScreenGui", "Root", "Instance", "MainFrame", "Holder" }) do
-					tryAdd(winObj[field])
+					addRoot(winObj[field])
 				end
-			end
-		end
-
-		local pg = LocalPlayer and LocalPlayer:FindFirstChildOfClass("PlayerGui")
-		for _, container in ipairs({ CoreGui, pg }) do
-			if container then
-				pcall(function()
-					for _, child in ipairs(container:GetChildren()) do
-						if (child:IsA("LayerCollector") or child:IsA("ScreenGui")) and isActualWindUIRoot(child) then
-							tryAdd(child)
-						end
-					end
-				end)
 			end
 		end
 
@@ -578,14 +569,15 @@ local function Init(Window, WindUI)
 		local preset = STYLE_PRESETS[State.GuiStyle] or STYLE_PRESETS["mojstyl"]
 		local strokeColor = preset.StrokeColor or guiColor
 
-		for _, root in ipairs(findColorRoots()) do
+		-- 1. Komunikat/motyw do WindUI, aby WindUI samo przyjelo wybrany kolor (np. Yellow)
+		pushColorToWindUI(guiColor, textColor, strokeColor)
+
+		-- 2. Bezposrednia aktualizacja wylacznie w kontenerze naszego okna WindUI
+		for _, root in ipairs(findOurWindUIRoots()) do
 			pcall(function()
 				for _, desc in ipairs(root:GetDescendants()) do
 					if desc:IsA("TextLabel") or desc:IsA("TextButton") or desc:IsA("TextBox") then
 						desc.TextColor3 = textColor
-						if desc:IsA("TextButton") and desc.BackgroundTransparency < 0.98 then
-							desc.BackgroundColor3 = guiColor
-						end
 					elseif desc:IsA("UIStroke") then
 						desc.Color = strokeColor
 						if preset.StrokeThickness then
