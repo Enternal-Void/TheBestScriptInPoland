@@ -465,6 +465,9 @@ local function Init(Window, WindUI)
 
 		pcall(function()
 			for _, root in ipairs(findTargetGuis()) do
+				if root:IsA("ScreenGui") and root.Enabled == false then
+					root.Enabled = true
+				end
 				for _, desc in ipairs(root:GetDescendants()) do
 					if desc:IsA("TextLabel") or desc:IsA("TextButton") or desc:IsA("TextBox") then
 						desc.TextColor3 = textColor
@@ -726,25 +729,15 @@ local function Init(Window, WindUI)
 	}))
 
 	track(UserInputService.InputBegan:Connect(function(input, processed)
-		if not alive or not initDone then return end
-		if waitingForKey then
-			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.MouseButton2 then
-				return
-			end
-			if input.UserInputType == Enum.UserInputType.Keyboard and input.KeyCode ~= Enum.KeyCode.Unknown then
-				waitingForKey = false
-				State.ToggleKeyName = input.KeyCode.Name
-				setTitleSafe(uiElements.KeybindBtn, t("KeybindBtn") .. tostring(State.ToggleKeyName))
-				if State.AutoSave12s or State.AutoSaveOnStart then persistNow(false) end
-			end
+		if not alive or not initDone or not waitingForKey then return end
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.MouseButton2 then
 			return
 		end
-		if processed then return end
-		local kc = Enum.KeyCode[tostring(State.ToggleKeyName or "RightShift")]
-		if kc and input.KeyCode == kc then
-			pcall(function()
-				if type(Window) == "table" and typeof(Window.Toggle) == "function" then Window:Toggle() end
-			end)
+		if input.UserInputType == Enum.UserInputType.Keyboard and input.KeyCode ~= Enum.KeyCode.Unknown then
+			waitingForKey = false
+			State.ToggleKeyName = input.KeyCode.Name
+			setTitleSafe(uiElements.KeybindBtn, t("KeybindBtn") .. tostring(State.ToggleKeyName))
+			if State.AutoSave12s or State.AutoSaveOnStart then persistNow(false) end
 		end
 	end))
 
