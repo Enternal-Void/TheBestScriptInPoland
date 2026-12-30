@@ -43,7 +43,6 @@ local ITEM_GROUPS = {
 		Title = "1. Craftingu",
 		Icon = "hammer",
 		DropdownTitle = "Craftingu",
-		ActionTitle = "Teleportuj Craftingu",
 		Items = {
 			"Log", "Chair", "Bolt", "Sheet Metal", "UFO Junk", "UFO Component",
 			"Broken Fan", "Old Radio", "Gears", "Broken Microwave", "Tyre",
@@ -58,8 +57,6 @@ local ITEM_GROUPS = {
 		Title = "Przynieś paliwo [BETA]",
 		Icon = "flame",
 		DropdownTitle = "Paliwo",
-		ActionTitle = "Przynieś paliwo [BETA]",
-		FireButtonTitle = "Teleport Fire Items",
 		Items = {
 			"Log", "Chair", "Coal", "Fuel Canister", "Oil Barrel", "Corpse", "Biofuel",
 		},
@@ -69,8 +66,6 @@ local ITEM_GROUPS = {
 		Title = "Bring Food",
 		Icon = "carrot",
 		DropdownTitle = "Food",
-		ActionTitle = "Bring Food",
-		FireButtonTitle = "Teleport Fire Items",
 		Items = {
 			"Apple", "Cake", "Cooked Steak", "Cooked Morsel", "Ribs", "Salmon",
 			"Cooked Salmon", "Cooked Ribs", "Mackerel", "Strawberry", "Cooked Mackerel",
@@ -89,7 +84,6 @@ local ITEM_GROUPS = {
 		Title = "Bring Healing",
 		Icon = "heart-pulse",
 		DropdownTitle = "Healing",
-		ActionTitle = "Bring Healing",
 		Items = {
 			"Bandage", "Medkit",
 		},
@@ -99,7 +93,6 @@ local ITEM_GROUPS = {
 		Title = "5. Wyposażenie",
 		Icon = "sword",
 		DropdownTitle = "Wyposażenie",
-		ActionTitle = "Teleportuj Wyposażenie",
 		Items = {
 			"Happy’s Scythe", "Infernal Sword", "Infernal Sack", "Infernal Crossbow",
 			"Giant Sack", "Woodsman's Axe", "Strong Axe", "Corrupted Axe", "Chainsaw",
@@ -123,7 +116,6 @@ local ITEM_GROUPS = {
 		Title = "6. Skóry zwierząt",
 		Icon = "feather",
 		DropdownTitle = "Skóry zwierząt",
-		ActionTitle = "Teleportuj Skóry zwierząt",
 		Items = {
 			"Bunny Foot", "Wolf Pelt", "Alpha Wolf Pelt", "Bear Pelt",
 			"Arctic Fox Pelt", "Polar Bear Pelt", "Scorpion Shell", "Cultist King Antler",
@@ -136,7 +128,6 @@ local ITEM_GROUPS = {
 		Title = "7. Kids items",
 		Icon = "sparkles",
 		DropdownTitle = "Kids items",
-		ActionTitle = "Teleportuj Kids items",
 		Items = {
 			"Dino Kid's Lunchbox", "Dino Kid's Yoyo", "Dino Kid Polaroid", "Dino Kid's Crayon",
 			"Squid Kid's Lunchbox", "Squid Kid's Pocket Watch", "Squid Kid's Squid Toy",
@@ -150,7 +141,6 @@ local ITEM_GROUPS = {
 		Title = "Bring Meteor Items",
 		Icon = "snowflake",
 		DropdownTitle = "Meteor Items",
-		ActionTitle = "Bring Meteor Items",
 		Items = {
 			"Meteor Shard", "Gold Shard", "Raw Obsidiron Ore",
 			"Scalding Obsidiron Ingot", "Obsidiron Ingot", "Broken Obsidiron Ore",
@@ -597,12 +587,11 @@ local function Init(Window, WindUI, SignalAPI)
 		return matched
 	end
 
-	local function runTeleport(nameList, forcedDestination)
+	local function runTeleport(nameList)
 		if not alive or type(nameList) ~= "table" or #nameList == 0 then
 			return 0
 		end
 
-		local destToUse = forcedDestination or selectedDestination
 		boostSimulationRadius()
 		local matched = collectMatched(nameList)
 		local maxCount = removeLimitToggle and #matched or math.min(#matched, bringLimit)
@@ -621,7 +610,7 @@ local function Init(Window, WindUI, SignalAPI)
 				local inst = matched[i]
 				task.spawn(function()
 					if alive and inst and inst.Parent then
-						if teleportItemToDestination(inst, destToUse, heightSliderY) then
+						if teleportItemToDestination(inst, selectedDestination, heightSliderY) then
 							movedCount += 1
 						end
 					end
@@ -641,7 +630,7 @@ local function Init(Window, WindUI, SignalAPI)
 		for i = 1, maxCount do
 			if not alive then break end
 			local inst = matched[i]
-			if inst and teleportItemToDestination(inst, destToUse, heightSliderY) then
+			if inst and teleportItemToDestination(inst, selectedDestination, heightSliderY) then
 				movedCount += 1
 			end
 			if i < maxCount and speedCfg.delay > 0 then
@@ -652,8 +641,7 @@ local function Init(Window, WindUI, SignalAPI)
 		return movedCount
 	end
 
-	-- Lista z wyszukiwaniem na żywo i szklaną obramówką zaznaczenia (bez zamykania skryptu)
-	local function openItemList(groupDef, markedSet, initialQuery, onToggleItem, onToggleAll, onQueryChange, onSyncUi)
+	local function openItemList(groupDef, markedSet, getQuery, setQuery, onSyncUi)
 		if activeOverlayGroupId == groupDef.Id and listOverlayGui then
 			closeListOverlay()
 			return
@@ -673,8 +661,6 @@ local function Init(Window, WindUI, SignalAPI)
 			if pg then sg.Parent = pg end
 		end
 		listOverlayGui = sg
-
-		local query = tostring(initialQuery or "")
 
 		local box = Instance.new("Frame")
 		box.Size = UDim2.fromOffset(232, 344)
@@ -705,7 +691,7 @@ local function Init(Window, WindUI, SignalAPI)
 		searchInput.TextColor3 = Color3.fromRGB(246, 240, 242)
 		searchInput.PlaceholderText = "Search..."
 		searchInput.PlaceholderColor3 = Color3.fromRGB(165, 130, 138)
-		searchInput.Text = query
+		searchInput.Text = type(getQuery) == "function" and getQuery() or ""
 		searchInput.ClearTextOnFocus = false
 		searchInput.Parent = box
 
@@ -771,7 +757,8 @@ local function Init(Window, WindUI, SignalAPI)
 				end
 			end
 
-			local filtered = filterGroupItemsByPrefix(groupDef.Items, query)
+			local q = type(getQuery) == "function" and getQuery() or ""
+			local filtered = filterGroupItemsByPrefix(groupDef.Items, q)
 			local allChecked = #filtered > 0
 			for _, itemName in ipairs(filtered) do
 				if not markedSet[itemName] then
@@ -803,9 +790,7 @@ local function Init(Window, WindUI, SignalAPI)
 				applyRowGlassStyle(itemBtn, itemGlassStroke, isSel)
 
 				itemBtn.MouseButton1Click:Connect(function()
-					if type(onToggleItem) == "function" then
-						onToggleItem(itemName)
-					end
+					markedSet[itemName] = not markedSet[itemName]
 					if type(onSyncUi) == "function" then
 						onSyncUi()
 					end
@@ -815,9 +800,17 @@ local function Init(Window, WindUI, SignalAPI)
 		end
 
 		allRow.MouseButton1Click:Connect(function()
-			local filtered = filterGroupItemsByPrefix(groupDef.Items, query)
-			if type(onToggleAll) == "function" then
-				onToggleAll(filtered)
+			local q = type(getQuery) == "function" and getQuery() or ""
+			local filtered = filterGroupItemsByPrefix(groupDef.Items, q)
+			local allMarked = #filtered > 0
+			for _, n in ipairs(filtered) do
+				if not markedSet[n] then
+					allMarked = false
+					break
+				end
+			end
+			for _, n in ipairs(filtered) do
+				markedSet[n] = not allMarked
 			end
 			if type(onSyncUi) == "function" then
 				onSyncUi()
@@ -825,15 +818,21 @@ local function Init(Window, WindUI, SignalAPI)
 			rebuildRows()
 		end)
 
-		searchInput:GetPropertyChangedSignal("Text"):Connect(function()
-			query = searchInput.Text
-			if type(onQueryChange) == "function" then
-				onQueryChange(query)
+		local function onSearchTextChanged()
+			if type(setQuery) == "function" then
+				setQuery(searchInput.Text)
 			end
 			if type(onSyncUi) == "function" then
 				onSyncUi()
 			end
 			rebuildRows()
+		end
+
+		searchInput:GetPropertyChangedSignal("Text"):Connect(onSearchTextChanged)
+		searchInput.Changed:Connect(function(prop)
+			if prop == "Text" then
+				onSearchTextChanged()
+			end
 		end)
 
 		rebuildRows()
@@ -985,25 +984,8 @@ local function Init(Window, WindUI, SignalAPI)
 				openItemList(
 					groupDef,
 					markedSet,
-					currentQuery,
-					function(itemName)
-						markedSet[itemName] = not markedSet[itemName]
-					end,
-					function(filtered)
-						local allMarked = #filtered > 0
-						for _, n in ipairs(filtered) do
-							if not markedSet[n] then
-								allMarked = false
-								break
-							end
-						end
-						for _, n in ipairs(filtered) do
-							markedSet[n] = not allMarked
-						end
-					end,
-					function(newQuery)
-						currentQuery = tostring(newQuery or "")
-					end,
+					function() return currentQuery end,
+					function(newQ) currentQuery = tostring(newQ or "") end,
 					syncDropdown
 				)
 				if type(val) == "string" and val ~= "" and val ~= "All" and val:upper() ~= "ALL" then
@@ -1020,7 +1002,7 @@ local function Init(Window, WindUI, SignalAPI)
 		})
 
 		safeUiCall(SecGroup.Button, SecGroup, {
-			Title = groupDef.ActionTitle or ("Teleportuj " .. groupDef.Title),
+			Title = "Teleport Items",
 			Icon = "sparkles",
 			Callback = function()
 				if not alive then return end
@@ -1033,23 +1015,6 @@ local function Init(Window, WindUI, SignalAPI)
 				end
 			end,
 		})
-
-		if groupDef.FireButtonTitle then
-			safeUiCall(SecGroup.Button, SecGroup, {
-				Title = groupDef.FireButtonTitle,
-				Icon = "flame",
-				Callback = function()
-					if not alive then return end
-					closeListOverlay()
-					local marked = getMarkedList()
-					if #marked > 0 then
-						runTeleport(marked, "MainFire")
-					else
-						runTeleport(filterGroupItemsByPrefix(groupDef.Items, currentQuery), "MainFire")
-					end
-				end,
-			})
-		end
 	end
 
 	task.spawn(function()
