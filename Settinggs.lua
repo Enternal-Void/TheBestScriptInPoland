@@ -41,49 +41,55 @@ local CONFIG_FILE = CONFIG_FOLDER .. "/settings_config.json"
 local DEFAULT_SOUND = "rbxassetid://4590662766"
 
 local COLORS_MAP = {
-	Black     = Color3.fromRGB(5, 5, 7),
-	White     = Color3.fromRGB(195, 200, 208),
-	Red       = Color3.fromRGB(130, 18, 34),
-	Orange    = Color3.fromRGB(135, 54, 10),
-	Gold      = Color3.fromRGB(130, 96, 18),
-	Yellow    = Color3.fromRGB(145, 132, 16),
-	Lime      = Color3.fromRGB(82, 125, 8),
-	Green     = Color3.fromRGB(18, 95, 28),
-	Mint      = Color3.fromRGB(10, 105, 72),
-	Turquoise = Color3.fromRGB(10, 95, 92),
-	Cyan      = Color3.fromRGB(10, 86, 110),
-	Blue      = Color3.fromRGB(18, 52, 118),
-	Navy      = Color3.fromRGB(20, 22, 105),
-	Purple    = Color3.fromRGB(56, 18, 115),
-	Violet    = Color3.fromRGB(86, 14, 118),
-	Pink      = Color3.fromRGB(115, 16, 88),
-	Magenta   = Color3.fromRGB(115, 8, 54),
-	Coral     = Color3.fromRGB(125, 36, 36),
-	Brown     = Color3.fromRGB(78, 40, 20),
-	Gray      = Color3.fromRGB(54, 57, 64),
+	Black      = Color3.fromRGB(5, 5, 7),
+	White      = Color3.fromRGB(195, 200, 208),
+	Red        = Color3.fromRGB(130, 18, 34),
+	Orange     = Color3.fromRGB(135, 54, 10),
+	Gold       = Color3.fromRGB(130, 96, 18),
+	Yellow     = Color3.fromRGB(145, 132, 16),
+	Lime       = Color3.fromRGB(82, 125, 8),
+	Green      = Color3.fromRGB(18, 95, 28),
+	Mint       = Color3.fromRGB(10, 105, 72),
+	Turquoise  = Color3.fromRGB(10, 95, 92),
+	Cyan       = Color3.fromRGB(10, 86, 110),
+	Blue       = Color3.fromRGB(18, 52, 118),
+	Navy       = Color3.fromRGB(20, 22, 105),
+	Purple     = Color3.fromRGB(56, 18, 115),
+	Violet     = Color3.fromRGB(86, 14, 118),
+	Pink       = Color3.fromRGB(115, 16, 88),
+	Magenta    = Color3.fromRGB(115, 8, 54),
+	Coral      = Color3.fromRGB(125, 36, 36),
+	Brown      = Color3.fromRGB(78, 40, 20),
+	Gray       = Color3.fromRGB(54, 57, 64),
 
-	Crimson   = Color3.fromRGB(112, 14, 28),
-	Ruby      = Color3.fromRGB(122, 16, 48),
-	Burgundy  = Color3.fromRGB(92, 12, 26),
-	Amber     = Color3.fromRGB(138, 76, 12),
-	Ochre     = Color3.fromRGB(124, 88, 22),
-	Olive     = Color3.fromRGB(72, 92, 20),
-	Emerald   = Color3.fromRGB(14, 102, 46),
-	Jade      = Color3.fromRGB(16, 98, 66),
-	Teal      = Color3.fromRGB(12, 88, 96),
-	Cobalt    = Color3.fromRGB(20, 62, 124),
-	Sapphire  = Color3.fromRGB(22, 42, 112),
-	Indigo    = Color3.fromRGB(44, 24, 114),
-	Amethyst  = Color3.fromRGB(76, 28, 118),
-	Plum      = Color3.fromRGB(92, 22, 94),
-	Rose      = Color3.fromRGB(124, 34, 66),
-	Salmon    = Color3.fromRGB(132, 56, 52),
-	Bronze    = Color3.fromRGB(96, 56, 24),
-	Slate     = Color3.fromRGB(44, 54, 68),
-	Charcoal  = Color3.fromRGB(28, 30, 36),
-	Silver    = Color3.fromRGB(158, 164, 174),
+	Crimson    = Color3.fromRGB(112, 14, 28),
+	Ruby       = Color3.fromRGB(122, 16, 48),
+	Burgundy   = Color3.fromRGB(92, 12, 26),
+	Amber      = Color3.fromRGB(138, 76, 12),
+	Ochre      = Color3.fromRGB(124, 88, 22),
+	Olive      = Color3.fromRGB(72, 92, 20),
+	Emerald    = Color3.fromRGB(14, 102, 46),
+	Jade       = Color3.fromRGB(16, 98, 66),
+	Teal       = Color3.fromRGB(12, 88, 96),
+	Cobalt     = Color3.fromRGB(20, 62, 124),
+	Sapphire   = Color3.fromRGB(22, 42, 112),
+	Indigo     = Color3.fromRGB(44, 24, 114),
+	Amethyst   = Color3.fromRGB(76, 28, 118),
+	Plum       = Color3.fromRGB(92, 22, 94),
+	Rose       = Color3.fromRGB(124, 34, 66),
+	Salmon     = Color3.fromRGB(132, 56, 52),
+	Bronze     = Color3.fromRGB(96, 56, 24),
+	Slate      = Color3.fromRGB(44, 54, 68),
+	Charcoal   = Color3.fromRGB(28, 30, 36),
+	Silver     = Color3.fromRGB(158, 164, 174),
 
-	Rainbow   = Color3.fromRGB(130, 18, 34),
+	Mahogany   = Color3.fromRGB(84, 24, 22),
+	Copper     = Color3.fromRGB(132, 68, 28),
+	Chartreuse = Color3.fromRGB(106, 126, 16),
+	Cerulean   = Color3.fromRGB(16, 78, 116),
+	Mauve      = Color3.fromRGB(102, 52, 94),
+
+	Rainbow    = Color3.fromRGB(130, 18, 34),
 }
 
 local RAINBOW_PALETTE = {
@@ -101,6 +107,7 @@ local COLOR_ORDER = {
 	"Cyan", "Blue", "Navy", "Purple", "Violet", "Pink", "Magenta", "Coral", "Brown", "Gray",
 	"Crimson", "Ruby", "Burgundy", "Amber", "Ochre", "Olive", "Emerald", "Jade", "Teal", "Cobalt",
 	"Sapphire", "Indigo", "Amethyst", "Plum", "Rose", "Salmon", "Bronze", "Slate", "Charcoal", "Silver",
+	"Mahogany", "Copper", "Chartreuse", "Cerulean", "Mauve",
 	"Rainbow",
 }
 
@@ -125,41 +132,39 @@ local LANGUAGES = {
 	{ Label = "🇷🇴 Română", Code = "ro" },
 	{ Label = "🇭🇺 Magyar", Code = "hu" },
 	{ Label = "🇹🇷 Türkçe", Code = "tr" },
+	{ Label = "🇸🇦 العربية", Code = "ar" },
+	{ Label = "🇮🇳 हिन्दी", Code = "hi" },
+	{ Label = "🇨🇳 中文", Code = "zh" },
+	{ Label = "🇮🇩 Bahasa Indonesia", Code = "id" },
+	{ Label = "🇻🇳 Tiếng Việt", Code = "vi" },
+	{ Label = "🇹🇭 ไทย", Code = "th" },
+	{ Label = "🇬🇷 Ελληνικά", Code = "el" },
+	{ Label = "🇮🇱 עברית", Code = "he" },
+	{ Label = "🇧🇬 Български", Code = "bg" },
+	{ Label = "🇭🇷 Hrvatski", Code = "hr" },
+	{ Label = "🇱🇹 Lietuvių", Code = "lt" },
 }
 
-local LANGUAGE_VERSIONS = {
-	en = { VersionTag = "v1.0-EN", GuiTitle = "Enternal-Void [EN Edition]", GuiAuthor = "99 Nights • English GUI" },
-	pl = { VersionTag = "v1.0-PL", GuiTitle = "Enternal-Void [Edycja PL]", GuiAuthor = "99 Nights • Polskie GUI" },
-	de = { VersionTag = "v1.0-DE", GuiTitle = "Enternal-Void [DE Edition]", GuiAuthor = "99 Nights • Deutsches GUI" },
-	es = { VersionTag = "v1.0-ES", GuiTitle = "Enternal-Void [Edición ES]", GuiAuthor = "99 Nights • GUI Español" },
-	fr = { VersionTag = "v1.0-FR", GuiTitle = "Enternal-Void [Édition FR]", GuiAuthor = "99 Nights • GUI Français" },
-	it = { VersionTag = "v1.0-IT", GuiTitle = "Enternal-Void [Edizione IT]", GuiAuthor = "99 Nights • GUI Italiano" },
-	pt = { VersionTag = "v1.0-PT", GuiTitle = "Enternal-Void [Edição PT]", GuiAuthor = "99 Nights • GUI Português" },
-	uk = { VersionTag = "v1.0-UK", GuiTitle = "Enternal-Void [UK Edition]", GuiAuthor = "99 Nights • Український GUI" },
-	cs = { VersionTag = "v1.0-CS", GuiTitle = "Enternal-Void [CS Edition]", GuiAuthor = "99 Nights • České GUI" },
-	sk = { VersionTag = "v1.0-SK", GuiTitle = "Enternal-Void [SK Edition]", GuiAuthor = "99 Nights • Slovenské GUI" },
-	ja = { VersionTag = "v1.0-JA", GuiTitle = "Enternal-Void [JA Edition]", GuiAuthor = "99 Nights • 日本語 GUI" },
-	ko = { VersionTag = "v1.0-KO", GuiTitle = "Enternal-Void [KO Edition]", GuiAuthor = "99 Nights • 한국어 GUI" },
-	nl = { VersionTag = "v1.0-NL", GuiTitle = "Enternal-Void [NL Edition]", GuiAuthor = "99 Nights • Nederlands GUI" },
-	sv = { VersionTag = "v1.0-SV", GuiTitle = "Enternal-Void [SV Edition]", GuiAuthor = "99 Nights • Svenska GUI" },
-	no = { VersionTag = "v1.0-NO", GuiTitle = "Enternal-Void [NO Edition]", GuiAuthor = "99 Nights • Norsk GUI" },
-	da = { VersionTag = "v1.0-DA", GuiTitle = "Enternal-Void [DA Edition]", GuiAuthor = "99 Nights • Dansk GUI" },
-	fi = { VersionTag = "v1.0-FI", GuiTitle = "Enternal-Void [FI Edition]", GuiAuthor = "99 Nights • Suomi GUI" },
-	ro = { VersionTag = "v1.0-RO", GuiTitle = "Enternal-Void [RO Edition]", GuiAuthor = "99 Nights • Română GUI" },
-	hu = { VersionTag = "v1.0-HU", GuiTitle = "Enternal-Void [HU Edition]", GuiAuthor = "99 Nights • Magyar GUI" },
-	tr = { VersionTag = "v1.0-TR", GuiTitle = "Enternal-Void [TR Edition]", GuiAuthor = "99 Nights • Türkçe GUI" },
-}
+local LANGUAGE_VERSIONS = {}
+for _, lang in ipairs(LANGUAGES) do
+	local upperCode = string.upper(lang.Code)
+	LANGUAGE_VERSIONS[lang.Code] = {
+		VersionTag = "v1.0-" .. upperCode,
+		GuiTitle = "Enternal-Void [" .. upperCode .. " Edition]",
+		GuiAuthor = "99 Nights • " .. lang.Label .. " GUI",
+	}
+end
 
 local BASE_TRANSLATIONS = {
 	en = {
 		ScriptName = "Enternal-Void", TabSettings = "Settings", SecColors = "GUI Colors", SecSound = "Notification Sounds",
-		SecKeybind = "Toggle Keybind", SecLanguage = "Language (20) & Language GUI", SecSave = "Save & Auto-Load", SecUnload = "Script Control",
-		GuiColor = "GUI Color (40 + Rainbow)", SearchGuiColor = "Search GUI Color", TextColor = "Text Color (40 + Rainbow)",
+		SecKeybind = "Toggle Keybind", SecLanguage = "Language (31) & Language GUI", SecSave = "Save & Auto-Load", SecUnload = "Script Control",
+		GuiColor = "GUI Color (45 + Rainbow)", SearchGuiColor = "Search GUI Color", TextColor = "Text Color (45 + Rainbow)",
 		SearchTextColor = "Search Text Color", SearchPlaceholder = "Type to filter list...",
 		MuteSound = "Mute Notification Sound", CustomSoundUrl = "Custom Sound URL or ID",
 		CustomSoundPlaceholder = "Paste asset/audio link or ID...", SaveSound = "Save Sound to Your Sounds",
 		YourSounds = "Your Sounds", ToggleYourSound = "Enable Your Selected Sound", KeybindBtn = "Toggle Key: ",
-		PressKeyPrompt = "Press any key (LMB/RMB blocked)...", Language = "Language (20)", SearchLanguage = "Search Language",
+		PressKeyPrompt = "Press any key (LMB/RMB blocked)...", Language = "Language (31)", SearchLanguage = "Search Language",
 		LanguageRestartNotice = "Restart the Enternal-Void script to apply the language change. Saved in memory until unload.",
 		AutoSave12 = "Save Script Every 12s", AutoSaveOnStart = "Auto-Run Saved Settings", DeleteSavesBtn = "Delete All Saves",
 		NoSavedSettingsNotice = "Enable 'Save Script Every 12s' and create your own script settings first — it will be saved automatically.",
@@ -170,13 +175,13 @@ local BASE_TRANSLATIONS = {
 	},
 	pl = {
 		ScriptName = "Enternal-Void", TabSettings = "Ustawienia", SecColors = "Kolory GUI", SecSound = "Dźwięki powiadomień",
-		SecKeybind = "Klawisz otwierania i zamykania", SecLanguage = "Język (20) i GUI językowe", SecSave = "Zapisy skryptu", SecUnload = "Zarządzanie skryptem",
-		GuiColor = "Kolor GUI (40 + Rainbow)", SearchGuiColor = "Szukaj koloru GUI", TextColor = "Kolor liter (40 + Rainbow)",
+		SecKeybind = "Klawisz otwierania i zamykania", SecLanguage = "Język (31) i GUI językowe", SecSave = "Zapisy skryptu", SecUnload = "Zarządzanie skryptem",
+		GuiColor = "Kolor GUI (45 + Rainbow)", SearchGuiColor = "Szukaj koloru GUI", TextColor = "Kolor liter (45 + Rainbow)",
 		SearchTextColor = "Szukaj koloru liter", SearchPlaceholder = "Wpisz nazwę lub fragment...",
 		MuteSound = "Wycisz dźwięk powiadomień", CustomSoundUrl = "Własny link URL lub ID dźwięku",
 		CustomSoundPlaceholder = "Wklej link URL / ID dźwięku...", SaveSound = "Zapisz dźwięk do Twoje dźwięki",
 		YourSounds = "Twoje dźwięki", ToggleYourSound = "Włącz wybrany dźwięk", KeybindBtn = "Klawisz panelu: ",
-		PressKeyPrompt = "Wciśnij klawisz (LPM/PPM zablokowane)...", Language = "Język (20)", SearchLanguage = "Szukaj języka",
+		PressKeyPrompt = "Wciśnij klawisz (LPM/PPM zablokowane)...", Language = "Język (31)", SearchLanguage = "Szukaj języka",
 		LanguageRestartNotice = "Zrestartuj skrypt Enternal-Void, aby zmienić język. Wybór jest zapamiętany i zastosuje się przy wyłączeniu skryptu.",
 		AutoSave12 = "Zapis co 12s", AutoSaveOnStart = "Automatyczne uruchomienie zapisu", DeleteSavesBtn = "Usuwanie zapisów",
 		NoSavedSettingsNotice = "Włącz toggle 'Zapis co 12s' i utwórz własne ustawienia skryptu — wtedy się zapamiętają.",
@@ -282,7 +287,7 @@ local function normalizeSoundUrl(raw)
 end
 
 local function getSmoothRainbowColor(offset)
-	local speed = 0.45
+	local speed = 0.4
 	local tVal = (os.clock() * speed) + (offset or 0)
 	local count = #RAINBOW_PALETTE
 	local scaled = tVal % count
@@ -352,18 +357,6 @@ local function setTitleSafe(obj, text)
 			if typeof(obj.SetTitle) == "function" then obj:SetTitle(text) end
 			if typeof(obj.Set) == "function" then obj:Set({ Title = text }) end
 			if type(obj.Title) == "string" then obj.Title = text end
-			for _, field in ipairs({ "TitleLabel", "Label", "TextLabel", "Button", "Instance", "Frame", "TabButton" }) do
-				local sub = obj[field]
-				if typeof(sub) == "Instance" then
-					if sub:IsA("TextLabel") or sub:IsA("TextButton") then
-						sub.Text = text
-					else
-						for _, d in ipairs(sub:GetDescendants()) do
-							if d:IsA("TextLabel") or d:IsA("TextButton") then d.Text = text end
-						end
-					end
-				end
-			end
 		elseif typeof(obj) == "Instance" and (obj:IsA("TextLabel") or obj:IsA("TextButton")) then
 			obj.Text = text
 		end
@@ -472,9 +465,11 @@ local function Init(Window, WindUI)
 	local alive = true
 	local initDone = false
 	local waitingForKey = false
+	local togglingAutoStart = false
 	local connections = {}
 	local uiElements = {}
-	local hookedRoots = {}
+	local cachedRoots = nil
+	local lastRootScan = 0
 	local notifGui = nil
 
 	local function registerEl(key, el)
@@ -623,37 +618,28 @@ local function Init(Window, WindUI)
 		PublishEV()
 	end
 
-	local function pushColorToWindUI(guiColor, textColor)
+	local function updateThemeTables(guiColor, textColor)
 		local bgSurface = guiColor:Lerp(COLORS_MAP.Black, 0.35)
-
-		if type(WindUI) == "table" then
-			if type(WindUI.Themes) == "table" then
-				for _, themeData in pairs(WindUI.Themes) do
-					if type(themeData) == "table" then
-						pcall(function()
-							for k, v in pairs(themeData) do
-								if typeof(v) == "Color3" then
-									local lk = tostring(k):lower()
-									if lk:find("accent") or lk:find("primary") or lk:find("theme") or lk:find("stroke") or lk:find("outline") then
-										themeData[k] = guiColor
-									elseif lk:find("back") or lk:find("surface") or lk:find("panel") or lk:find("sec") or lk:find("card") then
-										themeData[k] = bgSurface
-									elseif lk:find("text") or lk:find("title") or lk:find("label") then
-										themeData[k] = textColor
-									end
+		if type(WindUI) == "table" and type(WindUI.Themes) == "table" then
+			for _, themeData in pairs(WindUI.Themes) do
+				if type(themeData) == "table" then
+					pcall(function()
+						for k, v in pairs(themeData) do
+							if typeof(v) == "Color3" then
+								local lk = tostring(k):lower()
+								if lk:find("accent") or lk:find("primary") or lk:find("theme") or lk:find("stroke") or lk:find("outline") then
+									themeData[k] = guiColor
+								elseif lk:find("back") or lk:find("surface") or lk:find("panel") or lk:find("sec") or lk:find("card") then
+									themeData[k] = bgSurface
+								elseif lk:find("text") or lk:find("title") or lk:find("label") then
+									themeData[k] = textColor
 								end
 							end
-						end)
-					end
+						end
+					end)
 				end
 			end
-			if typeof(WindUI.SetTheme) == "function" then
-				pcall(function()
-					WindUI:SetTheme("Dark")
-				end)
-			end
 		end
-
 		if type(Window) == "table" and type(Window.Theme) == "table" then
 			pcall(function()
 				for k, v in pairs(Window.Theme) do
@@ -682,58 +668,33 @@ local function Init(Window, WindUI)
 			DevConsoleMaster = true, ThemeProvider = true,
 		}
 		if blocked[name] then return false end
-		if name == "WindUI" or name == "EnternalVoid_WindUI" or name:find("WindUI") or name:find("Enternal") then
-			return true
-		end
-		local matched = false
-		pcall(function()
-			for _, d in ipairs(lc:GetDescendants()) do
-				if d:IsA("TextLabel") or d:IsA("TextButton") then
-					local txt = tostring(d.Text)
-					if txt:find("Enternal%-Void") or txt:find("Kolor GUI") or txt:find("GUI Color") then
-						matched = true
-						break
-					end
-				end
-			end
-		end)
-		return matched
+		return name == "WindUI" or name == "EnternalVoid_WindUI" or name:find("WindUI") or name:find("Enternal")
 	end
 
-	local function findOurWindUIRoots()
-		local roots = {}
-		local seen = {}
-
-		local function tryAdd(inst)
-			if typeof(inst) == "Instance" then
-				local lc = inst:IsA("LayerCollector") and inst or inst:FindFirstAncestorWhichIsA("LayerCollector")
-				if lc and not seen[lc] and isOurGuiRoot(lc) then
-					seen[lc] = true
-					table.insert(roots, lc)
-				end
-			end
+	local function getCachedRoots()
+		local now = os.clock()
+		if cachedRoots and (now - lastRootScan) < 5 then
+			return cachedRoots
 		end
-
+		lastRootScan = now
+		local roots = {}
 		local pg = LocalPlayer and LocalPlayer:FindFirstChildOfClass("PlayerGui")
 		for _, container in ipairs({ CoreGui, pg }) do
 			if container then
 				pcall(function()
 					for _, child in ipairs(container:GetChildren()) do
-						if child:IsA("LayerCollector") then
-							tryAdd(child)
+						if child:IsA("LayerCollector") and isOurGuiRoot(child) then
+							table.insert(roots, child)
 						end
 					end
 				end)
 			end
 		end
-
+		cachedRoots = roots
 		return roots
 	end
 
-	local function applyColorToSingleDesc(desc, guiColor, textColor)
-		local bgSurface = guiColor:Lerp(COLORS_MAP.Black, 0.35)
-		local bgElement = guiColor:Lerp(COLORS_MAP.Black, 0.18)
-
+	local function applyColorToSingleDesc(desc, guiColor, textColor, bgSurface, bgElement)
 		if desc:IsA("TextLabel") or desc:IsA("TextButton") or desc:IsA("TextBox") then
 			desc.TextColor3 = textColor
 			if desc:IsA("TextButton") and desc.BackgroundTransparency < 1 then
@@ -748,35 +709,35 @@ local function Init(Window, WindUI)
 		end
 	end
 
-	local function ensureRootHook(root)
-		if not root or hookedRoots[root] then return end
-		hookedRoots[root] = true
-		track(root.DescendantAdded:Connect(function(desc)
-			if not alive or not initDone then return end
-			local guiColor = getColor3(State.GuiColorName, 0)
-			local textColor = getColor3(State.TextColorName, 2)
-			task.defer(function()
-				if alive and desc and desc.Parent then
-					pcall(applyColorToSingleDesc, desc, guiColor, textColor)
-				end
-			end)
-		end))
+	local function applyColorsToDescendants(guiColor, textColor)
+		local bgSurface = guiColor:Lerp(COLORS_MAP.Black, 0.35)
+		local bgElement = guiColor:Lerp(COLORS_MAP.Black, 0.18)
+
+		for _, root in ipairs(getCachedRoots()) do
+			if root and root.Parent then
+				pcall(function()
+					for _, desc in ipairs(root:GetDescendants()) do
+						applyColorToSingleDesc(desc, guiColor, textColor, bgSurface, bgElement)
+					end
+				end)
+			end
+		end
 	end
 
-	local function applyVisualStyleAndColors()
+	local function applyVisualStyleAndColors(triggerThemeSwitch, fullDescScan)
 		if not alive then return end
 		local guiColor = getColor3(State.GuiColorName, 0)
 		local textColor = getColor3(State.TextColorName, 2)
 
-		pushColorToWindUI(guiColor, textColor)
-
-		for _, root in ipairs(findOurWindUIRoots()) do
-			ensureRootHook(root)
+		updateThemeTables(guiColor, textColor)
+		if triggerThemeSwitch and type(WindUI) == "table" and typeof(WindUI.SetTheme) == "function" then
 			pcall(function()
-				for _, desc in ipairs(root:GetDescendants()) do
-					applyColorToSingleDesc(desc, guiColor, textColor)
-				end
+				WindUI:SetTheme("Dark")
 			end)
+		end
+
+		if fullDescScan then
+			applyColorsToDescendants(guiColor, textColor)
 		end
 	end
 
@@ -908,7 +869,6 @@ local function Init(Window, WindUI)
 	EV.Tabs.settings = Tab
 	EV.TabRegistry.TabSettings = Tab
 
-	-- 1. Kolory GUI i liter (40 kolorow + Rainbow) + wyszukiwarka na zywo (styl Voidware)
 	local SecColors = registerEl("SecColors", Tab:Section({ Title = t("SecColors"), Icon = "palette", Opened = true }))
 	local GuiColorDropdown, TextColorDropdown
 
@@ -927,7 +887,7 @@ local function Init(Window, WindUI)
 			if type(val) == "table" then val = val[1] end
 			if type(val) == "string" and val ~= "" then
 				State.GuiColorName = val
-				applyVisualStyleAndColors()
+				applyVisualStyleAndColors(true, true)
 				if State.AutoSave12s then persistNow(true) end
 			end
 		end,
@@ -948,13 +908,12 @@ local function Init(Window, WindUI)
 			if type(val) == "table" then val = val[1] end
 			if type(val) == "string" and val ~= "" then
 				State.TextColorName = val
-				applyVisualStyleAndColors()
+				applyVisualStyleAndColors(false, true)
 				if State.AutoSave12s then persistNow(true) end
 			end
 		end,
 	}))
 
-	-- 2. Jezyki (20 jezykow) + wyszukiwarka na zywo (styl Voidware)
 	local SecLanguage = registerEl("SecLanguage", Tab:Section({ Title = t("SecLanguage"), Icon = "languages", Opened = true }))
 	local LanguageDropdown
 
@@ -987,7 +946,6 @@ local function Init(Window, WindUI)
 		end,
 	}))
 
-	-- 3. Dzwieki powiadomien + wyciszanie dzwieku + wlasne dzwieki
 	local SecSound = registerEl("SecSound", Tab:Section({ Title = t("SecSound"), Icon = "volume-2", Opened = true }))
 
 	registerEl("MuteSound", SecSound:Toggle({
@@ -1048,7 +1006,6 @@ local function Init(Window, WindUI)
 		end,
 	}))
 
-	-- 4. Klawisz otwierania i zamykania panelu
 	local SecKeybind = registerEl("SecKeybind", Tab:Section({ Title = t("SecKeybind"), Icon = "keyboard", Opened = true }))
 
 	registerEl("KeybindBtn", SecKeybind:Button({
@@ -1088,7 +1045,6 @@ local function Init(Window, WindUI)
 		end
 	end))
 
-	-- 5. Zapisy skryptu
 	local SecSave = registerEl("SecSave", Tab:Section({ Title = t("SecSave"), Icon = "save", Opened = true }))
 
 	registerEl("AutoSave12", SecSave:Toggle({
@@ -1107,18 +1063,22 @@ local function Init(Window, WindUI)
 	registerEl("AutoSaveOnStart", SecSave:Toggle({
 		Title = t("AutoSaveOnStart"), Icon = "refresh-cw", Value = State.AutoSaveOnStart == true,
 		Callback = function(v)
-			if not alive or not initDone then return end
-			local enabled = v == true
+			if not alive or not initDone or togglingAutoStart then return end
+			togglingAutoStart = true
 
+			local enabled = v == true
 			if enabled then
 				local saved = readConfigFile()
 				local hasSave = (type(saved) == "table" and saved.HasCustomSave == true) or (State.HasCustomSave == true)
 				if not hasSave then
 					State.AutoSaveOnStart = false
-					setToggleSafe(uiElements.AutoSaveOnStart, false)
+					togglingAutoStart = false
 					task.defer(function()
-						if alive then persistNow(false) end
-						notifyMessage(t("NoSavedSettingsNotice"), t("SecSave"))
+						if alive then
+							setToggleSafe(uiElements.AutoSaveOnStart, false)
+							persistNow(false)
+							notifyMessage(t("NoSavedSettingsNotice"), t("SecSave"))
+						end
 					end)
 					return
 				end
@@ -1134,34 +1094,24 @@ local function Init(Window, WindUI)
 				end
 
 				task.defer(function()
-					if not alive then return end
-					refreshAllTexts()
-					setDropdownValuesSafe(GuiColorDropdown, getColorNames(""), State.GuiColorName)
-					setDropdownValuesSafe(TextColorDropdown, getColorNames(""), State.TextColorName)
-					setDropdownValuesSafe(LanguageDropdown, getLanguageLabels(""), State.LanguageLabel)
-					setToggleSafe(uiElements.MuteSound, State.MuteSound == true)
-					setToggleSafe(uiElements.ToggleYourSound, State.YourSoundEnabled == true)
-					applyVisualStyleAndColors()
-					persistNow(false)
+					if alive then
+						refreshAllTexts()
+						applyVisualStyleAndColors(false, false)
+						persistNow(false)
+					end
+					togglingAutoStart = false
 				end)
 			else
 				State.AutoSaveOnStart = false
 				applyDefaultSettingsOnly(State)
 
 				task.defer(function()
-					if not alive then return end
-					setToggleSafe(uiElements.MuteSound, false)
-					setToggleSafe(uiElements.ToggleYourSound, false)
-					refreshAllTexts()
-					persistNow(false)
-				end)
-
-				task.delay(0.05, function()
-					if not alive then return end
-					setDropdownValuesSafe(GuiColorDropdown, getColorNames(""), State.GuiColorName)
-					setDropdownValuesSafe(TextColorDropdown, getColorNames(""), State.TextColorName)
-					setDropdownValuesSafe(LanguageDropdown, getLanguageLabels(""), State.LanguageLabel)
-					applyVisualStyleAndColors()
+					if alive then
+						refreshAllTexts()
+						applyVisualStyleAndColors(false, false)
+						persistNow(false)
+					end
+					togglingAutoStart = false
 				end)
 			end
 		end,
@@ -1186,13 +1136,12 @@ local function Init(Window, WindUI)
 			setDropdownValuesSafe(GuiColorDropdown, getColorNames(""), State.GuiColorName)
 			setDropdownValuesSafe(TextColorDropdown, getColorNames(""), State.TextColorName)
 			setDropdownValuesSafe(LanguageDropdown, getLanguageLabels(""), State.LanguageLabel)
-			applyVisualStyleAndColors()
+			applyVisualStyleAndColors(false, true)
 			PublishEV()
 			notifyMessage(t("SavesDeletedNotice"), t("SecSave"))
 		end,
 	}))
 
-	-- 6. Rozladuj skrypt Enternal-Void
 	local SecUnload = registerEl("SecUnload", Tab:Section({ Title = t("SecUnload"), Icon = "power", Opened = true }))
 
 	registerEl("UnloadBtn", SecUnload:Button({
@@ -1204,10 +1153,10 @@ local function Init(Window, WindUI)
 
 	task.spawn(function()
 		while alive do
-			task.wait(0.08)
+			task.wait(0.35)
 			if not alive then break end
 			if State.GuiColorName == "Rainbow" or State.TextColorName == "Rainbow" then
-				applyVisualStyleAndColors()
+				applyVisualStyleAndColors(false, false)
 			end
 		end
 	end)
@@ -1221,7 +1170,7 @@ local function Init(Window, WindUI)
 	end)
 
 	refreshAllTexts()
-	applyVisualStyleAndColors()
+	applyVisualStyleAndColors(false, true)
 	initDone = true
 
 	local api = {
