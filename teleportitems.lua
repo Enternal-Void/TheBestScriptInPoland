@@ -1,7 +1,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local CoreGui = game:GetService("CoreGui")
-local UserInputService = game:GetService("UserInputService")
+local Debris = game:GetService("Debris")
 
 local LocalPlayer = Players.LocalPlayer or Players.PlayerAdded:Wait()
 
@@ -28,6 +28,14 @@ local DESTINATIONS = {
 	"Player",
 	"Void",
 	"Volcano",
+}
+
+local TELEPORT_SPEEDS = {
+	"Ultra wolna",
+	"Wolna",
+	"Średnia",
+	"Szybka",
+	"Ultra szybka",
 }
 
 local ITEM_GROUPS = {
@@ -63,7 +71,7 @@ local ITEM_GROUPS = {
 			"Cooked Swordfish", "Cooked Jellyfish", "Cooked Char", "Cooked Eel",
 			"Cooked Shark", "Chili", "Candy Apple", "Honeycomb", "Lava Eel",
 			"Cooked Lava Eel", "Lionfish", "Cooked Lionfish", "Morsel?",
-			"Raw Steak", "Raw Morsel", -- dodane jako uzupełnienie do Cooked Steak / Cooked Morsel
+			"Raw Steak", "Raw Morsel",
 		},
 	},
 	{
@@ -120,11 +128,25 @@ local ITEM_GROUPS = {
 		Title = "8. Meteoryty",
 		Items = {
 			"Meteor Shard", "Gold Shard", "Raw Obsidiron Ore",
-			"Scalding Obsidiron Ingot", "Obsidiron Ingot",
-			"Broken Obsidiron Ore", -- dodane dla kompletności rudy/sztabek
+			"Scalding Obsidiron Ingot", "Obsidiron Ingot", "Broken Obsidiron Ore",
 		},
 	},
 }
+
+local function getSpeedConfig(speedName)
+	if speedName == "Ultra wolna" then
+		return { mode = "interval", perSec = 1, delay = 1.0 }
+	elseif speedName == "Wolna" then
+		return { mode = "interval", perSec = 10, delay = 0.1 }
+	elseif speedName == "Średnia" then
+		return { mode = "interval", perSec = 25, delay = 1 / 25 }
+	elseif speedName == "Szybka" then
+		return { mode = "interval", perSec = 56, delay = 1 / 56 }
+	elseif speedName == "Ultra szybka" then
+		return { mode = "instant", perSec = math.huge, delay = 0 }
+	end
+	return { mode = "interval", perSec = 25, delay = 1 / 25 }
+end
 
 local function getPlayerRoot()
 	local char = LocalPlayer and LocalPlayer.Character
@@ -347,14 +369,19 @@ local function resolveTab(Window, titleText)
 	return nil
 end
 
+local function safeUiCall(fn, ...)
+	if typeof(fn) ~= "function" then return nil end
+	local ok, res = pcall(fn, ...)
+	if ok then return res end
+	return nil
+end
+
 local function addSliderSafe(sec, opts)
-	if type(sec.Slider) == "function" then
-		local ok, sl = pcall(function()
-			return sec:Slider(opts)
-		end)
-		if ok and sl then return sl end
+	if typeof(sec.Slider) == "function" then
+		local sl = safeUiCall(sec.Slider, sec, opts)
+		if sl then return sl end
 	end
-	return sec:Input({
+	return safeUiCall(sec.Input, sec, {
 		Title = opts.Title,
 		Icon = opts.Icon,
 		Placeholder = tostring(opts.Default or opts.Min or 1),
@@ -373,11 +400,96 @@ local function Init(Window, WindUI, SignalAPI)
 
 	local alive = true
 	local selectedDestination = "MainFire"
+	local selectedSpeed = "Średnia"
 	local bringLimit = 25
 	local removeLimitToggle = false
 	local heightSliderY = 5
 	local antiVoidToggle = false
 	local pickerGui = nil
+	local notifGui = nil
+
+	local function sendTeleportCountNotification(teleportedCount, destName)
+		if not alive then return end
+		local msg = string.format("Przeteleportowano %d itemów -> %s", tonumber(teleportedCount) or 0, tostring(destName or ""))
+		local title = "Item Teleport"
+
+		if type(EV.Notify) == "function" then
+			pcall(function()
+				EV.Notify(msg, title)
+			end)
+			return
+		end
+
+		if WindUI and typeof(WindUI.Notify) == "function" then
+			pcall(function()
+				WindUI:Notify({
+					Title = title,
+					Content = msg,
+					Icon = "package-check",
+					Duration = 4,
+				})
+			end)
+		end
+
+		pcall(function()
+			if not notifGui or not notifGui.Parent then
+				local sg = Instance.new("ScreenGui")
+				sg.Name = "EV_TeleportCountNotifications"
+				sg.ResetOnSpawn = false
+				sg.DisplayOrder = 999999
+				sg.IgnoreGuiInset = true
+				local okParent = pcall(function() sg.Parent = CoreGui end)
+				if not okParent then
+					local pg = LocalPlayer:FindFirstChildOfClass("PlayerGui")
+					if pg then sg.Parent = pg end
+				end
+				notifGui = sg
+			end
+			if not notifGui then return end
+
+			local card = Instance.new("Frame")
+			card.Name = "EV_TeleportCountCard"
+			card.Size = UDim2.fromOffset(350, 72)
+			card.Position = UDim2.new(1, -366, 1, -92)
+			card.BackgroundColor3 = Color3.fromRGB(20, 24, 34)
+			card.BorderSizePixel = 0
+			card.Parent = notifGui
+
+			local corner = Instance.new("UICorner")
+			corner.CornerRadius = UDim.new(0, 10)
+			corner.Parent = card
+
+			local stroke = Instance.new("UIStroke")
+			stroke.Color = Color3.fromRGB(130, 18, 34)
+			stroke.Thickness = 1.5
+			stroke.Parent = card
+
+			local titleLbl = Instance.new("TextLabel")
+			titleLbl.Size = UDim2.new(1, -18, 0, 22)
+			titleLbl.Position = UDim2.fromOffset(10, 8)
+			titleLbl.BackgroundTransparency = 1
+			titleLbl.TextXAlignment = Enum.TextXAlignment.Left
+			titleLbl.Font = Enum.Font.GothamBold
+			titleLbl.TextSize = 13
+			titleLbl.TextColor3 = Color3.fromRGB(240, 244, 252)
+			titleLbl.Text = title
+			titleLbl.Parent = card
+
+			local bodyLbl = Instance.new("TextLabel")
+			bodyLbl.Size = UDim2.new(1, -18, 0, 32)
+			bodyLbl.Position = UDim2.fromOffset(10, 32)
+			bodyLbl.BackgroundTransparency = 1
+			bodyLbl.TextXAlignment = Enum.TextXAlignment.Left
+			bodyLbl.TextYAlignment = Enum.TextYAlignment.Top
+			bodyLbl.Font = Enum.Font.Gotham
+			bodyLbl.TextSize = 12
+			bodyLbl.TextColor3 = Color3.fromRGB(210, 218, 232)
+			bodyLbl.Text = msg
+			bodyLbl.Parent = card
+
+			Debris:AddItem(card, 4)
+		end)
+	end
 
 	local function closePickerPanel()
 		if pickerGui and pickerGui.Parent then
@@ -391,6 +503,10 @@ local function Init(Window, WindUI, SignalAPI)
 		alive = false
 		antiVoidToggle = false
 		closePickerPanel()
+		if notifGui and notifGui.Parent then
+			pcall(function() notifGui:Destroy() end)
+		end
+		notifGui = nil
 		EV.ActiveFeatures.ItemTeleport = nil
 	end
 
@@ -402,7 +518,11 @@ local function Init(Window, WindUI, SignalAPI)
 	end
 
 	local function runTeleportForNames(nameList)
-		if not alive or type(nameList) ~= "table" or #nameList == 0 then return end
+		if not alive or type(nameList) ~= "table" or #nameList == 0 then
+			sendTeleportCountNotification(0, selectedDestination)
+			return 0
+		end
+
 		local char = LocalPlayer and LocalPlayer.Character
 		local matchedObjects = {}
 
@@ -418,17 +538,54 @@ local function Init(Window, WindUI, SignalAPI)
 		end
 
 		local maxCount = removeLimitToggle and #matchedObjects or math.min(#matchedObjects, bringLimit)
+		local speedCfg = getSpeedConfig(selectedSpeed)
+		local movedCount = 0
+
+		if speedCfg.mode == "instant" then
+			local doneSignal = Instance.new("BindableEvent")
+			local completedTasks = 0
+			for i = 1, maxCount do
+				if not alive then break end
+				local inst = matchedObjects[i]
+				task.spawn(function()
+					if alive and inst and inst.Parent then
+						local okMove = teleportItemToDestination(inst, selectedDestination, heightSliderY)
+						if okMove then
+							movedCount += 1
+						end
+					end
+					completedTasks += 1
+					if completedTasks >= maxCount then
+						doneSignal:Fire()
+					end
+				end)
+			end
+			if maxCount > 0 and completedTasks < maxCount then
+				doneSignal.Event:Wait()
+			end
+			doneSignal:Destroy()
+			sendTeleportCountNotification(movedCount, selectedDestination)
+			return movedCount
+		end
+
 		for i = 1, maxCount do
 			if not alive then break end
 			local inst = matchedObjects[i]
 			if inst then
-				teleportItemToDestination(inst, selectedDestination, heightSliderY)
-				task.wait(0.02)
+				local okMove = teleportItemToDestination(inst, selectedDestination, heightSliderY)
+				if okMove then
+					movedCount += 1
+				end
+				if i < maxCount and speedCfg.delay > 0 then
+					task.wait(speedCfg.delay)
+				end
 			end
 		end
+
+		sendTeleportCountNotification(movedCount, selectedDestination)
+		return movedCount
 	end
 
-	-- Rozwijany panel wyboru itemów w stylu listy z wyszukiwarką i Select All / ALL
 	local function openExpandableGroupPicker(groupDef, onConfirmSelection)
 		closePickerPanel()
 
@@ -623,9 +780,9 @@ local function Init(Window, WindUI, SignalAPI)
 	local Tab = resolveTab(Window, "Item Teleport")
 	if not Tab then return nil end
 
-	local SecSettings = Tab:Section({ Title = "Ustawienia teleportacji itemów", Icon = "sliders", Opened = true })
+	local SecSettings = safeUiCall(Tab.Section, Tab, { Title = "Ustawienia teleportacji itemów", Icon = "sliders", Opened = true }) or Tab
 
-	local DestinationDropdown = SecSettings:Dropdown({
+	local DestinationDropdown = safeUiCall(SecSettings.Dropdown, SecSettings, {
 		Title = "Miejsce teleportacji",
 		Icon = "map-pin",
 		Values = DESTINATIONS,
@@ -636,6 +793,21 @@ local function Init(Window, WindUI, SignalAPI)
 			if type(val) == "string" and val ~= "" then
 				selectedDestination = val
 				EV.ItemTeleportDestination = val
+			end
+		end,
+	})
+
+	local SpeedDropdown = safeUiCall(SecSettings.Dropdown, SecSettings, {
+		Title = "Szybkość teleportowania",
+		Icon = "gauge",
+		Values = TELEPORT_SPEEDS,
+		Value = selectedSpeed,
+		Callback = function(val)
+			if not alive then return end
+			if type(val) == "table" then val = val[1] end
+			if type(val) == "string" and val ~= "" then
+				selectedSpeed = val
+				EV.ItemTeleportSpeed = val
 			end
 		end,
 	})
@@ -657,7 +829,7 @@ local function Init(Window, WindUI, SignalAPI)
 		end,
 	})
 
-	SecSettings:Toggle({
+	safeUiCall(SecSettings.Toggle, SecSettings, {
 		Title = "Zdjęcie limitu teleportacji rzeczy",
 		Icon = "unlock",
 		Value = false,
@@ -685,7 +857,7 @@ local function Init(Window, WindUI, SignalAPI)
 		end,
 	})
 
-	SecSettings:Toggle({
+	safeUiCall(SecSettings.Toggle, SecSettings, {
 		Title = "Anti-Void-Items (Y <= -100 lub Y >= 140 -> Y25)",
 		Icon = "shield-alert",
 		Value = false,
@@ -696,7 +868,7 @@ local function Init(Window, WindUI, SignalAPI)
 		end,
 	})
 
-	local SecGroups = Tab:Section({ Title = "Grupy itemów (rozwijane)", Icon = "folder-open", Opened = true })
+	local SecGroups = safeUiCall(Tab.Section, Tab, { Title = "Grupy itemów (rozwijane)", Icon = "folder-open", Opened = true }) or Tab
 
 	for _, groupDef in ipairs(ITEM_GROUPS) do
 		local groupSearch = ""
@@ -708,7 +880,7 @@ local function Init(Window, WindUI, SignalAPI)
 
 		local GroupDropdown
 
-		SecGroups:Input({
+		safeUiCall(SecGroups.Input, SecGroups, {
 			Title = "Szukaj w: " .. groupDef.Title,
 			Icon = "search",
 			Placeholder = "Wpisz np. R lub ALL...",
@@ -739,7 +911,7 @@ local function Init(Window, WindUI, SignalAPI)
 			end,
 		})
 
-		GroupDropdown = SecGroups:Dropdown({
+		GroupDropdown = safeUiCall(SecGroups.Dropdown, SecGroups, {
 			Title = groupDef.Title,
 			Icon = "list",
 			Values = visibleOptions,
@@ -753,7 +925,7 @@ local function Init(Window, WindUI, SignalAPI)
 			end,
 		})
 
-		SecGroups:Button({
+		safeUiCall(SecGroups.Button, SecGroups, {
 			Title = "Rozwiń listę: " .. groupDef.Title,
 			Icon = "maximize-2",
 			Callback = function()
@@ -764,8 +936,8 @@ local function Init(Window, WindUI, SignalAPI)
 			end,
 		})
 
-		SecGroups:Button({
-			Title = "Teleportuj (" .. groupDef.Title .. ")",
+		safeUiCall(SecGroups.Button, SecGroups, {
+			Title = "Teleportuj itemy: " .. groupDef.Title,
 			Icon = "arrow-up-right",
 			Callback = function()
 				if not alive then return end
@@ -779,7 +951,6 @@ local function Init(Window, WindUI, SignalAPI)
 		})
 	end
 
-	-- Pętla Anti-Void-Items: gdy rzecz spadnie na Y <= -100 lub osiągnie Y >= 140, cofa na Y = 25
 	task.spawn(function()
 		while alive do
 			task.wait(0.25)
@@ -806,8 +977,19 @@ local function Init(Window, WindUI, SignalAPI)
 				selectedDestination = dest
 				EV.ItemTeleportDestination = dest
 				pcall(function()
-					if typeof(DestinationDropdown.Select) == "function" then
+					if DestinationDropdown and typeof(DestinationDropdown.Select) == "function" then
 						DestinationDropdown:Select(dest)
+					end
+				end)
+			end
+		end,
+		SetSpeed = function(spd)
+			if table.find(TELEPORT_SPEEDS, spd) then
+				selectedSpeed = spd
+				EV.ItemTeleportSpeed = spd
+				pcall(function()
+					if SpeedDropdown and typeof(SpeedDropdown.Select) == "function" then
+						SpeedDropdown:Select(spd)
 					end
 				end)
 			end
