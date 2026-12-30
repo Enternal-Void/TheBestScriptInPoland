@@ -21,9 +21,9 @@ EV.Tabs = EV.Tabs or {}
 EV.ActiveFeatures = EV.ActiveFeatures or {}
 
 local DESTINATIONS = {
+	"Player",
 	"MainFire",
 	"Crafting",
-	"Player",
 	"Void",
 	"Volcano",
 }
@@ -37,7 +37,7 @@ local TELEPORT_SPEEDS = {
 }
 
 local SCAN_RADIUS = 5500
-local SCAN_INTERVAL = 1.0
+local SCAN_INTERVAL = 10.0
 
 local ITEM_GROUPS = {
 	{
@@ -193,7 +193,7 @@ end
 
 local function formatMarkedPreview(markedList)
 	if type(markedList) ~= "table" or #markedList == 0 then
-		return "All"
+		return "None"
 	end
 	if #markedList == 1 then
 		return markedList[1]
@@ -406,21 +406,21 @@ local function setItemCFrameExact(item, cf)
 end
 
 local function resolveTargetCFrame(destName, heightOffset)
-	local yBoost = math.clamp(tonumber(heightOffset) or 1, 1, 70)
+	local yBoost = math.clamp(tonumber(heightOffset) or 21, 1, 70)
 	local root = getPlayerRoot()
 	local baseY = root and root.Position.Y or 5
 
-	if destName == "MainFire" then
-		local _, fireCf = findMainFireTarget()
-		return CFrame.new(fireCf.X, fireCf.Y + yBoost, fireCf.Z)
-	elseif destName == "Crafting" then
-		return CFrame.new(20, baseY + yBoost, -6)
-	elseif destName == "Player" then
+	if destName == "Player" then
 		if root then
 			local front = root.CFrame * CFrame.new(0, 0, -4)
 			return CFrame.new(front.X, root.Position.Y + yBoost, front.Z)
 		end
 		return CFrame.new(0, yBoost, 0)
+	elseif destName == "MainFire" then
+		local _, fireCf = findMainFireTarget()
+		return CFrame.new(fireCf.X, fireCf.Y + yBoost, fireCf.Z)
+	elseif destName == "Crafting" then
+		return CFrame.new(20, baseY + yBoost, -6)
 	elseif destName == "Void" then
 		return CFrame.new(-1, -67 + yBoost, 0)
 	elseif destName == "Volcano" then
@@ -529,61 +529,18 @@ local function addSliderSafe(sec, opts)
 	})
 end
 
--- Stylizuje wiersze w otwartej liście WindUI: szklana obramówka przy zaznaczeniu, bez tworzenia drugiej listy
-local function applyGlassHighlightToNativeList(markedSet, getQuery)
-	pcall(function()
-		local q = trimStr(type(getQuery) == "function" and getQuery() or "")
-		local qLower = q:lower()
-		local filterActive = q ~= "" and q:upper() ~= "ALL"
-
-		for _, inst in ipairs(game:GetDescendants()) do
-			if inst:IsA("TextButton") or inst:IsA("ImageButton") then
-				local txt = trimStr(inst.Text)
-				if txt ~= "" and txt ~= "Search..." then
-					local cleanLabel = txt:gsub("^%s*[✓◯◉•]%s*", "")
-					local isAllRow = cleanLabel:upper() == "ALL"
-					local isMarked = isAllRow or (markedSet[cleanLabel] == true)
-					local matchesFilter = true
-					if filterActive and not isAllRow then
-						matchesFilter = cleanLabel:lower():sub(1, #qLower) == qLower
-					end
-
-					if inst.Parent and inst.Parent:IsA("ScrollingFrame") then
-						inst.Visible = matchesFilter
-						local stroke = inst:FindFirstChildOfClass("UIStroke")
-						if not stroke then
-							stroke = Instance.new("UIStroke")
-							stroke.Parent = inst
-						end
-						if isMarked then
-							stroke.Color = Color3.fromRGB(255, 215, 225)
-							stroke.Transparency = 0.22
-							stroke.Thickness = 1.25
-							inst.BackgroundTransparency = math.min(inst.BackgroundTransparency, 0.45)
-						else
-							stroke.Color = Color3.fromRGB(165, 55, 75)
-							stroke.Transparency = 0.78
-							stroke.Thickness = 1
-						end
-					end
-				end
-			end
-		end
-	end)
-end
-
 local function Init(Window, WindUI, SignalAPI)
 	if type(Window) ~= "table" then return nil end
 
 	local alive = true
-	local selectedDestination = "MainFire"
+	local selectedDestination = "Player"
 	local selectedSpeed = "Średnia"
-	local bringLimit = 25
+	local bringLimit = 1250
 	local removeLimitToggle = false
-	local heightSliderY = 5
+	local heightSliderY = 21
 	local antiVoidToggle = false
 
-	-- Niewidoczny skaner mapy w zasięgu 5500 studów odświeżany co 1s
+	-- Niewidoczny w GUI skaner mapy co 10s w zasięgu 5500 studów
 	local scannedByItemName = {}
 	for _, n in ipairs(ALL_KNOWN_ITEM_NAMES) do
 		scannedByItemName[n:lower()] = {}
@@ -605,37 +562,35 @@ local function Init(Window, WindUI, SignalAPI)
 		end
 
 		local seenObjects = {}
-		local roots = {}
-		local itemsFolder = workspace:FindFirstChild("Items")
-		if itemsFolder then
-			table.insert(roots, itemsFolder)
-		end
-		table.insert(roots, workspace)
+		local sourceRoot = workspace:FindFirstChild("Items") or workspace
+		local descendants = sourceRoot:GetDescendants()
 
-		for _, rootObj in ipairs(roots) do
-			for _, obj in ipairs(rootObj:GetDescendants()) do
-				if not alive then break end
-				if not seenObjects[obj] and isCandidateItem(obj, char) then
-					local chosen = obj
-					if obj:IsA("BasePart") and obj.Parent and (obj.Parent:IsA("Model") or obj.Parent:IsA("Tool")) then
-						for _, knownName in ipairs(ALL_KNOWN_ITEM_NAMES) do
-							if matchesExactItemName(obj.Parent.Name, knownName) then
-								chosen = obj.Parent
-								break
-							end
+		for idx = 1, #descendants do
+			if not alive then break end
+			if idx % 400 == 0 then
+				task.wait()
+			end
+			local obj = descendants[idx]
+			if not seenObjects[obj] and isCandidateItem(obj, char) then
+				local chosen = obj
+				if obj:IsA("BasePart") and obj.Parent and (obj.Parent:IsA("Model") or obj.Parent:IsA("Tool")) then
+					for _, knownName in ipairs(ALL_KNOWN_ITEM_NAMES) do
+						if matchesExactItemName(obj.Parent.Name, knownName) then
+							chosen = obj.Parent
+							break
 						end
 					end
+				end
 
-					if not seenObjects[chosen] then
-						for _, knownName in ipairs(ALL_KNOWN_ITEM_NAMES) do
-							if matchesExactItemName(chosen.Name, knownName) then
-								local pos = getItemPosition(chosen)
-								if pos and origin and (pos - origin).Magnitude <= SCAN_RADIUS then
-									seenObjects[chosen] = true
-									table.insert(freshMap[knownName:lower()], chosen)
-								end
-								break
+				if not seenObjects[chosen] then
+					for _, knownName in ipairs(ALL_KNOWN_ITEM_NAMES) do
+						if matchesExactItemName(chosen.Name, knownName) then
+							local pos = getItemPosition(chosen)
+							if pos and origin and (pos - origin).Magnitude <= SCAN_RADIUS then
+								seenObjects[chosen] = true
+								table.insert(freshMap[knownName:lower()], chosen)
 							end
+							break
 						end
 					end
 				end
@@ -801,7 +756,7 @@ local function Init(Window, WindUI, SignalAPI)
 	safeUiCall(SecSettings.Toggle, SecSettings, {
 		Title = "Brak limitu ilości przenoszenia",
 		Icon = "unlock",
-		Value = false,
+		Value = removeLimitToggle,
 		Callback = function(v)
 			if not alive then return end
 			removeLimitToggle = v == true
@@ -883,7 +838,6 @@ local function Init(Window, WindUI, SignalAPI)
 				end
 			end)
 			updatingDropdown = false
-			applyGlassHighlightToNativeList(markedSet, function() return currentQuery end)
 		end
 
 		safeUiCall(SecGroup.Input, SecGroup, {
@@ -902,11 +856,11 @@ local function Init(Window, WindUI, SignalAPI)
 			Title = groupDef.DropdownTitle or groupDef.Title,
 			Icon = "list",
 			Values = initialValues,
-			Value = "All",
+			Value = "None",
 			Callback = function(val)
 				if not alive or updatingDropdown then return end
 				if type(val) == "table" then val = val[1] end
-				if type(val) ~= "string" or val == "" then return end
+				if type(val) ~= "string" or val == "" or val == "None" then return end
 
 				if val == "All" or val:upper() == "ALL" then
 					local filtered = filterGroupItemsByPrefix(groupDef.Items, currentQuery)
@@ -948,9 +902,10 @@ local function Init(Window, WindUI, SignalAPI)
 		})
 	end
 
-	-- Niewidoczny w GUI skaner całej mapy co 1s w zasięgu 5500 studów
+	-- Niewidoczny w GUI skaner mapy co 10s w zasięgu 5500 studów
 	task.spawn(function()
-		scanMapItemsWithin5500()
+		task.wait(1)
+		pcall(scanMapItemsWithin5500)
 		while alive do
 			task.wait(SCAN_INTERVAL)
 			if not alive then break end
