@@ -1,6 +1,5 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local CoreGui = game:GetService("CoreGui")
 
 local LocalPlayer = Players.LocalPlayer or Players.PlayerAdded:Wait()
 
@@ -36,6 +35,9 @@ local TELEPORT_SPEEDS = {
 	"Szybka",
 	"Ultra szybka",
 }
+
+local SCAN_RADIUS = 5500
+local SCAN_INTERVAL = 1.0
 
 local ITEM_GROUPS = {
 	{
@@ -148,14 +150,65 @@ local ITEM_GROUPS = {
 	},
 }
 
+local ALL_KNOWN_ITEM_NAMES = {}
+do
+	local seen = {}
+	for _, group in ipairs(ITEM_GROUPS) do
+		for _, itemName in ipairs(group.Items) do
+			if not seen[itemName] then
+				seen[itemName] = true
+				table.insert(ALL_KNOWN_ITEM_NAMES, itemName)
+			end
+		end
+	end
+end
+
+local function trimStr(s)
+	return tostring(s or ""):match("^%s*(.-)%s*$") or ""
+end
+
+local function matchesExactItemName(objName, targetName)
+	local a = trimStr(objName):lower()
+	local b = trimStr(targetName):lower()
+	return a ~= "" and b ~= "" and a == b
+end
+
+local function filterGroupItemsByPrefix(items, query)
+	local q = trimStr(query)
+	if q == "" or q:upper() == "ALL" then
+		local copy = {}
+		for _, v in ipairs(items) do table.insert(copy, v) end
+		return copy
+	end
+
+	local qLower = q:lower()
+	local result = {}
+	for _, name in ipairs(items) do
+		if tostring(name):lower():sub(1, #qLower) == qLower then
+			table.insert(result, name)
+		end
+	end
+	return result
+end
+
+local function formatMarkedPreview(markedList)
+	if type(markedList) ~= "table" or #markedList == 0 then
+		return "All"
+	end
+	if #markedList == 1 then
+		return markedList[1]
+	end
+	return tostring(markedList[1]) .. ",..."
+end
+
 local function boostSimulationRadius()
 	pcall(function()
 		if typeof(setsimulationradius) == "function" then
 			setsimulationradius(math.huge, math.huge)
 		end
 		if LocalPlayer and typeof(sethiddenproperty) == "function" then
-			sethiddenproperty(LocalPlayer, "SimulationRadius", 10000)
-			sethiddenproperty(LocalPlayer, "MaxSimulationRadius", 10000)
+			sethiddenproperty(LocalPlayer, "SimulationRadius", math.max(SCAN_RADIUS, 10000))
+			sethiddenproperty(LocalPlayer, "MaxSimulationRadius", math.max(SCAN_RADIUS, 10000))
 		end
 	end)
 end
@@ -438,45 +491,6 @@ local function isCandidateItem(obj, char)
 	return false
 end
 
-local function trimStr(s)
-	return tostring(s or ""):match("^%s*(.-)%s*$") or ""
-end
-
-local function matchesExactItemName(objName, targetName)
-	local a = trimStr(objName):lower()
-	local b = trimStr(targetName):lower()
-	return a ~= "" and b ~= "" and a == b
-end
-
--- Wyszukiwarka na żywo po początku nazwy; "All" / "ALL" zwraca całą listę
-local function filterGroupItemsByPrefix(items, query)
-	local q = trimStr(query)
-	if q == "" or q:upper() == "ALL" then
-		local copy = {}
-		for _, v in ipairs(items) do table.insert(copy, v) end
-		return copy
-	end
-
-	local qLower = q:lower()
-	local result = {}
-	for _, name in ipairs(items) do
-		if tostring(name):lower():sub(1, #qLower) == qLower then
-			table.insert(result, name)
-		end
-	end
-	return result
-end
-
-local function formatMarkedPreview(markedList)
-	if type(markedList) ~= "table" or #markedList == 0 then
-		return "All"
-	end
-	if #markedList == 1 then
-		return markedList[1]
-	end
-	return tostring(markedList[1]) .. ",..."
-end
-
 local function resolveTab(Window, titleText)
 	for _, fnName in ipairs({ "Tab", "AddTab", "CreateTab" }) do
 		local fn = Window[fnName]
@@ -515,6 +529,49 @@ local function addSliderSafe(sec, opts)
 	})
 end
 
+-- Stylizuje wiersze w otwartej liście WindUI: szklana obramówka przy zaznaczeniu, bez tworzenia drugiej listy
+local function applyGlassHighlightToNativeList(markedSet, getQuery)
+	pcall(function()
+		local q = trimStr(type(getQuery) == "function" and getQuery() or "")
+		local qLower = q:lower()
+		local filterActive = q ~= "" and q:upper() ~= "ALL"
+
+		for _, inst in ipairs(game:GetDescendants()) do
+			if inst:IsA("TextButton") or inst:IsA("ImageButton") then
+				local txt = trimStr(inst.Text)
+				if txt ~= "" and txt ~= "Search..." then
+					local cleanLabel = txt:gsub("^%s*[✓◯◉•]%s*", "")
+					local isAllRow = cleanLabel:upper() == "ALL"
+					local isMarked = isAllRow or (markedSet[cleanLabel] == true)
+					local matchesFilter = true
+					if filterActive and not isAllRow then
+						matchesFilter = cleanLabel:lower():sub(1, #qLower) == qLower
+					end
+
+					if inst.Parent and inst.Parent:IsA("ScrollingFrame") then
+						inst.Visible = matchesFilter
+						local stroke = inst:FindFirstChildOfClass("UIStroke")
+						if not stroke then
+							stroke = Instance.new("UIStroke")
+							stroke.Parent = inst
+						end
+						if isMarked then
+							stroke.Color = Color3.fromRGB(255, 215, 225)
+							stroke.Transparency = 0.22
+							stroke.Thickness = 1.25
+							inst.BackgroundTransparency = math.min(inst.BackgroundTransparency, 0.45)
+						else
+							stroke.Color = Color3.fromRGB(165, 55, 75)
+							stroke.Transparency = 0.78
+							stroke.Thickness = 1
+						end
+					end
+				end
+			end
+		end
+	end)
+end
+
 local function Init(Window, WindUI, SignalAPI)
 	if type(Window) ~= "table" then return nil end
 
@@ -525,22 +582,73 @@ local function Init(Window, WindUI, SignalAPI)
 	local removeLimitToggle = false
 	local heightSliderY = 5
 	local antiVoidToggle = false
-	local listOverlayGui = nil
-	local activeOverlayGroupId = nil
 
-	local function closeListOverlay()
-		activeOverlayGroupId = nil
-		if listOverlayGui and listOverlayGui.Parent then
-			pcall(function() listOverlayGui:Destroy() end)
+	-- Niewidoczny skaner mapy w zasięgu 5500 studów odświeżany co 1s
+	local scannedByItemName = {}
+	for _, n in ipairs(ALL_KNOWN_ITEM_NAMES) do
+		scannedByItemName[n:lower()] = {}
+	end
+
+	local function getScanOrigin()
+		local root = getPlayerRoot()
+		if root then return root.Position end
+		local _, fireCf = findMainFireTarget()
+		return fireCf.Position
+	end
+
+	local function scanMapItemsWithin5500()
+		local char = LocalPlayer and LocalPlayer.Character
+		local origin = getScanOrigin()
+		local freshMap = {}
+		for _, n in ipairs(ALL_KNOWN_ITEM_NAMES) do
+			freshMap[n:lower()] = {}
 		end
-		listOverlayGui = nil
+
+		local seenObjects = {}
+		local roots = {}
+		local itemsFolder = workspace:FindFirstChild("Items")
+		if itemsFolder then
+			table.insert(roots, itemsFolder)
+		end
+		table.insert(roots, workspace)
+
+		for _, rootObj in ipairs(roots) do
+			for _, obj in ipairs(rootObj:GetDescendants()) do
+				if not alive then break end
+				if not seenObjects[obj] and isCandidateItem(obj, char) then
+					local chosen = obj
+					if obj:IsA("BasePart") and obj.Parent and (obj.Parent:IsA("Model") or obj.Parent:IsA("Tool")) then
+						for _, knownName in ipairs(ALL_KNOWN_ITEM_NAMES) do
+							if matchesExactItemName(obj.Parent.Name, knownName) then
+								chosen = obj.Parent
+								break
+							end
+						end
+					end
+
+					if not seenObjects[chosen] then
+						for _, knownName in ipairs(ALL_KNOWN_ITEM_NAMES) do
+							if matchesExactItemName(chosen.Name, knownName) then
+								local pos = getItemPosition(chosen)
+								if pos and origin and (pos - origin).Magnitude <= SCAN_RADIUS then
+									seenObjects[chosen] = true
+									table.insert(freshMap[knownName:lower()], chosen)
+								end
+								break
+							end
+						end
+					end
+				end
+			end
+		end
+
+		scannedByItemName = freshMap
 	end
 
 	local function cleanup()
 		if not alive then return end
 		alive = false
 		antiVoidToggle = false
-		closeListOverlay()
 		EV.ActiveFeatures.ItemTeleport = nil
 	end
 
@@ -552,38 +660,38 @@ local function Init(Window, WindUI, SignalAPI)
 	end
 
 	local function collectMatched(nameList)
-		local char = LocalPlayer and LocalPlayer.Character
 		local matched = {}
 		local seen = {}
 
-		local searchRoots = {}
-		local itemsFolder = workspace:FindFirstChild("Items")
-		if itemsFolder then
-			table.insert(searchRoots, itemsFolder)
+		for _, targetName in ipairs(nameList) do
+			local key = trimStr(targetName):lower()
+			local bucket = scannedByItemName[key]
+			if type(bucket) == "table" then
+				for _, inst in ipairs(bucket) do
+					if inst and inst.Parent and not seen[inst] then
+						seen[inst] = true
+						table.insert(matched, inst)
+					end
+				end
+			end
 		end
-		table.insert(searchRoots, workspace)
 
-		for _, rootObj in ipairs(searchRoots) do
-			for _, obj in ipairs(rootObj:GetDescendants()) do
-				if not seen[obj] and isCandidateItem(obj, char) then
-					for _, targetName in ipairs(nameList) do
-						if matchesExactItemName(obj.Name, targetName) then
-							local chosen = obj
-							if obj:IsA("BasePart") and obj.Parent and (obj.Parent:IsA("Model") or obj.Parent:IsA("Tool")) then
-								if matchesExactItemName(obj.Parent.Name, targetName) then
-									chosen = obj.Parent
-								end
-							end
-							if not seen[chosen] then
-								seen[chosen] = true
-								table.insert(matched, chosen)
-							end
-							break
+		if #matched == 0 then
+			scanMapItemsWithin5500()
+			for _, targetName in ipairs(nameList) do
+				local key = trimStr(targetName):lower()
+				local bucket = scannedByItemName[key]
+				if type(bucket) == "table" then
+					for _, inst in ipairs(bucket) do
+						if inst and inst.Parent and not seen[inst] then
+							seen[inst] = true
+							table.insert(matched, inst)
 						end
 					end
 				end
 			end
 		end
+
 		return matched
 	end
 
@@ -639,203 +747,6 @@ local function Init(Window, WindUI, SignalAPI)
 		end
 
 		return movedCount
-	end
-
-	local function openItemList(groupDef, markedSet, getQuery, setQuery, onSyncUi)
-		if activeOverlayGroupId == groupDef.Id and listOverlayGui then
-			closeListOverlay()
-			return
-		end
-
-		closeListOverlay()
-		activeOverlayGroupId = groupDef.Id
-
-		local sg = Instance.new("ScreenGui")
-		sg.Name = "EV_VoidwareItemList"
-		sg.ResetOnSpawn = false
-		sg.DisplayOrder = 999990
-		sg.IgnoreGuiInset = true
-		local okParent = pcall(function() sg.Parent = CoreGui end)
-		if not okParent then
-			local pg = LocalPlayer:FindFirstChildOfClass("PlayerGui")
-			if pg then sg.Parent = pg end
-		end
-		listOverlayGui = sg
-
-		local box = Instance.new("Frame")
-		box.Size = UDim2.fromOffset(232, 344)
-		box.Position = UDim2.new(0.5, 42, 0.5, -172)
-		box.BackgroundColor3 = Color3.fromRGB(48, 8, 18)
-		box.BackgroundTransparency = 0.06
-		box.BorderSizePixel = 0
-		box.Parent = sg
-
-		local boxCorner = Instance.new("UICorner")
-		boxCorner.CornerRadius = UDim.new(0, 12)
-		boxCorner.Parent = box
-
-		local boxStroke = Instance.new("UIStroke")
-		boxStroke.Color = Color3.fromRGB(165, 45, 70)
-		boxStroke.Transparency = 0.45
-		boxStroke.Thickness = 1.2
-		boxStroke.Parent = box
-
-		local searchInput = Instance.new("TextBox")
-		searchInput.Size = UDim2.new(1, -18, 0, 32)
-		searchInput.Position = UDim2.fromOffset(9, 9)
-		searchInput.BackgroundColor3 = Color3.fromRGB(32, 5, 12)
-		searchInput.BackgroundTransparency = 0.15
-		searchInput.BorderSizePixel = 0
-		searchInput.Font = Enum.Font.Gotham
-		searchInput.TextSize = 13
-		searchInput.TextColor3 = Color3.fromRGB(246, 240, 242)
-		searchInput.PlaceholderText = "Search..."
-		searchInput.PlaceholderColor3 = Color3.fromRGB(165, 130, 138)
-		searchInput.Text = type(getQuery) == "function" and getQuery() or ""
-		searchInput.ClearTextOnFocus = false
-		searchInput.Parent = box
-
-		local searchCorner = Instance.new("UICorner")
-		searchCorner.CornerRadius = UDim.new(0, 8)
-		searchCorner.Parent = searchInput
-
-		local searchStroke = Instance.new("UIStroke")
-		searchStroke.Color = Color3.fromRGB(255, 180, 195)
-		searchStroke.Transparency = 0.75
-		searchStroke.Thickness = 1
-		searchStroke.Parent = searchInput
-
-		local allRow = Instance.new("TextButton")
-		allRow.Size = UDim2.new(1, -18, 0, 30)
-		allRow.Position = UDim2.fromOffset(9, 47)
-		allRow.BackgroundColor3 = Color3.fromRGB(85, 16, 32)
-		allRow.BackgroundTransparency = 0.55
-		allRow.BorderSizePixel = 0
-		allRow.TextXAlignment = Enum.TextXAlignment.Left
-		allRow.Font = Enum.Font.GothamMedium
-		allRow.TextSize = 13
-		allRow.TextColor3 = Color3.fromRGB(248, 242, 244)
-		allRow.Text = "  ◯  All"
-		allRow.Parent = box
-
-		local allCorner = Instance.new("UICorner")
-		allCorner.CornerRadius = UDim.new(0, 7)
-		allCorner.Parent = allRow
-
-		local allGlassStroke = Instance.new("UIStroke")
-		allGlassStroke.Color = Color3.fromRGB(255, 195, 210)
-		allGlassStroke.Transparency = 0.65
-		allGlassStroke.Thickness = 1
-		allGlassStroke.Parent = allRow
-
-		local listScroll = Instance.new("ScrollingFrame")
-		listScroll.Size = UDim2.new(1, -18, 1, -90)
-		listScroll.Position = UDim2.fromOffset(9, 82)
-		listScroll.BackgroundTransparency = 1
-		listScroll.ScrollBarThickness = 3
-		listScroll.CanvasSize = UDim2.fromOffset(0, 0)
-		listScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
-		listScroll.Parent = box
-
-		local listLayout = Instance.new("UIListLayout")
-		listLayout.Padding = UDim.new(0, 3)
-		listLayout.Parent = listScroll
-
-		local function applyRowGlassStyle(btn, stroke, isSelected)
-			btn.BackgroundColor3 = isSelected and Color3.fromRGB(120, 22, 44) or Color3.fromRGB(48, 8, 18)
-			btn.BackgroundTransparency = isSelected and 0.35 or 0.85
-			btn.Font = isSelected and Enum.Font.GothamMedium or Enum.Font.Gotham
-			stroke.Color = isSelected and Color3.fromRGB(255, 210, 220) or Color3.fromRGB(165, 45, 70)
-			stroke.Transparency = isSelected and 0.25 or 0.75
-			stroke.Thickness = isSelected and 1.3 or 1
-		end
-
-		local function rebuildRows()
-			for _, child in ipairs(listScroll:GetChildren()) do
-				if child:IsA("TextButton") then
-					child:Destroy()
-				end
-			end
-
-			local q = type(getQuery) == "function" and getQuery() or ""
-			local filtered = filterGroupItemsByPrefix(groupDef.Items, q)
-			local allChecked = #filtered > 0
-			for _, itemName in ipairs(filtered) do
-				if not markedSet[itemName] then
-					allChecked = false
-					break
-				end
-			end
-			allRow.Text = allChecked and "  ◉  All" or "  ◯  All"
-			applyRowGlassStyle(allRow, allGlassStroke, allChecked)
-
-			for _, itemName in ipairs(filtered) do
-				local isSel = markedSet[itemName] == true
-				local itemBtn = Instance.new("TextButton")
-				itemBtn.Size = UDim2.new(1, 0, 0, 30)
-				itemBtn.BorderSizePixel = 0
-				itemBtn.TextXAlignment = Enum.TextXAlignment.Left
-				itemBtn.TextSize = 13
-				itemBtn.TextColor3 = Color3.fromRGB(246, 238, 240)
-				itemBtn.Text = (isSel and "  ✓  " or "     ") .. itemName
-				itemBtn.Parent = listScroll
-
-				local itemCorner = Instance.new("UICorner")
-				itemCorner.CornerRadius = UDim.new(0, 7)
-				itemCorner.Parent = itemBtn
-
-				local itemGlassStroke = Instance.new("UIStroke")
-				itemGlassStroke.Parent = itemBtn
-
-				applyRowGlassStyle(itemBtn, itemGlassStroke, isSel)
-
-				itemBtn.MouseButton1Click:Connect(function()
-					markedSet[itemName] = not markedSet[itemName]
-					if type(onSyncUi) == "function" then
-						onSyncUi()
-					end
-					rebuildRows()
-				end)
-			end
-		end
-
-		allRow.MouseButton1Click:Connect(function()
-			local q = type(getQuery) == "function" and getQuery() or ""
-			local filtered = filterGroupItemsByPrefix(groupDef.Items, q)
-			local allMarked = #filtered > 0
-			for _, n in ipairs(filtered) do
-				if not markedSet[n] then
-					allMarked = false
-					break
-				end
-			end
-			for _, n in ipairs(filtered) do
-				markedSet[n] = not allMarked
-			end
-			if type(onSyncUi) == "function" then
-				onSyncUi()
-			end
-			rebuildRows()
-		end)
-
-		local function onSearchTextChanged()
-			if type(setQuery) == "function" then
-				setQuery(searchInput.Text)
-			end
-			if type(onSyncUi) == "function" then
-				onSyncUi()
-			end
-			rebuildRows()
-		end
-
-		searchInput:GetPropertyChangedSignal("Text"):Connect(onSearchTextChanged)
-		searchInput.Changed:Connect(function(prop)
-			if prop == "Text" then
-				onSearchTextChanged()
-			end
-		end)
-
-		rebuildRows()
 	end
 
 	local Tab = resolveTab(Window, "Bring Stuff")
@@ -972,7 +883,20 @@ local function Init(Window, WindUI, SignalAPI)
 				end
 			end)
 			updatingDropdown = false
+			applyGlassHighlightToNativeList(markedSet, function() return currentQuery end)
 		end
+
+		safeUiCall(SecGroup.Input, SecGroup, {
+			Title = "Search...",
+			Icon = "search",
+			Placeholder = "Search...",
+			Value = "",
+			Callback = function(txt)
+				if not alive then return end
+				currentQuery = tostring(txt or "")
+				syncDropdown()
+			end,
+		})
 
 		GroupDropdown = safeUiCall(SecGroup.Dropdown, SecGroup, {
 			Title = groupDef.DropdownTitle or groupDef.Title,
@@ -981,14 +905,22 @@ local function Init(Window, WindUI, SignalAPI)
 			Value = "All",
 			Callback = function(val)
 				if not alive or updatingDropdown then return end
-				openItemList(
-					groupDef,
-					markedSet,
-					function() return currentQuery end,
-					function(newQ) currentQuery = tostring(newQ or "") end,
-					syncDropdown
-				)
-				if type(val) == "string" and val ~= "" and val ~= "All" and val:upper() ~= "ALL" then
+				if type(val) == "table" then val = val[1] end
+				if type(val) ~= "string" or val == "" then return end
+
+				if val == "All" or val:upper() == "ALL" then
+					local filtered = filterGroupItemsByPrefix(groupDef.Items, currentQuery)
+					local allMarked = #filtered > 0
+					for _, n in ipairs(filtered) do
+						if not markedSet[n] then
+							allMarked = false
+							break
+						end
+					end
+					for _, n in ipairs(filtered) do
+						markedSet[n] = not allMarked
+					end
+				else
 					local cleanName = val:match("^(.+),%.%.%.$") or val
 					for _, realName in ipairs(groupDef.Items) do
 						if matchesExactItemName(realName, cleanName) then
@@ -996,8 +928,8 @@ local function Init(Window, WindUI, SignalAPI)
 							break
 						end
 					end
-					syncDropdown()
 				end
+				syncDropdown()
 			end,
 		})
 
@@ -1006,7 +938,6 @@ local function Init(Window, WindUI, SignalAPI)
 			Icon = "sparkles",
 			Callback = function()
 				if not alive then return end
-				closeListOverlay()
 				local marked = getMarkedList()
 				if #marked > 0 then
 					runTeleport(marked)
@@ -1016,6 +947,16 @@ local function Init(Window, WindUI, SignalAPI)
 			end,
 		})
 	end
+
+	-- Niewidoczny w GUI skaner całej mapy co 1s w zasięgu 5500 studów
+	task.spawn(function()
+		scanMapItemsWithin5500()
+		while alive do
+			task.wait(SCAN_INTERVAL)
+			if not alive then break end
+			pcall(scanMapItemsWithin5500)
+		end
+	end)
 
 	task.spawn(function()
 		while alive do
@@ -1063,6 +1004,7 @@ local function Init(Window, WindUI, SignalAPI)
 			end
 		end,
 		TeleportItems = runTeleport,
+		ScanMapNow = scanMapItemsWithin5500,
 		Unload = cleanup,
 	}
 
