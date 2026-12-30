@@ -710,70 +710,6 @@ local function isCandidateItem(obj, char, requireAliveCultist)
 	return false
 end
 
-local function applyEnternalVoidIcon(Window, WindUI)
-	local blackHoleIcon = "orbit"
-	pcall(function()
-		if type(Window) == "table" then
-			if typeof(Window.SetIcon) == "function" then
-				Window:SetIcon(blackHoleIcon)
-			end
-			if Window.Icon ~= nil then
-				Window.Icon = blackHoleIcon
-			end
-		end
-
-		local iconAsset = nil
-		if type(WindUI) == "table" and typeof(WindUI.GetIcon) == "function" then
-			local okIcon, got = pcall(WindUI.GetIcon, WindUI, blackHoleIcon)
-			if okIcon then
-				iconAsset = got
-			end
-		end
-
-		local function applyAssetToImage(imgObj)
-			if not (imgObj:IsA("ImageLabel") or imgObj:IsA("ImageButton")) then return end
-			if type(iconAsset) == "table" and iconAsset.Image then
-				imgObj.Image = iconAsset.Image
-				if iconAsset.ImageRectSize then
-					imgObj.ImageRectSize = iconAsset.ImageRectSize
-					imgObj.ImageRectOffset = iconAsset.ImageRectOffset or Vector2.zero
-				end
-			elseif typeof(iconAsset) == "string" and iconAsset ~= "" then
-				imgObj.Image = iconAsset
-			elseif typeof(imgObj.Image) == "string" and imgObj.Image:find("lucide://", 1, true) then
-				imgObj.Image = "lucide://" .. blackHoleIcon
-			end
-		end
-
-		local roots = {}
-		pcall(function() table.insert(roots, CoreGui) end)
-		local pg = LocalPlayer and LocalPlayer:FindFirstChildOfClass("PlayerGui")
-		if pg then table.insert(roots, pg) end
-
-		for _, root in ipairs(roots) do
-			for _, desc in ipairs(root:GetDescendants()) do
-				if (desc:IsA("TextLabel") or desc:IsA("TextButton")) and trimStr(desc.Text):lower():find("enternal-void", 1, true) then
-					local container = desc.Parent
-					if container then
-						for _, sibling in ipairs(container:GetDescendants()) do
-							if sibling:IsA("ImageLabel") or sibling:IsA("ImageButton") then
-								applyAssetToImage(sibling)
-							end
-						end
-						if container.Parent then
-							for _, parentChild in ipairs(container.Parent:GetChildren()) do
-								if parentChild:IsA("ImageLabel") or parentChild:IsA("ImageButton") then
-									applyAssetToImage(parentChild)
-								end
-							end
-						end
-					end
-				end
-			end
-		end
-	end)
-end
-
 local function getGuiAccentColor(Window, WindUI)
 	local chosenColor = nil
 	pcall(function()
@@ -1424,8 +1360,6 @@ local function Init(Window, WindUI, SignalAPI)
 	local startDict, startLang = getDict(Window, WindUI)
 	activeLangCode = startLang
 
-	applyEnternalVoidIcon(Window, WindUI)
-
 	local Tab = resolveTab(Window, startDict.TabTitle)
 	if not Tab then return nil end
 	uiRefs.Tab = Tab
@@ -1598,7 +1532,6 @@ local function Init(Window, WindUI, SignalAPI)
 			if detectedCode ~= activeLangCode then
 				applyLanguageToUi()
 			end
-			applyEnternalVoidIcon(Window, WindUI)
 			if listGui and listGui.Parent then
 				local acc = getGuiAccentColor(Window, WindUI)
 				local darkPanel = Color3.new(acc.R * 0.28, acc.G * 0.28, acc.B * 0.28)
