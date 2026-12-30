@@ -43,7 +43,6 @@ local ITEM_GROUPS = {
 		Id = "crafting",
 		Title = "1. Craftingu",
 		Icon = "hammer",
-		DropdownTitle = "Craftingu",
 		ActionTitle = "Teleportuj Craftingu",
 		Items = {
 			"Log", "Chair", "Bolt", "Sheet Metal", "UFO Junk", "UFO Component",
@@ -58,7 +57,6 @@ local ITEM_GROUPS = {
 		Id = "fuel",
 		Title = "2. Paliwo",
 		Icon = "flame",
-		DropdownTitle = "Paliwo",
 		ActionTitle = "Teleportuj Paliwo",
 		ExtraButtonTitle = "Teleportuj Drewno (Log)",
 		ExtraButtonItems = { "Log" },
@@ -70,7 +68,6 @@ local ITEM_GROUPS = {
 		Id = "food",
 		Title = "3. Jedzenie",
 		Icon = "carrot",
-		DropdownTitle = "Jedzenie",
 		ActionTitle = "Teleportuj Jedzenie",
 		Items = {
 			"Apple", "Cake", "Cooked Steak", "Cooked Morsel", "Ribs", "Salmon",
@@ -89,7 +86,6 @@ local ITEM_GROUPS = {
 		Id = "bandages_medkits",
 		Title = "4. Bandaże i apteczki",
 		Icon = "heart-pulse",
-		DropdownTitle = "Bandaże i apteczki",
 		ActionTitle = "Teleportuj Bandaże i apteczki",
 		Items = {
 			"Bandage", "Medkit",
@@ -99,7 +95,6 @@ local ITEM_GROUPS = {
 		Id = "equipment",
 		Title = "5. Wyposażenie",
 		Icon = "sword",
-		DropdownTitle = "Wyposażenie",
 		ActionTitle = "Teleportuj Wyposażenie",
 		Items = {
 			"Happy’s Scythe", "Infernal Sword", "Infernal Sack", "Infernal Crossbow",
@@ -123,7 +118,6 @@ local ITEM_GROUPS = {
 		Id = "pelts",
 		Title = "6. Skóry zwierząt",
 		Icon = "feather",
-		DropdownTitle = "Skóry zwierząt",
 		ActionTitle = "Teleportuj Skóry zwierząt",
 		Items = {
 			"Bunny Foot", "Wolf Pelt", "Alpha Wolf Pelt", "Bear Pelt",
@@ -136,7 +130,6 @@ local ITEM_GROUPS = {
 		Id = "kids_items",
 		Title = "7. Kids items",
 		Icon = "sparkles",
-		DropdownTitle = "Kids items",
 		ActionTitle = "Teleportuj Kids items",
 		Items = {
 			"Dino Kid's Lunchbox", "Dino Kid's Yoyo", "Dino Kid Polaroid", "Dino Kid's Crayon",
@@ -150,7 +143,6 @@ local ITEM_GROUPS = {
 		Id = "meteors",
 		Title = "8. Meteoryty",
 		Icon = "snowflake",
-		DropdownTitle = "Meteoryty",
 		ActionTitle = "Teleportuj Meteoryty",
 		Items = {
 			"Meteor Shard", "Gold Shard", "Raw Obsidiron Ore",
@@ -441,14 +433,12 @@ local function trimStr(s)
 	return tostring(s or ""):match("^%s*(.-)%s*$") or ""
 end
 
--- Dokładne dopasowanie nazwy przedmiotu (tylko rzeczy nazywające się dokładnie tak jak na liście)
 local function matchesExactItemName(objName, targetName)
 	local a = trimStr(objName):lower()
 	local b = trimStr(targetName):lower()
 	return a ~= "" and b ~= "" and a == b
 end
 
--- Wyszukiwarka na liście: wyłącznie początek nazwy itemu (lub "All" / "ALL")
 local function filterGroupItemsByPrefix(items, query)
 	local q = trimStr(query)
 	if q == "" or q:upper() == "ALL" then
@@ -465,16 +455,6 @@ local function filterGroupItemsByPrefix(items, query)
 		end
 	end
 	return result
-end
-
-local function formatMarkedPreview(markedList)
-	if type(markedList) ~= "table" or #markedList == 0 then
-		return "All"
-	end
-	if #markedList == 1 then
-		return markedList[1]
-	end
-	return tostring(markedList[1]) .. ",..."
 end
 
 local function resolveTab(Window, titleText)
@@ -515,6 +495,73 @@ local function addSliderSafe(sec, opts)
 	})
 end
 
+-- Tworzy wbudowaną listę z wyszukiwarką bezpośrednio w UI (bez wyskakujących okienek), z nielimitowanym zaznaczaniem/odznaczaniem
+local function attachInlineChecklist(sec, groupDef, markedSet, getQuery, setQuery)
+	local searchInput = safeUiCall(sec.Input, sec, {
+		Title = "Search...",
+		Icon = "search",
+		Placeholder = "Search...",
+		Value = "",
+		Callback = function(txt)
+			if type(setQuery) == "function" then
+				setQuery(tostring(txt or ""))
+			end
+		end,
+	})
+
+	local createdButtons = {}
+
+	local function refreshInlineList()
+		for _, btn in ipairs(createdButtons) do
+			pcall(function() btn:Destroy() end)
+		end
+		table.clear(createdButtons)
+
+		local q = type(getQuery) == "function" and getQuery() or ""
+		local filtered = filterGroupItemsByPrefix(groupDef.Items, q)
+
+		local allRow = safeUiCall(sec.Button, sec, {
+			Title = "All",
+			Icon = "list",
+			Callback = function()
+				local currentFiltered = filterGroupItemsByPrefix(groupDef.Items, type(getQuery) == "function" and getQuery() or "")
+				local allOn = #currentFiltered > 0
+				for _, itemName in ipairs(currentFiltered) do
+					if not markedSet[itemName] then
+						allOn = false
+						break
+					end
+				end
+				for _, itemName in ipairs(currentFiltered) do
+					markedSet[itemName] = not allOn
+				end
+				refreshInlineList()
+			end,
+		})
+		if allRow then
+			table.insert(createdButtons, allRow)
+		end
+
+		for _, itemName in ipairs(filtered) do
+			local isMarked = markedSet[itemName] == true
+			local itemBtn = safeUiCall(sec.Button, sec, {
+				Title = itemName,
+				Icon = isMarked and "check-square" or "square",
+				Callback = function()
+					-- Przełącza zaznaczenie i nie zamyka listy — można zaznaczać i odznaczać w nieskończoność
+					markedSet[itemName] = not markedSet[itemName]
+					refreshInlineList()
+				end,
+			})
+			if itemBtn then
+				table.insert(createdButtons, itemBtn)
+			end
+		end
+	end
+
+	return refreshInlineList, searchInput
+end
+
 local function Init(Window, WindUI, SignalAPI)
 	if type(Window) ~= "table" then return nil end
 
@@ -525,7 +572,6 @@ local function Init(Window, WindUI, SignalAPI)
 	local removeLimitToggle = false
 	local heightSliderY = 5
 	local antiVoidToggle = false
-	local pickerGui = nil
 	local notifGui = nil
 
 	local function notifyCount(count, dest)
@@ -603,18 +649,10 @@ local function Init(Window, WindUI, SignalAPI)
 		end)
 	end
 
-	local function closePicker()
-		if pickerGui and pickerGui.Parent then
-			pcall(function() pickerGui:Destroy() end)
-		end
-		pickerGui = nil
-	end
-
 	local function cleanup()
 		if not alive then return end
 		alive = false
 		antiVoidToggle = false
-		closePicker()
 		if notifGui and notifGui.Parent then
 			pcall(function() notifGui:Destroy() end)
 		end
@@ -724,207 +762,6 @@ local function Init(Window, WindUI, SignalAPI)
 		return movedCount
 	end
 
-	local function openGroupPicker(groupDef, initialMarked, onMarksChanged, onConfirm)
-		closePicker()
-
-		local sg = Instance.new("ScreenGui")
-		sg.Name = "EV_ExpandableItemPicker"
-		sg.ResetOnSpawn = false
-		sg.DisplayOrder = 999998
-		sg.IgnoreGuiInset = true
-		local okParent = pcall(function() sg.Parent = CoreGui end)
-		if not okParent then
-			local pg = LocalPlayer:FindFirstChildOfClass("PlayerGui")
-			if pg then sg.Parent = pg end
-		end
-		pickerGui = sg
-
-		local selectedSet = {}
-		if type(initialMarked) == "table" then
-			for _, n in ipairs(initialMarked) do
-				selectedSet[n] = true
-			end
-		end
-		local query = ""
-
-		local function pushMarks()
-			if type(onMarksChanged) == "function" then
-				local arr = {}
-				for _, n in ipairs(groupDef.Items) do
-					if selectedSet[n] then table.insert(arr, n) end
-				end
-				onMarksChanged(arr)
-			end
-		end
-
-		local panel = Instance.new("Frame")
-		panel.Size = UDim2.fromOffset(284, 452)
-		panel.Position = UDim2.new(0.5, -142, 0.5, -226)
-		panel.BackgroundColor3 = Color3.fromRGB(48, 8, 18)
-		panel.BackgroundTransparency = 0.03
-		panel.BorderSizePixel = 0
-		panel.Parent = sg
-
-		local panelCorner = Instance.new("UICorner")
-		panelCorner.CornerRadius = UDim.new(0, 12)
-		panelCorner.Parent = panel
-
-		local panelStroke = Instance.new("UIStroke")
-		panelStroke.Color = Color3.fromRGB(130, 22, 38)
-		panelStroke.Thickness = 1.2
-		panelStroke.Parent = panel
-
-		local searchBox = Instance.new("TextBox")
-		searchBox.Size = UDim2.new(1, -20, 0, 36)
-		searchBox.Position = UDim2.fromOffset(10, 10)
-		searchBox.BackgroundColor3 = Color3.fromRGB(30, 4, 10)
-		searchBox.BorderSizePixel = 0
-		searchBox.Font = Enum.Font.Gotham
-		searchBox.TextSize = 14
-		searchBox.TextColor3 = Color3.fromRGB(246, 240, 242)
-		searchBox.PlaceholderText = "Search..."
-		searchBox.PlaceholderColor3 = Color3.fromRGB(165, 130, 138)
-		searchBox.Text = ""
-		searchBox.ClearTextOnFocus = false
-		searchBox.Parent = panel
-
-		local searchCorner = Instance.new("UICorner")
-		searchCorner.CornerRadius = UDim.new(0, 8)
-		searchCorner.Parent = searchBox
-
-		local closeBtn = Instance.new("TextButton")
-		closeBtn.Size = UDim2.fromOffset(22, 22)
-		closeBtn.Position = UDim2.new(1, -24, 0, 2)
-		closeBtn.BackgroundTransparency = 1
-		closeBtn.Font = Enum.Font.GothamBold
-		closeBtn.TextSize = 13
-		closeBtn.TextColor3 = Color3.fromRGB(215, 190, 196)
-		closeBtn.Text = "✕"
-		closeBtn.Parent = panel
-		closeBtn.MouseButton1Click:Connect(closePicker)
-
-		local allBtn = Instance.new("TextButton")
-		allBtn.Size = UDim2.new(1, -20, 0, 32)
-		allBtn.Position = UDim2.fromOffset(10, 52)
-		allBtn.BackgroundColor3 = Color3.fromRGB(76, 13, 27)
-		allBtn.BackgroundTransparency = 0.2
-		allBtn.BorderSizePixel = 0
-		allBtn.TextXAlignment = Enum.TextXAlignment.Left
-		allBtn.Font = Enum.Font.GothamMedium
-		allBtn.TextSize = 14
-		allBtn.TextColor3 = Color3.fromRGB(246, 240, 242)
-		allBtn.Text = "  All"
-		allBtn.Parent = panel
-
-		local allCorner = Instance.new("UICorner")
-		allCorner.CornerRadius = UDim.new(0, 6)
-		allCorner.Parent = allBtn
-
-		local scroll = Instance.new("ScrollingFrame")
-		scroll.Size = UDim2.new(1, -20, 1, -138)
-		scroll.Position = UDim2.fromOffset(10, 90)
-		scroll.BackgroundTransparency = 1
-		scroll.ScrollBarThickness = 4
-		scroll.CanvasSize = UDim2.fromOffset(0, 0)
-		scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
-		scroll.Parent = panel
-
-		local layout = Instance.new("UIListLayout")
-		layout.Padding = UDim.new(0, 3)
-		layout.Parent = scroll
-
-		local teleBtn = Instance.new("TextButton")
-		teleBtn.Size = UDim2.new(1, -20, 0, 34)
-		teleBtn.Position = UDim2.new(0, 10, 1, -42)
-		teleBtn.BackgroundColor3 = Color3.fromRGB(132, 18, 36)
-		teleBtn.BorderSizePixel = 0
-		teleBtn.Font = Enum.Font.GothamBold
-		teleBtn.TextSize = 13
-		teleBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
-		teleBtn.Text = "Teleportuj zaznaczone"
-		teleBtn.Parent = panel
-
-		local teleCorner = Instance.new("UICorner")
-		teleCorner.CornerRadius = UDim.new(0, 8)
-		teleCorner.Parent = teleBtn
-
-		local function rebuild()
-			for _, c in ipairs(scroll:GetChildren()) do
-				if c:IsA("TextButton") then c:Destroy() end
-			end
-			local filtered = filterGroupItemsByPrefix(groupDef.Items, query)
-			for _, itemName in ipairs(filtered) do
-				local isSel = selectedSet[itemName] == true
-				local row = Instance.new("TextButton")
-				row.Size = UDim2.new(1, 0, 0, 32)
-				row.BackgroundColor3 = isSel and Color3.fromRGB(104, 18, 36) or Color3.fromRGB(62, 11, 22)
-				row.BackgroundTransparency = isSel and 0.12 or 0.72
-				row.BorderSizePixel = 0
-				row.TextXAlignment = Enum.TextXAlignment.Left
-				row.Font = isSel and Enum.Font.GothamMedium or Enum.Font.Gotham
-				row.TextSize = 14
-				row.TextColor3 = Color3.fromRGB(246, 238, 240)
-				row.Text = "  " .. itemName
-				row.Parent = scroll
-
-				local rc = Instance.new("UICorner")
-				rc.CornerRadius = UDim.new(0, 6)
-				rc.Parent = row
-
-				local rs = Instance.new("UIStroke")
-				rs.Color = Color3.fromRGB(165, 36, 58)
-				rs.Thickness = 1
-				rs.Enabled = isSel
-				rs.Parent = row
-
-				row.MouseButton1Click:Connect(function()
-					selectedSet[itemName] = not selectedSet[itemName]
-					local active = selectedSet[itemName] == true
-					row.BackgroundColor3 = active and Color3.fromRGB(104, 18, 36) or Color3.fromRGB(62, 11, 22)
-					row.BackgroundTransparency = active and 0.12 or 0.72
-					row.Font = active and Enum.Font.GothamMedium or Enum.Font.Gotham
-					rs.Enabled = active
-					pushMarks()
-				end)
-			end
-		end
-
-		allBtn.MouseButton1Click:Connect(function()
-			local filtered = filterGroupItemsByPrefix(groupDef.Items, query)
-			local allMarked = #filtered > 0
-			for _, n in ipairs(filtered) do
-				if not selectedSet[n] then
-					allMarked = false
-					break
-				end
-			end
-			for _, n in ipairs(filtered) do
-				selectedSet[n] = not allMarked
-			end
-			pushMarks()
-			rebuild()
-		end)
-
-		searchBox:GetPropertyChangedSignal("Text"):Connect(function()
-			query = searchBox.Text
-			rebuild()
-		end)
-
-		teleBtn.MouseButton1Click:Connect(function()
-			local chosen = {}
-			for _, n in ipairs(groupDef.Items) do
-				if selectedSet[n] then table.insert(chosen, n) end
-			end
-			pushMarks()
-			closePicker()
-			if #chosen > 0 and type(onConfirm) == "function" then
-				onConfirm(chosen)
-			end
-		end)
-
-		rebuild()
-	end
-
 	local Tab = resolveTab(Window, "Bring Stuff")
 	if not Tab then return nil end
 
@@ -1017,64 +854,47 @@ local function Init(Window, WindUI, SignalAPI)
 			Opened = false,
 		}) or Tab
 
-		local markedItems = {}
-		local markedList = {}
+		local markedSet = {}
+		local currentQuery = ""
+		local refreshList
 
-		local visibleOptions = { "All" }
-		for _, n in ipairs(groupDef.Items) do
-			table.insert(visibleOptions, n)
-		end
-
-		local GroupDropdown
-
-		local function refreshDropdownLabel()
-			if not GroupDropdown then return end
-			local label = formatMarkedPreview(markedList)
-			pcall(function()
-				if typeof(GroupDropdown.Select) == "function" then
-					GroupDropdown:Select(label)
-				elseif typeof(GroupDropdown.Set) == "function" then
-					GroupDropdown:Set(label)
+		local function getMarkedList()
+			local out = {}
+			for _, itemName in ipairs(groupDef.Items) do
+				if markedSet[itemName] then
+					table.insert(out, itemName)
 				end
-			end)
+			end
+			return out
 		end
 
-		GroupDropdown = safeUiCall(SecGroup.Dropdown, SecGroup, {
-			Title = groupDef.DropdownTitle or groupDef.Title,
-			Icon = "list",
-			Values = visibleOptions,
-			Value = "All",
-			Callback = function()
-				if not alive then return end
-				openGroupPicker(
-					groupDef,
-					markedList,
-					function(updatedMarks)
-						markedList = updatedMarks
-						table.clear(markedItems)
-						for _, n in ipairs(markedList) do markedItems[n] = true end
-						refreshDropdownLabel()
-					end,
-					function(chosenNames)
-						markedList = chosenNames
-						table.clear(markedItems)
-						for _, n in ipairs(markedList) do markedItems[n] = true end
-						refreshDropdownLabel()
-						runTeleport(chosenNames)
-					end
-				)
-			end,
-		})
+		refreshList = attachInlineChecklist(
+			SecGroup,
+			groupDef,
+			markedSet,
+			function() return currentQuery end,
+			function(newQ)
+				currentQuery = newQ
+				if refreshList then
+					refreshList()
+				end
+			end
+		)
+
+		if refreshList then
+			refreshList()
+		end
 
 		safeUiCall(SecGroup.Button, SecGroup, {
 			Title = groupDef.ActionTitle or ("Teleportuj " .. groupDef.Title),
 			Icon = "sparkles",
 			Callback = function()
 				if not alive then return end
-				if #markedList > 0 then
-					runTeleport(markedList)
+				local marked = getMarkedList()
+				if #marked > 0 then
+					runTeleport(marked)
 				else
-					runTeleport(groupDef.Items)
+					runTeleport(filterGroupItemsByPrefix(groupDef.Items, currentQuery))
 				end
 			end,
 		})
