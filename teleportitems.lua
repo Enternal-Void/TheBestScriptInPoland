@@ -72,7 +72,7 @@ local CULTIST_NAMES = {
 local ITEM_GROUPS = {
 	{
 		Id = "crafting",
-		Title = "1. Craftingu",
+		Title = "Craftingu",
 		Icon = "hammer",
 		ButtonTitle = "Lista: Craftingu",
 		Items = {
@@ -123,7 +123,7 @@ local ITEM_GROUPS = {
 	},
 	{
 		Id = "equipment",
-		Title = "5. Wyposażenie",
+		Title = "Wyposażenie",
 		Icon = "sword",
 		ButtonTitle = "Lista: Wyposażenie",
 		Items = {
@@ -133,11 +133,11 @@ local ITEM_GROUPS = {
 			"Alien Armour", "Thorn Body", "Iron Body", "Laser Cannon", "Strong Flashlight",
 			"Ice Sword", "Tactical Shotgun", "Scythe", "Vampire Cloak", "Kunai",
 			"Infernal Helmet", "Polar Bear Hat", "Mammoth Helmet", "Dynamite",
-			"Impact Grenade", "Revolver", "Revolver Ammo", "Rifle Ammo",
-			"Good Sack", "Good Axe", "Frozen Shuriken", "Snowball", "Leather Body",
-			"Riot Shield", "Red Key", "Blue Key", "Yellow Key", "Grey Key", "Frog Key",
-			"Chili Seeds", "Flower Seeds", "Berry Seeds", "Firefly Seeds", "Old Rod",
-			"Good Rod", "Strong Rod", "Old Taming Flute", "Old Flashlight", "Laser Sword",
+			"Impact Grenade", "Revolver", "Rifle Ammo", "Good Sack", "Good Axe",
+			"Frozen Shuriken", "Snowball", "Leather Body", "Riot Shield", "Red Key",
+			"Blue Key", "Yellow Key", "Grey Key", "Frog Key", "Chili Seeds",
+			"Flower Seeds", "Berry Seeds", "Firefly Seeds", "Old Rod", "Good Rod",
+			"Strong Rod", "Old Taming Flute", "Old Flashlight", "Laser Sword",
 			"Ice Axe", "Good Taming Flute", "Strong Taming Flute", "Brightwood Tree Seeds",
 			"Dissolve Ray", "Earmuffs", "Hammer", "Honey Spear", "Ice Bow", "Ice Skates",
 			"Katana", "Laser Shotgun", "Obsidiron Body", "Obsidiron Hammer", "Ray Gun",
@@ -154,8 +154,8 @@ local ITEM_GROUPS = {
 	},
 	{
 		Id = "pelts",
-		Title = "6. Skóry zwierząt",
-		Icon = "feather",
+		Title = "Skóry zwierząt",
+		Icon = "paw-print",
 		ButtonTitle = "Lista: Skóry zwierząt",
 		Items = {
 			"Bunny Foot", "Wolf Pelt", "Alpha Wolf Pelt", "Bear Pelt",
@@ -166,8 +166,8 @@ local ITEM_GROUPS = {
 	},
 	{
 		Id = "kids_items",
-		Title = "7. Kids items",
-		Icon = "sparkles",
+		Title = "Kids items",
+		Icon = "baby",
 		ButtonTitle = "Lista: Kids items",
 		Items = {
 			"Dino Kid's Lunchbox", "Dino Kid's Yoyo", "Dino Kid Polaroid", "Dino Kid's Crayon",
@@ -180,7 +180,7 @@ local ITEM_GROUPS = {
 	{
 		Id = "meteors",
 		Title = "Bring Meteor Items",
-		Icon = "snowflake",
+		Icon = "orbit",
 		ButtonTitle = "Lista: Meteor Items",
 		Items = {
 			"Meteor Shard", "Gold Shard", "Raw Obsidiron Ore",
@@ -189,8 +189,128 @@ local ITEM_GROUPS = {
 	},
 }
 
+local TRANSLATIONS = {
+	pl = {
+		TabTitle = "Bring Stuff",
+		SettingsSection = "Ustawienia teleportacji rzeczy",
+		Destination = "Cel teleportacji",
+		Speed = "Szybkość teleportacji",
+		RemoveLimitPrefix = "Zdjęcie limitu teleportowania rzeczy: ",
+		BringLimit = "Limit przynoszenia (1 - 1250)",
+		BringHeight = "Bring Height",
+		AntiVoidPrefix = "Anti-Void-Items (Y <= -100 lub >= 140 -> Y25): ",
+		TeleportItems = "Teleport Items",
+		TeleportMarked = "Teleportuj zaznaczone",
+		SearchPlaceholder = "Szukaj...",
+		AllLabel = "All",
+		NotifyTitle = "Teleportacja przedmiotów",
+		NotifyMoved = "Przeniesiono %d przedmiotów do: %s",
+		Group_crafting = "Craftingu",
+		Group_fuel = "Przynieś paliwo [BETA]",
+		Group_food = "Bring Food",
+		Group_bandages_medkits = "Bring Healing",
+		Group_equipment = "Wyposażenie",
+		Group_cultists = "Cultists",
+		Group_pelts = "Skóry zwierząt",
+		Group_kids_items = "Kids items",
+		Group_meteors = "Bring Meteor Items",
+		ListBtn_crafting = "Lista: Craftingu",
+		ListBtn_fuel = "Lista: Paliwo",
+		ListBtn_food = "Lista: Food",
+		ListBtn_bandages_medkits = "Lista: Healing",
+		ListBtn_equipment = "Lista: Wyposażenie",
+		ListBtn_cultists = "Lista: Cultists",
+		ListBtn_pelts = "Lista: Skóry zwierząt",
+		ListBtn_kids_items = "Lista: Kids items",
+		ListBtn_meteors = "Lista: Meteor Items",
+	},
+	en = {
+		TabTitle = "Bring Stuff",
+		SettingsSection = "Item Teleport Settings",
+		Destination = "Teleport Destination",
+		Speed = "Teleport Speed",
+		RemoveLimitPrefix = "Remove Item Limit: ",
+		BringLimit = "Bring Limit (1 - 1250)",
+		BringHeight = "Bring Height",
+		AntiVoidPrefix = "Anti-Void-Items (Y <= -100 or >= 140 -> Y25): ",
+		TeleportItems = "Teleport Items",
+		TeleportMarked = "Teleport Selected",
+		SearchPlaceholder = "Search...",
+		AllLabel = "All",
+		NotifyTitle = "Item Teleport",
+		NotifyMoved = "Teleported %d items to: %s",
+		Group_crafting = "Crafting",
+		Group_fuel = "Bring Fuel [BETA]",
+		Group_food = "Bring Food",
+		Group_bandages_medkits = "Bring Healing",
+		Group_equipment = "Equipment",
+		Group_cultists = "Cultists",
+		Group_pelts = "Animal Pelts",
+		Group_kids_items = "Kids Items",
+		Group_meteors = "Bring Meteor Items",
+		ListBtn_crafting = "List: Crafting",
+		ListBtn_fuel = "List: Fuel",
+		ListBtn_food = "List: Food",
+		ListBtn_bandages_medkits = "List: Healing",
+		ListBtn_equipment = "List: Equipment",
+		ListBtn_cultists = "List: Cultists",
+		ListBtn_pelts = "List: Animal Pelts",
+		ListBtn_kids_items = "List: Kids Items",
+		ListBtn_meteors = "List: Meteor Items",
+	},
+}
+
 local function trimStr(s)
 	return tostring(s or ""):match("^%s*(.-)%s*$") or ""
+end
+
+local function normalizeLangCode(raw)
+	local s = trimStr(raw):lower()
+	if s == "" then return nil end
+	if s == "pl" or s == "polish" or s == "polski" or s:sub(1, 2) == "pl" then
+		return "pl"
+	end
+	if s == "en" or s == "english" or s == "angielski" or s:sub(1, 2) == "en" then
+		return "en"
+	end
+	return nil
+end
+
+local function detectCurrentLanguage(Window, WindUI)
+	local candidates = {
+		EV.Language,
+		EV.CurrentLanguage,
+		EV.Locale,
+		EV.Lang,
+		Env.EV_Language,
+		Env.EV_Locale,
+	}
+	if type(Window) == "table" then
+		table.insert(candidates, Window.Language)
+		table.insert(candidates, Window.Locale)
+		if type(Window.Config) == "table" then
+			table.insert(candidates, Window.Config.Language)
+			table.insert(candidates, Window.Config.Locale)
+		end
+	end
+	if type(WindUI) == "table" then
+		table.insert(candidates, WindUI.Language)
+		table.insert(candidates, WindUI.Locale)
+	end
+
+	for _, c in ipairs(candidates) do
+		local code = normalizeLangCode(c)
+		if code then
+			return code
+		end
+	end
+
+	return "pl"
+end
+
+local function getDict(Window, WindUI)
+	local lang = detectCurrentLanguage(Window, WindUI)
+	return TRANSLATIONS[lang] or TRANSLATIONS.pl, lang
 end
 
 local function matchesExactItemName(objName, targetName)
@@ -559,7 +679,6 @@ local function isCultistDead(obj)
 		return false
 	end
 
-	-- Jeśli obiekt nie ma żywego Humanoid, traktujemy go jako nieżywego/zwłoki/obiekt
 	return true
 end
 
@@ -624,13 +743,15 @@ local function getGuiAccentColor(Window, WindUI)
 	return Color3.fromRGB(165, 45, 70)
 end
 
-local function sendTeleportNotification(WindUI, count, destName)
-	local msg = ("Przeniesiono %d przedmiotów do: %s"):format(tonumber(count) or 0, tostring(destName or "Player"))
+local function sendTeleportNotification(WindUI, count, destName, dict)
+	local d = dict or TRANSLATIONS.pl
+	local msg = (d.NotifyMoved or TRANSLATIONS.pl.NotifyMoved):format(tonumber(count) or 0, tostring(destName or "Player"))
+	local title = d.NotifyTitle or TRANSLATIONS.pl.NotifyTitle
 	local notified = false
 	pcall(function()
 		if type(WindUI) == "table" and typeof(WindUI.Notify) == "function" then
 			WindUI:Notify({
-				Title = "Teleportacja przedmiotów",
+				Title = title,
 				Content = msg,
 				Duration = 4,
 			})
@@ -767,22 +888,22 @@ local function isPointInsideGui(guiObj, pt)
 		and pt.Y >= absPos.Y and pt.Y <= (absPos.Y + absSize.Y)
 end
 
-local function setButtonTitleSafe(btnObj, newTitle)
-	if not btnObj then return end
+local function setElementTitleSafe(uiObj, newTitle)
+	if not uiObj then return end
 	pcall(function()
-		if typeof(btnObj.SetTitle) == "function" then
-			btnObj:SetTitle(newTitle)
+		if typeof(uiObj.SetTitle) == "function" then
+			uiObj:SetTitle(newTitle)
 			return
 		end
-		if typeof(btnObj.Set) == "function" then
-			btnObj:Set(newTitle)
+		if typeof(uiObj.Set) == "function" then
+			uiObj:Set(newTitle)
 			return
 		end
-		if btnObj.Title ~= nil then
-			btnObj.Title = newTitle
+		if uiObj.Title ~= nil then
+			uiObj.Title = newTitle
 		end
-		if btnObj:IsA("TextButton") or btnObj:IsA("TextLabel") then
-			btnObj.Text = newTitle
+		if uiObj:IsA("TextButton") or uiObj:IsA("TextLabel") then
+			uiObj.Text = newTitle
 		end
 	end)
 end
@@ -800,17 +921,26 @@ local function Init(Window, WindUI, SignalAPI)
 	local listGui = nil
 	local activeGroupId = nil
 	local outsideClickConn = nil
-	local colorSyncConn = nil
+	local syncConn = nil
+	local activeLangCode = detectCurrentLanguage(Window, WindUI)
+
+	local uiRefs = {
+		Tab = nil,
+		SecSettings = nil,
+		DestinationDropdown = nil,
+		SpeedDropdown = nil,
+		RemoveLimitButton = nil,
+		BringLimitControl = nil,
+		BringHeightControl = nil,
+		AntiVoidButton = nil,
+		Groups = {},
+	}
 
 	local function closeSecondList()
 		activeGroupId = nil
 		if outsideClickConn then
 			pcall(function() outsideClickConn:Disconnect() end)
 			outsideClickConn = nil
-		end
-		if colorSyncConn then
-			pcall(function() colorSyncConn:Disconnect() end)
-			colorSyncConn = nil
 		end
 		if listGui and listGui.Parent then
 			pcall(function() listGui:Destroy() end)
@@ -823,6 +953,10 @@ local function Init(Window, WindUI, SignalAPI)
 		alive = false
 		antiVoidEnabled = false
 		closeSecondList()
+		if syncConn then
+			pcall(function() syncConn:Disconnect() end)
+			syncConn = nil
+		end
 		EV.ActiveFeatures.ItemTeleport = nil
 	end
 
@@ -831,6 +965,27 @@ local function Init(Window, WindUI, SignalAPI)
 		apiObj.OnScriptDisabled(cleanup)
 	elseif type(EV.OnScriptDisabled) == "function" then
 		EV.OnScriptDisabled(cleanup)
+	end
+
+	local function applyLanguageToUi()
+		local dict, langCode = getDict(Window, WindUI)
+		activeLangCode = langCode
+
+		setElementTitleSafe(uiRefs.Tab, dict.TabTitle)
+		setElementTitleSafe(uiRefs.SecSettings, dict.SettingsSection)
+		setElementTitleSafe(uiRefs.DestinationDropdown, dict.Destination)
+		setElementTitleSafe(uiRefs.SpeedDropdown, dict.Speed)
+		setElementTitleSafe(uiRefs.RemoveLimitButton, dict.RemoveLimitPrefix .. (removeLimitEnabled and "ON" or "OFF"))
+		setElementTitleSafe(uiRefs.BringLimitControl, dict.BringLimit)
+		setElementTitleSafe(uiRefs.BringHeightControl, dict.BringHeight)
+		setElementTitleSafe(uiRefs.AntiVoidButton, dict.AntiVoidPrefix .. (antiVoidEnabled and "ON" or "OFF"))
+
+		for _, gRef in ipairs(uiRefs.Groups) do
+			local gid = gRef.Id
+			setElementTitleSafe(gRef.Section, dict["Group_" .. gid] or gRef.DefaultTitle)
+			setElementTitleSafe(gRef.ListButton, dict["ListBtn_" .. gid] or gRef.DefaultButtonTitle)
+			setElementTitleSafe(gRef.TeleportButton, dict.TeleportItems)
+		end
 	end
 
 	local function collectMatched(nameList, requireDeadCultist)
@@ -865,8 +1020,9 @@ local function Init(Window, WindUI, SignalAPI)
 
 	local function runTeleport(nameList, requireDeadCultist)
 		closeSecondList()
+		local dict = getDict(Window, WindUI)
 		if not alive or type(nameList) ~= "table" or #nameList == 0 then
-			sendTeleportNotification(WindUI, 0, selectedDestination)
+			sendTeleportNotification(WindUI, 0, selectedDestination, dict)
 			return 0
 		end
 
@@ -877,7 +1033,7 @@ local function Init(Window, WindUI, SignalAPI)
 		local movedCount = 0
 
 		if maxCount == 0 then
-			sendTeleportNotification(WindUI, 0, selectedDestination)
+			sendTeleportNotification(WindUI, 0, selectedDestination, dict)
 			return 0
 		end
 
@@ -903,7 +1059,7 @@ local function Init(Window, WindUI, SignalAPI)
 				doneSignal.Event:Wait()
 			end
 			doneSignal:Destroy()
-			sendTeleportNotification(WindUI, movedCount, selectedDestination)
+			sendTeleportNotification(WindUI, movedCount, selectedDestination, dict)
 			return movedCount
 		end
 
@@ -918,7 +1074,7 @@ local function Init(Window, WindUI, SignalAPI)
 			end
 		end
 
-		sendTeleportNotification(WindUI, movedCount, selectedDestination)
+		sendTeleportNotification(WindUI, movedCount, selectedDestination, dict)
 		return movedCount
 	end
 
@@ -930,6 +1086,7 @@ local function Init(Window, WindUI, SignalAPI)
 
 		closeSecondList()
 		activeGroupId = groupDef.Id
+		local dict = getDict(Window, WindUI)
 
 		local sg = Instance.new("ScreenGui")
 		sg.Name = "EV_SecondItemList"
@@ -967,7 +1124,7 @@ local function Init(Window, WindUI, SignalAPI)
 		searchInput.BorderSizePixel = 0
 		searchInput.Font = Enum.Font.Gotham
 		searchInput.TextSize = 13
-		searchInput.PlaceholderText = "Search..."
+		searchInput.PlaceholderText = dict.SearchPlaceholder or "Search..."
 		searchInput.Text = type(getQuery) == "function" and getQuery() or ""
 		searchInput.ClearTextOnFocus = false
 		searchInput.Parent = box
@@ -989,7 +1146,7 @@ local function Init(Window, WindUI, SignalAPI)
 		allRow.TextXAlignment = Enum.TextXAlignment.Left
 		allRow.Font = Enum.Font.GothamMedium
 		allRow.TextSize = 13
-		allRow.Text = "  ◯  All"
+		allRow.Text = "  ◯  " .. (dict.AllLabel or "All")
 		allRow.Parent = box
 
 		local allCorner = Instance.new("UICorner")
@@ -1021,7 +1178,7 @@ local function Init(Window, WindUI, SignalAPI)
 		tpBtn.BorderSizePixel = 0
 		tpBtn.Font = Enum.Font.GothamBold
 		tpBtn.TextSize = 13
-		tpBtn.Text = "Teleportuj zaznaczone"
+		tpBtn.Text = dict.TeleportMarked or "Teleportuj zaznaczone"
 		tpBtn.Parent = box
 
 		local tpCorner = Instance.new("UICorner")
@@ -1033,7 +1190,11 @@ local function Init(Window, WindUI, SignalAPI)
 		tpStroke.Thickness = 1.1
 		tpStroke.Parent = tpBtn
 
-		local function syncPalette()
+		local function syncPaletteAndTexts()
+			local curDict = getDict(Window, WindUI)
+			searchInput.PlaceholderText = curDict.SearchPlaceholder or "Search..."
+			tpBtn.Text = curDict.TeleportMarked or "Teleportuj zaznaczone"
+
 			local acc = getGuiAccentColor(Window, WindUI)
 			local darkPanel = Color3.new(acc.R * 0.28, acc.G * 0.28, acc.B * 0.28)
 			local darkInput = Color3.new(acc.R * 0.18, acc.G * 0.18, acc.B * 0.18)
@@ -1098,6 +1259,8 @@ local function Init(Window, WindUI, SignalAPI)
 				end
 			end
 
+			local curDict = getDict(Window, WindUI)
+			local allTxt = curDict.AllLabel or "All"
 			local q = type(getQuery) == "function" and getQuery() or ""
 			local filtered = filterGroupItemsByPrefix(groupDef.Items, q)
 			local allChecked = #filtered > 0
@@ -1107,7 +1270,7 @@ local function Init(Window, WindUI, SignalAPI)
 					break
 				end
 			end
-			allRow.Text = allChecked and "  ◉  All" or "  ◯  All"
+			allRow.Text = (allChecked and "  ◉  " or "  ◯  ") .. allTxt
 			applyRowGlassStyle(allRow, allGlassStroke, allChecked)
 
 			for _, itemName in ipairs(filtered) do
@@ -1134,7 +1297,7 @@ local function Init(Window, WindUI, SignalAPI)
 					rebuildRows()
 				end)
 			end
-			syncPalette()
+			syncPaletteAndTexts()
 		end
 
 		allRow.MouseButton1Click:Connect(function()
@@ -1193,27 +1356,22 @@ local function Init(Window, WindUI, SignalAPI)
 			end
 		end)
 
-		local elapsedColor = 0
-		colorSyncConn = RunService.RenderStepped:Connect(function(dt)
-			if not alive or not listGui then return end
-			elapsedColor += dt
-			if elapsedColor >= 0.08 then
-				elapsedColor = 0
-				syncPalette()
-			end
-		end)
-
 		rebuildRows()
-		syncPalette()
+		syncPaletteAndTexts()
 	end
 
-	local Tab = resolveTab(Window, "Bring Stuff")
-	if not Tab then return nil end
+	local startDict, startLang = getDict(Window, WindUI)
+	activeLangCode = startLang
 
-	local SecSettings = safeUiCall(Tab.Section, Tab, { Title = "Ustawienia teleportacji rzeczy", Icon = "sliders", Opened = true }) or Tab
+	local Tab = resolveTab(Window, startDict.TabTitle)
+	if not Tab then return nil end
+	uiRefs.Tab = Tab
+
+	local SecSettings = safeUiCall(Tab.Section, Tab, { Title = startDict.SettingsSection, Icon = "sliders", Opened = true }) or Tab
+	uiRefs.SecSettings = SecSettings
 
 	local DestinationDropdown = safeUiCall(SecSettings.Dropdown, SecSettings, {
-		Title = "Cel teleportacji",
+		Title = startDict.Destination,
 		Icon = "map-pin",
 		Values = DESTINATIONS,
 		Value = selectedDestination,
@@ -1225,9 +1383,10 @@ local function Init(Window, WindUI, SignalAPI)
 			end
 		end,
 	})
+	uiRefs.DestinationDropdown = DestinationDropdown
 
 	local SpeedDropdown = safeUiCall(SecSettings.Dropdown, SecSettings, {
-		Title = "Szybkość teleportacji",
+		Title = startDict.Speed,
 		Icon = "gauge",
 		Values = TELEPORT_SPEEDS,
 		Value = selectedSpeed,
@@ -1239,10 +1398,12 @@ local function Init(Window, WindUI, SignalAPI)
 			end
 		end,
 	})
+	uiRefs.SpeedDropdown = SpeedDropdown
 
 	local RemoveLimitButton
 	local function getRemoveLimitLabel()
-		return "Zdjęcie limitu teleportowania rzeczy: " .. (removeLimitEnabled and "ON" or "OFF")
+		local curDict = getDict(Window, WindUI)
+		return (curDict.RemoveLimitPrefix or TRANSLATIONS.pl.RemoveLimitPrefix) .. (removeLimitEnabled and "ON" or "OFF")
 	end
 
 	RemoveLimitButton = safeUiCall(SecSettings.Button, SecSettings, {
@@ -1251,24 +1412,13 @@ local function Init(Window, WindUI, SignalAPI)
 		Callback = function()
 			if not alive then return end
 			removeLimitEnabled = not removeLimitEnabled
-			setButtonTitleSafe(RemoveLimitButton, getRemoveLimitLabel())
-			local inst = findButtonInstanceByTitle("Zdjęcie limitu teleportowania rzeczy: ON")
-				or findButtonInstanceByTitle("Zdjęcie limitu teleportowania rzeczy: OFF")
-			if inst then
-				for _, child in ipairs(inst:GetDescendants()) do
-					if child:IsA("TextLabel") or child:IsA("TextButton") then
-						local t = trimStr(child.Text)
-						if t:find("Zdjęcie limitu teleportowania rzeczy", 1, true) then
-							child.Text = getRemoveLimitLabel()
-						end
-					end
-				end
-			end
+			applyLanguageToUi()
 		end,
 	})
+	uiRefs.RemoveLimitButton = RemoveLimitButton
 
-	addSliderSafe(SecSettings, {
-		Title = "Limit przynoszenia (1 - 1250)",
+	uiRefs.BringLimitControl = addSliderSafe(SecSettings, {
+		Title = startDict.BringLimit,
 		Icon = "hash",
 		Min = 1,
 		Max = 1250,
@@ -1283,8 +1433,8 @@ local function Init(Window, WindUI, SignalAPI)
 		end,
 	})
 
-	addSliderSafe(SecSettings, {
-		Title = "Bring Height",
+	uiRefs.BringHeightControl = addSliderSafe(SecSettings, {
+		Title = startDict.BringHeight,
 		Icon = "arrow-up",
 		Min = 1,
 		Max = 70,
@@ -1301,32 +1451,37 @@ local function Init(Window, WindUI, SignalAPI)
 
 	local AntiVoidButton
 	AntiVoidButton = safeUiCall(SecSettings.Button, SecSettings, {
-		Title = "Anti-Void-Items (Y <= -100 lub >= 140 -> Y25): OFF",
+		Title = startDict.AntiVoidPrefix .. (antiVoidEnabled and "ON" or "OFF"),
 		Icon = "shield-alert",
 		Callback = function()
 			if not alive then return end
 			antiVoidEnabled = not antiVoidEnabled
-			setButtonTitleSafe(AntiVoidButton, "Anti-Void-Items (Y <= -100 lub >= 140 -> Y25): " .. (antiVoidEnabled and "ON" or "OFF"))
+			applyLanguageToUi()
 		end,
 	})
+	uiRefs.AntiVoidButton = AntiVoidButton
 
 	for _, groupDef in ipairs(ITEM_GROUPS) do
+		local gTitle = startDict["Group_" .. groupDef.Id] or groupDef.Title
+		local gBtnTitle = startDict["ListBtn_" .. groupDef.Id] or groupDef.ButtonTitle or groupDef.Title
+
 		local SecGroup = safeUiCall(Tab.Section, Tab, {
-			Title = groupDef.Title,
+			Title = gTitle,
 			Icon = groupDef.Icon or "package",
 			Opened = false,
 		}) or Tab
 
 		local markedSet = {}
 		local currentQuery = ""
-		local btnTitle = groupDef.ButtonTitle or groupDef.Title
 
-		safeUiCall(SecGroup.Button, SecGroup, {
-			Title = btnTitle,
+		local ListBtn = safeUiCall(SecGroup.Button, SecGroup, {
+			Title = gBtnTitle,
 			Icon = "list",
 			Callback = function()
 				if not alive then return end
-				local anchor = findButtonInstanceByTitle(btnTitle)
+				local curD = getDict(Window, WindUI)
+				local currentBtnTitle = curD["ListBtn_" .. groupDef.Id] or gBtnTitle
+				local anchor = findButtonInstanceByTitle(currentBtnTitle) or findButtonInstanceByTitle(gBtnTitle)
 				openSecondList(
 					groupDef,
 					markedSet,
@@ -1337,8 +1492,8 @@ local function Init(Window, WindUI, SignalAPI)
 			end,
 		})
 
-		safeUiCall(SecGroup.Button, SecGroup, {
-			Title = "Teleport Items",
+		local TpBtn = safeUiCall(SecGroup.Button, SecGroup, {
+			Title = startDict.TeleportItems,
 			Icon = "sparkles",
 			Callback = function()
 				if not alive then return end
@@ -1357,7 +1512,41 @@ local function Init(Window, WindUI, SignalAPI)
 				end
 			end,
 		})
+
+		table.insert(uiRefs.Groups, {
+			Id = groupDef.Id,
+			DefaultTitle = groupDef.Title,
+			DefaultButtonTitle = groupDef.ButtonTitle or groupDef.Title,
+			Section = SecGroup,
+			ListButton = ListBtn,
+			TeleportButton = TpBtn,
+		})
 	end
+
+	applyLanguageToUi()
+
+	local elapsedSync = 0
+	syncConn = RunService.RenderStepped:Connect(function(dt)
+		if not alive then return end
+		elapsedSync += dt
+		if elapsedSync >= 0.12 then
+			elapsedSync = 0
+			local _, detectedCode = getDict(Window, WindUI)
+			if detectedCode ~= activeLangCode then
+				applyLanguageToUi()
+			end
+			if listGui and listGui.Parent then
+				local acc = getGuiAccentColor(Window, WindUI)
+				local darkPanel = Color3.new(acc.R * 0.28, acc.G * 0.28, acc.B * 0.28)
+				local box = listGui:FindFirstChildOfClass("Frame")
+				if box then
+					box.BackgroundColor3 = darkPanel
+					local st = box:FindFirstChildOfClass("UIStroke")
+					if st then st.Color = acc end
+				end
+			end
+		end
+	end)
 
 	task.spawn(function()
 		while alive do
@@ -1384,6 +1573,12 @@ local function Init(Window, WindUI, SignalAPI)
 
 	local featureApi = {
 		Groups = ITEM_GROUPS,
+		SetLanguage = function(lang)
+			if normalizeLangCode(lang) then
+				EV.Language = lang
+				applyLanguageToUi()
+			end
+		end,
 		SetDestination = function(dest)
 			if table.find(DESTINATIONS, dest) then
 				selectedDestination = dest
