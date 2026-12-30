@@ -105,7 +105,6 @@ local COLOR_ORDER = {
 	"Rainbow",
 }
 
--- 20 jezykow (12 bazowych + 8 nowych)
 local LANGUAGES = {
 	{ Label = "🇬🇧 English", Code = "en" },
 	{ Label = "🇵🇱 Polski", Code = "pl" },
@@ -163,7 +162,10 @@ local BASE_TRANSLATIONS = {
 		YourSounds = "Your Sounds", ToggleYourSound = "Enable Your Selected Sound", KeybindBtn = "Toggle Key: ",
 		PressKeyPrompt = "Press any key (LMB/RMB blocked)...", Language = "Language (20)", SearchLanguage = "Search Language (starts with)",
 		LanguageRestartNotice = "Restart the Enternal-Void script to apply the language change. Saved in memory until unload.",
-		AutoSave12 = "Save Script Every 12s", AutoSaveOnStart = "Auto-Save on Startup", UnloadBtn = "Unload Script Enternal-Void",
+		AutoSave12 = "Save Script Every 12s", AutoSaveOnStart = "Auto-Run Saved Settings", DeleteSavesBtn = "Delete All Saves",
+		NoSavedSettingsNotice = "Enable 'Save Script Every 12s' and create your own script settings first — it will be saved automatically.",
+		SavesDeletedNotice = "All script saves have been deleted. Default settings restored.",
+		UnloadBtn = "Unload Script Enternal-Void",
 		UnloadDisclaimer = "after unloading the script all features will be turned off automatically, but don't worry if you had auto-save and auto-run enabled your script setting will be remembered and on the next launch of the script through your executor your setting will start :>",
 		SeparateInfo = "Language GUI active for this language version.",
 	},
@@ -177,7 +179,10 @@ local BASE_TRANSLATIONS = {
 		YourSounds = "Twoje dźwięki", ToggleYourSound = "Włącz wybrany dźwięk", KeybindBtn = "Klawisz panelu: ",
 		PressKeyPrompt = "Wciśnij klawisz (LPM/PPM zablokowane)...", Language = "Język (20)", SearchLanguage = "Szukaj języka (zaczyna się na)",
 		LanguageRestartNotice = "Zrestartuj skrypt Enternal-Void, aby zmienić język. Wybór jest zapamiętany i zastosuje się przy wyłączeniu skryptu.",
-		AutoSave12 = "Zapisuj zmiany skryptu co 12s", AutoSaveOnStart = "Automatyczne zapisywanie przy uruchomieniu", UnloadBtn = "Rozładuj skrypt Enternal-Void",
+		AutoSave12 = "Zapis co 12s", AutoSaveOnStart = "Automatyczne uruchomienie zapisu", DeleteSavesBtn = "Usuwanie zapisów",
+		NoSavedSettingsNotice = "Włącz toggle 'Zapis co 12s' i utwórz własne ustawienia skryptu — wtedy się zapamiętają.",
+		SavesDeletedNotice = "Wszystkie zapisy skryptu zostały usunięte. Przywrócono ustawienia domyślne.",
+		UnloadBtn = "Rozładuj skrypt Enternal-Void",
 		UnloadDisclaimer = "po rozładowaniu skryptu wszystkie funkcje zostaną wyłączone samodzielnie, ale spokojnie — jeżeli miałeś włączony autozapis i autoodpalanie, twoje ustawienie skryptu się zapamięta i przy następnym uruchomieniu skryptu przez swój executor odpali się twoje ustawienie :>",
 		SeparateInfo = "Aktywne GUI dla tej wersji językowej.",
 	},
@@ -199,6 +204,7 @@ end
 
 local TRANSLATIONS = buildTranslations()
 
+-- Domyslne ustawienia: jezyk angielski, kolor GUI Red, litery biale (White), oba toggle dzwieku wylaczone
 local function makeDefaultState()
 	return {
 		GuiColorName = "Red",
@@ -215,6 +221,7 @@ local function makeDefaultState()
 		ToggleKeyName = "RightShift",
 		AutoSave12s = false,
 		AutoSaveOnStart = false,
+		HasCustomSave = false,
 	}
 end
 
@@ -258,6 +265,16 @@ local function writeConfigFile(tbl)
 	end
 end
 
+local function deleteConfigFile()
+	if typeof(isfile) == "function" and typeof(delfile) == "function" then
+		pcall(function()
+			if isfile(CONFIG_FILE) then
+				delfile(CONFIG_FILE)
+			end
+		end)
+	end
+end
+
 local function normalizeSoundUrl(raw)
 	local s = tostring(raw or ""):match("^%s*(.-)%s*$") or ""
 	if s == "" then return nil end
@@ -289,7 +306,6 @@ local function startsWith(str, prefix)
 	return str:sub(1, #prefix) == prefix
 end
 
--- Zwraca tylko kolory zaczynajace sie na wpisana litere/fraze
 local function getColorNames(query)
 	local q = tostring(query or ""):lower():match("^%s*(.-)%s*$") or ""
 	local list = {}
@@ -306,7 +322,6 @@ local function stripLeadingEmoji(label)
 	return cleaned ~= "" and cleaned or tostring(label or "")
 end
 
--- Zwraca tylko jezyki zaczynajace sie na wpisana litere/fraze
 local function getLanguageLabels(query)
 	local q = tostring(query or ""):lower():match("^%s*(.-)%s*$") or ""
 	local list = {}
@@ -387,6 +402,14 @@ local function setDropdownValuesSafe(dd, values, selected)
 	end)
 end
 
+local function setToggleSafe(tgl, val)
+	if not tgl then return end
+	pcall(function()
+		if typeof(tgl.Set) == "function" then tgl:Set(val == true)
+		elseif typeof(tgl.SetValue) == "function" then tgl:SetValue(val == true) end
+	end)
+end
+
 local function destroySafe(item)
 	if not item then return end
 	pcall(function()
@@ -395,7 +418,7 @@ local function destroySafe(item)
 	end)
 end
 
-local function applyDefaultPresetToTable(tbl)
+local function applyDefaultSettingsOnly(tbl)
 	local def = makeDefaultState()
 	tbl.GuiColorName = def.GuiColorName
 	tbl.TextColorName = def.TextColorName
@@ -403,22 +426,40 @@ local function applyDefaultPresetToTable(tbl)
 	tbl.LanguageLabel = def.LanguageLabel
 	tbl.PendingLanguageCode = nil
 	tbl.PendingLanguageLabel = nil
+	tbl.MuteSound = false
+	tbl.YourSoundEnabled = false
 end
 
 local function loadInitialState()
 	local base = makeDefaultState()
 	local saved = readConfigFile()
 	if type(saved) == "table" then
-		for k, v in pairs(saved) do
-			if base[k] ~= nil or k == "PendingLanguageCode" or k == "PendingLanguageLabel" then
-				base[k] = v
+		local autoStart = saved.AutoSaveOnStart == true
+		local autoSave12 = saved.AutoSave12s == true
+		local hasCustom = saved.HasCustomSave == true
+
+		-- Gdy AutoSaveOnStart jest wylaczone, aktywny jest tryb domyslnych ustawien skryptu
+		if autoStart then
+			for k, v in pairs(saved) do
+				if base[k] ~= nil or k == "PendingLanguageCode" or k == "PendingLanguageLabel" then
+					base[k] = v
+				end
+			end
+			base.AutoSaveOnStart = true
+			base.AutoSave12s = autoSave12
+			base.HasCustomSave = hasCustom
+		else
+			applyDefaultSettingsOnly(base)
+			base.AutoSaveOnStart = false
+			base.AutoSave12s = false
+			base.HasCustomSave = hasCustom
+			if type(saved.YourSounds) == "table" and #saved.YourSounds > 0 then
+				base.YourSounds = saved.YourSounds
 			end
 		end
+
 		if type(base.YourSounds) ~= "table" or #base.YourSounds == 0 then
 			base.YourSounds = { { Label = "Default Chime", Url = DEFAULT_SOUND } }
-		end
-		if base.AutoSaveOnStart ~= true then
-			applyDefaultPresetToTable(base)
 		end
 	end
 	return base
@@ -500,8 +541,8 @@ local function Init(Window, WindUI)
 
 			local card = Instance.new("Frame")
 			card.Name = "EV_NotifCard"
-			card.Size = UDim2.fromOffset(340, 82)
-			card.Position = UDim2.new(1, -356, 1, -102)
+			card.Size = UDim2.fromOffset(360, 88)
+			card.Position = UDim2.new(1, -376, 1, -108)
 			card.BackgroundColor3 = Color3.fromRGB(22, 24, 30)
 			card.BorderSizePixel = 0
 			card.Parent = notifGui
@@ -527,7 +568,7 @@ local function Init(Window, WindUI)
 			titleLbl.Parent = card
 
 			local bodyLbl = Instance.new("TextLabel")
-			bodyLbl.Size = UDim2.new(1, -20, 0, 42)
+			bodyLbl.Size = UDim2.new(1, -20, 0, 48)
 			bodyLbl.Position = UDim2.fromOffset(12, 32)
 			bodyLbl.BackgroundTransparency = 1
 			bodyLbl.TextXAlignment = Enum.TextXAlignment.Left
@@ -539,7 +580,7 @@ local function Init(Window, WindUI)
 			bodyLbl.Text = bodyText
 			bodyLbl.Parent = card
 
-			task.delay(4, function()
+			task.delay(4.5, function()
 				if card and card.Parent then
 					card:Destroy()
 				end
@@ -560,7 +601,7 @@ local function Init(Window, WindUI)
 					Title = titleText,
 					Content = content,
 					Icon = "bell",
-					Duration = 4,
+					Duration = 4.5,
 				})
 			end)
 		end
@@ -573,8 +614,11 @@ local function Init(Window, WindUI)
 	end
 	EV.PlaySound = playNotificationSound
 
-	local function persistNow()
+	local function persistNow(markCustomSave)
 		if not alive then return end
+		if markCustomSave then
+			State.HasCustomSave = true
+		end
 		local payload = {}
 		for k, v in pairs(State) do payload[k] = v end
 		EV.SavedSettings = payload
@@ -806,6 +850,7 @@ local function Init(Window, WindUI)
 		setTitleSafe(uiElements.SecSave, t("SecSave"))
 		setTitleSafe(uiElements.AutoSave12, t("AutoSave12"))
 		setTitleSafe(uiElements.AutoSaveOnStart, t("AutoSaveOnStart"))
+		setTitleSafe(uiElements.DeleteSavesBtn, t("DeleteSavesBtn"))
 		setTitleSafe(uiElements.SecUnload, t("SecUnload"))
 		setTitleSafe(uiElements.UnloadBtn, t("UnloadBtn"))
 		setDescSafe(uiElements.UnloadBtn, t("UnloadDisclaimer"))
@@ -830,16 +875,17 @@ local function Init(Window, WindUI)
 			}
 			refreshAllTexts()
 			buildLanguageVersionGui(State.LanguageCode, State.LanguageLabel)
-			if State.AutoSave12s or State.AutoSaveOnStart then
-				persistNow()
+			if State.AutoSave12s then
+				persistNow(true)
 			end
 		end
 	end
 
 	local function fullUnload()
 		if not alive then return end
-		if State.AutoSave12s or State.AutoSaveOnStart then
-			persistNow()
+		-- Przy zamknieciu skryptu, gdy wlaczony jest zapis co 12s, zapisuje ostatni stan
+		if State.AutoSave12s then
+			persistNow(true)
 		end
 		applyMemorizedLanguageOnShutdown()
 		alive = false
@@ -887,7 +933,7 @@ local function Init(Window, WindUI)
 			if type(val) == "string" and val ~= "" then
 				State.GuiColorName = val
 				applyVisualStyleAndColors()
-				if State.AutoSave12s or State.AutoSaveOnStart then persistNow() end
+				if State.AutoSave12s then persistNow(true) end
 			end
 		end,
 	}))
@@ -908,7 +954,7 @@ local function Init(Window, WindUI)
 			if type(val) == "string" and val ~= "" then
 				State.TextColorName = val
 				applyVisualStyleAndColors()
-				if State.AutoSave12s or State.AutoSaveOnStart then persistNow() end
+				if State.AutoSave12s then persistNow(true) end
 			end
 		end,
 	}))
@@ -938,8 +984,8 @@ local function Init(Window, WindUI)
 					Code = clickedCode,
 					Label = val,
 				}
-				if State.AutoSave12s or State.AutoSaveOnStart then
-					persistNow()
+				if State.AutoSave12s then
+					persistNow(true)
 				end
 				notifyMessage(t("LanguageRestartNotice"), val)
 			end
@@ -954,7 +1000,7 @@ local function Init(Window, WindUI)
 		Callback = function(v)
 			if not alive or not initDone then return end
 			State.MuteSound = v == true
-			if State.AutoSave12s or State.AutoSaveOnStart then persistNow() end
+			if State.AutoSave12s then persistNow(true) end
 		end,
 	}))
 
@@ -979,7 +1025,7 @@ local function Init(Window, WindUI)
 			table.insert(State.YourSounds, { Label = label, Url = norm })
 			State.SelectedSoundLabel = label
 			setDropdownValuesSafe(YourSoundsDropdown, getYourSoundLabels(), label)
-			if State.AutoSave12s or State.AutoSaveOnStart then persistNow() end
+			if State.AutoSave12s then persistNow(true) end
 			playNotificationSound()
 		end,
 	}))
@@ -991,7 +1037,7 @@ local function Init(Window, WindUI)
 			if type(val) == "table" then val = val[1] end
 			if type(val) == "string" and val ~= "" then
 				State.SelectedSoundLabel = val
-				if State.AutoSave12s or State.AutoSaveOnStart then persistNow() end
+				if State.AutoSave12s then persistNow(true) end
 				playNotificationSound()
 			end
 		end,
@@ -1002,7 +1048,7 @@ local function Init(Window, WindUI)
 		Callback = function(v)
 			if not alive or not initDone then return end
 			State.YourSoundEnabled = v == true
-			if State.AutoSave12s or State.AutoSaveOnStart then persistNow() end
+			if State.AutoSave12s then persistNow(true) end
 			playNotificationSound()
 		end,
 	}))
@@ -1031,7 +1077,7 @@ local function Init(Window, WindUI)
 				waitingForKey = false
 				State.ToggleKeyName = input.KeyCode.Name
 				setTitleSafe(uiElements.KeybindBtn, t("KeybindBtn") .. tostring(State.ToggleKeyName))
-				if State.AutoSave12s or State.AutoSaveOnStart then persistNow() end
+				if State.AutoSave12s then persistNow(true) end
 			end
 			return
 		end
@@ -1055,7 +1101,11 @@ local function Init(Window, WindUI)
 		Callback = function(v)
 			if not alive or not initDone then return end
 			State.AutoSave12s = v == true
-			persistNow()
+			if State.AutoSave12s then
+				persistNow(true)
+			else
+				persistNow(false)
+			end
 		end,
 	}))
 
@@ -1064,32 +1114,71 @@ local function Init(Window, WindUI)
 		Callback = function(v)
 			if not alive or not initDone then return end
 			if v == true then
-				State.AutoSaveOnStart = true
 				local saved = readConfigFile()
+				local hasSave = (type(saved) == "table" and saved.HasCustomSave == true) or (State.HasCustomSave == true)
+				if not hasSave then
+					notifyMessage(t("NoSavedSettingsNotice"), t("SecSave"))
+					State.AutoSaveOnStart = false
+					setToggleSafe(uiElements.AutoSaveOnStart, false)
+					persistNow(false)
+					return
+				end
+
+				State.AutoSaveOnStart = true
 				if type(saved) == "table" then
-					if type(saved.GuiColorName) == "string" then State.GuiColorName = saved.GuiColorName end
-					if type(saved.TextColorName) == "string" then State.TextColorName = saved.TextColorName end
-					if type(saved.LanguageCode) == "string" then
-						State.LanguageCode = saved.LanguageCode
-						State.LanguageLabel = saved.LanguageLabel or findLanguageLabel(saved.LanguageCode)
+					for k, val in pairs(saved) do
+						if k ~= "AutoSaveOnStart" and (State[k] ~= nil or k == "PendingLanguageCode" or k == "PendingLanguageLabel") then
+							State[k] = val
+						end
 					end
+					State.AutoSaveOnStart = true
 				end
 				refreshAllTexts()
 				setDropdownValuesSafe(GuiColorDropdown, getColorNames(""), State.GuiColorName)
 				setDropdownValuesSafe(TextColorDropdown, getColorNames(""), State.TextColorName)
 				setDropdownValuesSafe(LanguageDropdown, getLanguageLabels(""), State.LanguageLabel)
+				setToggleSafe(uiElements.MuteSound, State.MuteSound == true)
+				setToggleSafe(uiElements.ToggleYourSound, State.YourSoundEnabled == true)
 				applyVisualStyleAndColors()
-				persistNow()
+				persistNow(false)
 			else
+				-- Wylaczenie auto-uruchomienia zapisu przywraca tryb domyslnych ustawien skryptu
 				State.AutoSaveOnStart = false
-				applyDefaultPresetToTable(State)
+				applyDefaultSettingsOnly(State)
 				refreshAllTexts()
 				setDropdownValuesSafe(GuiColorDropdown, getColorNames(""), State.GuiColorName)
 				setDropdownValuesSafe(TextColorDropdown, getColorNames(""), State.TextColorName)
 				setDropdownValuesSafe(LanguageDropdown, getLanguageLabels(""), State.LanguageLabel)
+				setToggleSafe(uiElements.MuteSound, false)
+				setToggleSafe(uiElements.ToggleYourSound, false)
 				applyVisualStyleAndColors()
-				persistNow()
+				persistNow(false)
 			end
+		end,
+	}))
+
+	registerEl("DeleteSavesBtn", SecSave:Button({
+		Title = t("DeleteSavesBtn"), Icon = "trash",
+		Callback = function()
+			if not alive then return end
+			deleteConfigFile()
+			EV.SavedSettings = nil
+			EV.LanguageMemory = nil
+			local fresh = makeDefaultState()
+			for k, val in pairs(fresh) do
+				State[k] = val
+			end
+			setToggleSafe(uiElements.AutoSave12, false)
+			setToggleSafe(uiElements.AutoSaveOnStart, false)
+			setToggleSafe(uiElements.MuteSound, false)
+			setToggleSafe(uiElements.ToggleYourSound, false)
+			refreshAllTexts()
+			setDropdownValuesSafe(GuiColorDropdown, getColorNames(""), State.GuiColorName)
+			setDropdownValuesSafe(TextColorDropdown, getColorNames(""), State.TextColorName)
+			setDropdownValuesSafe(LanguageDropdown, getLanguageLabels(""), State.LanguageLabel)
+			applyVisualStyleAndColors()
+			PublishEV()
+			notifyMessage(t("SavesDeletedNotice"), t("SecSave"))
 		end,
 	}))
 
@@ -1117,7 +1206,7 @@ local function Init(Window, WindUI)
 		while alive do
 			task.wait(12)
 			if not alive then break end
-			if State.AutoSave12s then persistNow() end
+			if State.AutoSave12s then persistNow(true) end
 		end
 	end)
 
