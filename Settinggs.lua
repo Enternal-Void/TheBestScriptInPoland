@@ -406,8 +406,50 @@ local function loadInitialState()
 	return base
 end
 
+local function createFallbackTab(Window, titleText)
+	local tabObj = {}
+	function tabObj:Section(opts)
+		local secObj = {}
+		function secObj:Dropdown(dOpts)
+			local dd = { Value = dOpts and dOpts.Value }
+			function dd:Refresh() end
+			function dd:SetValues() end
+			function dd:Select(v) self.Value = v end
+			function dd:Set(v) self.Value = v end
+			return dd
+		end
+		function secObj:Toggle(tOpts)
+			local tgl = { Value = false }
+			function tgl:Set(v) self.Value = v == true end
+			function tgl:SetValue(v) self.Value = v == true end
+			return tgl
+		end
+		function secObj:Input(iOpts)
+			return { Value = iOpts and iOpts.Value or "" }
+		end
+		function secObj:Button(bOpts)
+			return { Title = bOpts and bOpts.Title or "" }
+		end
+		return secObj
+	end
+	return tabObj
+end
+
+local function resolveSettingsTab(Window, titleText)
+	for _, methodName in ipairs({ "Tab", "AddTab", "CreateTab" }) do
+		local fn = Window[methodName]
+		if typeof(fn) == "function" then
+			local ok, res = pcall(fn, Window, { Title = titleText, Icon = "settings", Locked = false })
+			if ok and res then
+				return res
+			end
+		end
+	end
+	return createFallbackTab(Window, titleText)
+end
+
 local function Init(Window, WindUI)
-	if type(Window) ~= "table" or typeof(Window.Tab) ~= "function" then
+	if type(Window) ~= "table" then
 		return nil
 	end
 
@@ -819,15 +861,7 @@ local function Init(Window, WindUI)
 
 	EV.ActiveUnload = fullUnload
 
-	local okTab, rawTab = pcall(function()
-		return Window:Tab({ Title = t("TabSettings"), Icon = "settings", Locked = false })
-	end)
-	if not okTab or not rawTab then
-		warn("[Enternal-Void] Nie udalo sie utworzyc zakladki Settings: " .. tostring(rawTab))
-		return nil
-	end
-
-	local Tab = registerEl("Tab", rawTab)
+	local Tab = registerEl("Tab", resolveSettingsTab(Window, t("TabSettings")))
 	EV.Tabs.settings = Tab
 	EV.TabRegistry.TabSettings = Tab
 
