@@ -395,12 +395,15 @@ local function loadInitialState()
 	local base = makeDefaultState()
 	local saved = readConfigFile()
 	if type(saved) == "table" then
-		base.AutoSave12s = saved.AutoSave12s == true
 		base.HasCustomSave = saved.HasCustomSave == true
 		if type(saved.YourSounds) == "table" and #saved.YourSounds > 0 then
 			base.YourSounds = saved.YourSounds
 		end
 	end
+	-- Na ustawieniach domyslnych wszystkie toggle zawsze wylaczone
+	base.AutoSave12s = false
+	base.MuteSound = false
+	base.YourSoundEnabled = false
 	return base
 end
 
@@ -566,10 +569,7 @@ local function Init(Window, WindUI)
 		PublishEV()
 	end
 
-	local function applyVisualStyleAndColors()
-		if not alive then return end
-		local guiColor = getColor3(State.GuiColorName, 0)
-		local textColor = getColor3(State.TextColorName, 2)
+	local function updateThemeTables(guiColor, textColor)
 		local bgSurface = guiColor:Lerp(COLORS_MAP.Black, 0.35)
 
 		if type(WindUI) == "table" and type(WindUI.Themes) == "table" then
@@ -592,6 +592,7 @@ local function Init(Window, WindUI)
 				end
 			end
 		end
+
 		if type(Window) == "table" and type(Window.Theme) == "table" then
 			pcall(function()
 				for k, v in pairs(Window.Theme) do
@@ -610,6 +611,51 @@ local function Init(Window, WindUI)
 		end
 	end
 
+	local function applyColorToDescendants(guiColor, textColor)
+		local bgSurface = guiColor:Lerp(COLORS_MAP.Black, 0.35)
+		local bgElement = guiColor:Lerp(COLORS_MAP.Black, 0.18)
+		local pg = LocalPlayer and LocalPlayer:FindFirstChildOfClass("PlayerGui")
+
+		for _, container in ipairs({ CoreGui, pg }) do
+			if container then
+				pcall(function()
+					for _, child in ipairs(container:GetChildren()) do
+						if child:IsA("LayerCollector") and child ~= notifGui then
+							local cname = tostring(child.Name)
+							if cname == "WindUI" or cname:find("WindUI") or cname:find("Enternal") then
+								for _, desc in ipairs(child:GetDescendants()) do
+									if desc:IsA("TextLabel") or desc:IsA("TextButton") or desc:IsA("TextBox") then
+										desc.TextColor3 = textColor
+										if desc:IsA("TextButton") and desc.BackgroundTransparency < 1 then
+											desc.BackgroundColor3 = bgElement
+										end
+									elseif desc:IsA("UIStroke") then
+										desc.Color = guiColor
+									elseif desc:IsA("Frame") or desc:IsA("ScrollingFrame") or desc:IsA("CanvasGroup") then
+										if desc.BackgroundTransparency < 1 and desc.Size ~= UDim2.fromScale(1, 1) then
+											desc.BackgroundColor3 = bgSurface
+										end
+									end
+								end
+							end
+						end
+					end
+				end)
+			end
+		end
+	end
+
+	local function applyVisualStyleAndColors(fullDescScan)
+		if not alive then return end
+		local guiColor = getColor3(State.GuiColorName, 0)
+		local textColor = getColor3(State.TextColorName, 2)
+
+		updateThemeTables(guiColor, textColor)
+		if fullDescScan then
+			applyColorToDescendants(guiColor, textColor)
+		end
+	end
+
 	local function centerDialogGui(inst)
 		if not alive or not inst or not inst.Parent then return end
 		pcall(function()
@@ -624,8 +670,29 @@ local function Init(Window, WindUI)
 			if targetFrame and targetFrame.Parent and targetFrame.Size ~= UDim2.fromScale(1, 1) then
 				targetFrame.AnchorPoint = Vector2.new(0.5, 0.5)
 				targetFrame.Position = UDim2.new(0.5, 0, 0.5, 0)
+				task.defer(function()
+					if alive and targetFrame and targetFrame.Parent and targetFrame.Size ~= UDim2.fromScale(1, 1) then
+						targetFrame.AnchorPoint = Vector2.new(0.5, 0.5)
+						targetFrame.Position = UDim2.new(0.5, 0, 0.5, 0)
+					end
+				end)
 			end
 		end)
+	end
+
+	local function isCloseTrigger(btn)
+		if not btn or not (btn:IsA("TextButton") or btn:IsA("ImageButton")) then return false end
+		local nameLower = tostring(btn.Name or ""):lower()
+		if nameLower == "close" or nameLower:find("close") or nameLower:find("exit") then
+			return true
+		end
+		if btn:IsA("TextButton") then
+			local txt = tostring(btn.Text or ""):lower():gsub("%s+", "")
+			if txt == "x" or txt == "×" or txt == "✕" then
+				return true
+			end
+		end
+		return false
 	end
 
 	local function hookClosePromptWatcher(root)
@@ -634,11 +701,9 @@ local function Init(Window, WindUI)
 			if not alive then return end
 			if desc:IsA("TextButton") or desc:IsA("ImageButton") then
 				track(desc.MouseButton1Click:Connect(function()
-					local nameLower = tostring(desc.Name or ""):lower()
-					local textLower = desc:IsA("TextButton") and tostring(desc.Text or ""):lower() or ""
-					if nameLower == "close" or nameLower:find("close") or textLower == "x" or textLower == "×" then
+					if isCloseTrigger(desc) then
 						closePromptArmed = true
-						task.delay(2, function()
+						task.delay(2.5, function()
 							closePromptArmed = false
 						end)
 					end
@@ -650,14 +715,20 @@ local function Init(Window, WindUI)
 				if desc:IsA("TextLabel") or desc:IsA("TextButton") then
 					local txt = tostring(desc.Text or ""):lower()
 					local isCloseQuestion = txt:find("close") or txt:find("exit") or txt:find("unload")
-						or txt:find("zamkn") or txt:find("wyj") or txt:find("pewn") or txt:find("sure")
+						or txt:find("zamkn") or txt:find("wyj") or txt:find("pewn") or txt:find("sure") or txt:find("confirm")
 					if closePromptArmed or isCloseQuestion then
 						local modal = desc:FindFirstAncestorWhichIsA("CanvasGroup")
 							or desc:FindFirstAncestorWhichIsA("Frame")
 						if modal and modal.Size ~= UDim2.fromScale(1, 1) then
 							centerDialogGui(modal)
-							closePromptArmed = false
+							if isCloseQuestion then
+								closePromptArmed = false
+							end
 						end
+					end
+				elseif closePromptArmed and (desc:IsA("Frame") or desc:IsA("CanvasGroup")) then
+					if desc.Size ~= UDim2.fromScale(1, 1) then
+						centerDialogGui(desc)
 					end
 				end
 			end)
@@ -759,7 +830,7 @@ local function Init(Window, WindUI)
 			if type(val) == "table" then val = val[1] end
 			if type(val) == "string" and val ~= "" then
 				State.GuiColorName = val
-				applyVisualStyleAndColors()
+				applyVisualStyleAndColors(true)
 				if State.AutoSave12s then persistNow(true) end
 			end
 		end,
@@ -772,7 +843,7 @@ local function Init(Window, WindUI)
 			if type(val) == "table" then val = val[1] end
 			if type(val) == "string" and val ~= "" then
 				State.TextColorName = val
-				applyVisualStyleAndColors()
+				applyVisualStyleAndColors(true)
 				if State.AutoSave12s then persistNow(true) end
 			end
 		end,
@@ -805,7 +876,7 @@ local function Init(Window, WindUI)
 	local SecSound = registerEl("SecSound", Tab:Section({ Title = t("SecSound"), Icon = "volume-2", Opened = true }))
 
 	registerEl("MuteSound", SecSound:Toggle({
-		Title = t("MuteSound"), Icon = "volume-x", Value = State.MuteSound == true,
+		Title = t("MuteSound"), Icon = "volume-x", Value = false,
 		Callback = function(v)
 			if not alive or not initDone then return end
 			State.MuteSound = v == true
@@ -853,7 +924,7 @@ local function Init(Window, WindUI)
 	}))
 
 	registerEl("ToggleYourSound", SecSound:Toggle({
-		Title = t("ToggleYourSound"), Icon = "music", Value = State.YourSoundEnabled == true,
+		Title = t("ToggleYourSound"), Icon = "music", Value = false,
 		Callback = function(v)
 			if not alive or not initDone then return end
 			State.YourSoundEnabled = v == true
@@ -904,7 +975,7 @@ local function Init(Window, WindUI)
 	local SecSave = registerEl("SecSave", Tab:Section({ Title = t("SecSave"), Icon = "save", Opened = true }))
 
 	registerEl("AutoSave12", SecSave:Toggle({
-		Title = t("AutoSave12"), Icon = "timer", Value = State.AutoSave12s == true,
+		Title = t("AutoSave12"), Icon = "timer", Value = false,
 		Callback = function(v)
 			if not alive or not initDone then return end
 			State.AutoSave12s = v == true
@@ -939,7 +1010,7 @@ local function Init(Window, WindUI)
 			setDropdownValuesSafe(LanguageDropdown, getLanguageLabels(), State.LanguageLabel)
 			setDropdownValuesSafe(YourSoundsDropdown, getYourSoundLabels(), State.SelectedSoundLabel)
 			refreshAllTexts()
-			applyVisualStyleAndColors()
+			applyVisualStyleAndColors(true)
 			EV.SavedSettings = State
 			EV.SettingsState = State
 			PublishEV()
@@ -966,7 +1037,7 @@ local function Init(Window, WindUI)
 			setDropdownValuesSafe(TextColorDropdown, getColorNames(), State.TextColorName)
 			setDropdownValuesSafe(LanguageDropdown, getLanguageLabels(), State.LanguageLabel)
 			setDropdownValuesSafe(YourSoundsDropdown, getYourSoundLabels(), State.SelectedSoundLabel)
-			applyVisualStyleAndColors()
+			applyVisualStyleAndColors(true)
 			PublishEV()
 			notifyMessage(t("SavesDeletedNotice"), t("SecSave"))
 		end,
@@ -993,7 +1064,7 @@ local function Init(Window, WindUI)
 			task.wait(0.35)
 			if not alive then break end
 			if State.GuiColorName == "Rainbow" or State.TextColorName == "Rainbow" then
-				applyVisualStyleAndColors()
+				applyVisualStyleAndColors(false)
 			end
 		end
 	end)
@@ -1007,7 +1078,7 @@ local function Init(Window, WindUI)
 	end)
 
 	refreshAllTexts()
-	applyVisualStyleAndColors()
+	applyVisualStyleAndColors(true)
 	initDone = true
 
 	local api = {
