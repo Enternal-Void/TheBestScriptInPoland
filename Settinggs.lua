@@ -568,59 +568,61 @@ local function Init(Window, WindUI)
 		PublishEV()
 	end
 
-	local function updateThemeTables(guiColor, textColor)
-		if not initDone then return end
-		if type(WindUI) == "table" and type(WindUI.Themes) == "table" then
-			local bgSurface = guiColor:Lerp(COLORS_MAP.Black, 0.35)
-			for _, themeData in pairs(WindUI.Themes) do
-				if type(themeData) == "table" then
-					pcall(function()
-						for k, v in pairs(themeData) do
-							if typeof(v) == "Color3" then
-								local lk = tostring(k):lower()
-								if lk:find("accent") or lk:find("primary") or lk:find("theme") or lk:find("stroke") or lk:find("outline") or lk:find("highlight") then
-									themeData[k] = guiColor
-								elseif lk:find("back") or lk:find("surface") or lk:find("panel") or lk:find("sec") or lk:find("card") or lk:find("main") then
-									themeData[k] = bgSurface
-								elseif lk:find("text") or lk:find("title") or lk:find("label") or lk:find("desc") or lk:find("placeholder") then
-									themeData[k] = textColor
-								end
-							end
-						end
-					end)
-				end
+	local function applyWindUITheme(guiColor, textColor)
+		if type(WindUI) ~= "table" then return end
+		local bgSurface = guiColor:Lerp(COLORS_MAP.Black, 0.35)
+		local themeName = "EV_DynamicTheme"
+
+		pcall(function()
+			if typeof(WindUI.AddTheme) == "function" then
+				WindUI:AddTheme({
+					Name = themeName,
+					Accent = guiColor,
+					Background = bgSurface,
+					Outline = guiColor,
+					Text = textColor,
+					Placeholder = textColor:Lerp(COLORS_MAP.Black, 0.35),
+				})
 			end
-		end
+			if typeof(WindUI.SetTheme) == "function" then
+				WindUI:SetTheme(themeName)
+			end
+		end)
 	end
 
-	local function getWindowGuiRoots()
-		local roots = {}
-		local seen = {}
-
-		local function addRoot(inst)
-			if typeof(inst) == "Instance" and inst ~= notifGui and not seen[inst] then
-				seen[inst] = true
-				table.insert(roots, inst)
-			end
-		end
-
+	local function getWindowGuiRoot()
 		if type(Window) == "table" then
 			for _, fieldName in ipairs({ "Gui", "ScreenGui", "Root", "MainFrame", "Frame", "Instance", "Window" }) do
 				local candidate = Window[fieldName]
 				if typeof(candidate) == "Instance" then
 					local sg = candidate:FindFirstAncestorOfClass("ScreenGui")
-					addRoot(sg or candidate)
+					return sg or candidate
 				end
 			end
 		elseif typeof(Window) == "Instance" then
 			local sg = Window:FindFirstAncestorOfClass("ScreenGui")
-			addRoot(sg or Window)
+			return sg or Window
 		end
 
-		return roots
+		local pg = LocalPlayer and LocalPlayer:FindFirstChildOfClass("PlayerGui")
+		for _, container in ipairs({ CoreGui, pg }) do
+			if container then
+				for _, child in ipairs(container:GetChildren()) do
+					if child:IsA("ScreenGui") and child ~= notifGui and child.Name ~= "RobloxGui" then
+						for _, desc in ipairs(child:GetDescendants()) do
+							if desc:IsA("TextLabel") and desc.Text == t("TabSettings") then
+								return child
+							end
+						end
+					end
+				end
+			end
+		end
+
+		return nil
 	end
 
-	local function applyColorToGuiTree(root, guiColor, textColor, bgSurface, bgElement)
+	local function applyColorToGuiRoot(root, guiColor, textColor, bgSurface, bgElement)
 		if not root or root == notifGui then return end
 		pcall(function()
 			for _, desc in ipairs(root:GetDescendants()) do
@@ -640,23 +642,20 @@ local function Init(Window, WindUI)
 		end)
 	end
 
-	local function applyColorToDescendants(guiColor, textColor)
-		local bgSurface = guiColor:Lerp(COLORS_MAP.Black, 0.35)
-		local bgElement = guiColor:Lerp(COLORS_MAP.Black, 0.18)
-
-		for _, root in ipairs(getWindowGuiRoots()) do
-			applyColorToGuiTree(root, guiColor, textColor, bgSurface, bgElement)
-		end
-	end
-
 	local function applyVisualStyleAndColors(fullDescScan)
 		if not alive or not initDone then return end
 		local guiColor = getColor3(State.GuiColorName, 0)
 		local textColor = getColor3(State.TextColorName, 2)
+		local bgSurface = guiColor:Lerp(COLORS_MAP.Black, 0.35)
+		local bgElement = guiColor:Lerp(COLORS_MAP.Black, 0.18)
 
-		updateThemeTables(guiColor, textColor)
+		applyWindUITheme(guiColor, textColor)
+
 		if fullDescScan then
-			applyColorToDescendants(guiColor, textColor)
+			local root = getWindowGuiRoot()
+			if root then
+				applyColorToGuiRoot(root, guiColor, textColor, bgSurface, bgElement)
+			end
 		end
 	end
 
