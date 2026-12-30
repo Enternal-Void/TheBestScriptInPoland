@@ -181,7 +181,7 @@ local BASE_TRANSLATIONS = {
 		CustomSoundPlaceholder = "Wklej link URL / ID dźwięku...", SaveSound = "Zapisz dźwięk do Twoje dźwięki",
 		YourSounds = "Twoje dźwięki", ToggleYourSound = "Włącz wybrany dźwięk", KeybindBtn = "Klawisz panelu: ",
 		PressKeyPrompt = "Wciśnij klawisz (LPM/PPM zablokowane)...", Language = "Język (31)",
-		LanguageRestartNotice = "Zrestartuj skrypt Enternal-Void, aby zmienić język. Wybór jest zapamiętany i zastosuje się przy wyłączeniu skryptu.",
+		LanguageRestartNotice = "Zrestartuj skrypt Enternal-Void, aby zmienić język. Wybór jest zapamiętany i zastosuje się przy ponownym uruchomieniu skryptu.",
 		AutoSave12 = "Zapis co 12s", RunSaveBtn = "Uruchom zapis", SaveLoadedNotice = "Wczytano zapisane ustawienia.",
 		DeleteSavesBtn = "Usuwanie zapisów",
 		NoSavedSettingsNotice = "Włącz toggle 'Zapis co 12s' i utwórz własne ustawienia skryptu — wtedy się zapamiętają.",
@@ -391,19 +391,79 @@ local function destroySafe(item)
 	end)
 end
 
+local function resolvePendingOrSavedLanguage(base, saved)
+	local lastClicked = type(EV.LastClickedLanguage) == "table" and EV.LastClickedLanguage or nil
+	local mem = type(EV.LanguageMemory) == "table" and EV.LanguageMemory or nil
+
+	local nextCode = (type(saved) == "table" and saved.PendingLanguageCode)
+		or (lastClicked and lastClicked.Code)
+		or (mem and mem.PendingCode)
+		or nil
+
+	local nextLabel = (type(saved) == "table" and saved.PendingLanguageLabel)
+		or (lastClicked and lastClicked.Label)
+		or (mem and mem.PendingLabel)
+		or nil
+
+	if type(nextCode) == "string" and nextCode ~= "" then
+		base.LanguageCode = nextCode
+		base.LanguageLabel = nextLabel or findLanguageLabel(nextCode)
+		base.PendingLanguageCode = nil
+		base.PendingLanguageLabel = nil
+		EV.LastClickedLanguage = nil
+		EV.LanguageMemory = {
+			Code = base.LanguageCode,
+			Label = base.LanguageLabel,
+		}
+		return true
+	end
+
+	if type(saved) == "table" and type(saved.LanguageCode) == "string" and saved.LanguageCode ~= "" then
+		base.LanguageCode = saved.LanguageCode
+		base.LanguageLabel = saved.LanguageLabel or findLanguageLabel(saved.LanguageCode)
+		return false
+	end
+
+	if mem and type(mem.Code) == "string" and mem.Code ~= "" then
+		base.LanguageCode = mem.Code
+		base.LanguageLabel = mem.Label or findLanguageLabel(mem.Code)
+	end
+
+	return false
+end
+
 local function loadInitialState()
 	local base = makeDefaultState()
 	local saved = readConfigFile()
+	local appliedPending = false
+
 	if type(saved) == "table" then
 		base.HasCustomSave = saved.HasCustomSave == true
+		if type(saved.GuiColorName) == "string" and COLORS_MAP[saved.GuiColorName] then
+			base.GuiColorName = saved.GuiColorName
+		end
+		if type(saved.TextColorName) == "string" and COLORS_MAP[saved.TextColorName] then
+			base.TextColorName = saved.TextColorName
+		end
 		if type(saved.YourSounds) == "table" and #saved.YourSounds > 0 then
 			base.YourSounds = saved.YourSounds
 		end
+		if type(saved.SelectedSoundLabel) == "string" and saved.SelectedSoundLabel ~= "" then
+			base.SelectedSoundLabel = saved.SelectedSoundLabel
+		end
+		if type(saved.ToggleKeyName) == "string" and saved.ToggleKeyName ~= "" then
+			base.ToggleKeyName = saved.ToggleKeyName
+		end
+		appliedPending = resolvePendingOrSavedLanguage(base, saved)
+	else
+		appliedPending = resolvePendingOrSavedLanguage(base, nil)
 	end
+
 	base.AutoSave12s = false
 	base.MuteSound = false
 	base.YourSoundEnabled = false
-	return base
+
+	return base, appliedPending
 end
 
 local function createFallbackTab(Window, titleText)
@@ -453,7 +513,7 @@ local function Init(Window, WindUI, SignalAPI)
 		return nil
 	end
 
-	local State = loadInitialState()
+	local State, appliedPendingLanguage = loadInitialState()
 	EV.SettingsState = State
 	EV.SavedSettings = State
 	EV.Window = Window
@@ -605,6 +665,9 @@ local function Init(Window, WindUI, SignalAPI)
 		end
 		local payload = {}
 		for k, v in pairs(State) do payload[k] = v end
+		payload.AutoSave12s = false
+		payload.MuteSound = false
+		payload.YourSoundEnabled = false
 		EV.SavedSettings = payload
 		EV.SettingsState = State
 		writeConfigFile(payload)
@@ -757,6 +820,15 @@ local function Init(Window, WindUI, SignalAPI)
 		if type(EV.OnLanguageChanged) == "function" then pcall(EV.OnLanguageChanged, State.LanguageCode) end
 	end
 
+	local function forceAllTogglesOff()
+		State.MuteSound = false
+		State.YourSoundEnabled = false
+		State.AutoSave12s = false
+		setToggleSafe(uiElements.MuteSound, false)
+		setToggleSafe(uiElements.ToggleYourSound, false)
+		setToggleSafe(uiElements.AutoSave12, false)
+	end
+
 	local function getYourSoundLabels()
 		local out = {}
 		for _, item in ipairs(State.YourSounds or {}) do table.insert(out, item.Label) end
@@ -769,22 +841,18 @@ local function Init(Window, WindUI, SignalAPI)
 			State.LanguageLabel = State.PendingLanguageLabel or findLanguageLabel(State.LanguageCode)
 			State.PendingLanguageCode = nil
 			State.PendingLanguageLabel = nil
+			EV.LastClickedLanguage = nil
 			EV.LanguageMemory = {
 				Code = State.LanguageCode,
 				Label = State.LanguageLabel,
 			}
 			refreshAllTexts()
-			if State.AutoSave12s then
-				persistNow(true)
-			end
+			persistNow(true)
 		end
 	end
 
 	local function fullUnload()
 		if not alive then return end
-		if State.AutoSave12s then
-			persistNow(true)
-		end
 		applyMemorizedLanguageOnShutdown()
 		alive = false
 		for _, conn in ipairs(connections) do
@@ -924,13 +992,20 @@ local function Init(Window, WindUI, SignalAPI)
 				local clickedCode = findLanguageCode(val)
 				State.PendingLanguageCode = clickedCode
 				State.PendingLanguageLabel = val
-				EV.LanguageMemory = {
+
+				EV.LastClickedLanguage = {
 					Code = clickedCode,
 					Label = val,
+					ClickedAt = os.time(),
 				}
-				if State.AutoSave12s then
-					persistNow(true)
-				end
+				EV.LanguageMemory = {
+					Code = State.LanguageCode,
+					Label = State.LanguageLabel,
+					PendingCode = clickedCode,
+					PendingLabel = val,
+				}
+
+				persistNow(true)
 				notifyMessage(t("LanguageRestartNotice"), val)
 			end
 		end,
@@ -943,7 +1018,6 @@ local function Init(Window, WindUI, SignalAPI)
 		Callback = function(v)
 			if not alive or not initDone then return end
 			State.MuteSound = v == true
-			if State.AutoSave12s then persistNow(true) end
 		end,
 	}))
 
@@ -968,7 +1042,7 @@ local function Init(Window, WindUI, SignalAPI)
 			table.insert(State.YourSounds, { Label = label, Url = norm })
 			State.SelectedSoundLabel = label
 			setDropdownValuesSafe(YourSoundsDropdown, getYourSoundLabels(), label)
-			if State.AutoSave12s then persistNow(true) end
+			persistNow(true)
 			playNotificationSound()
 		end,
 	}))
@@ -991,8 +1065,9 @@ local function Init(Window, WindUI, SignalAPI)
 		Callback = function(v)
 			if not alive or not initDone then return end
 			State.YourSoundEnabled = v == true
-			if State.AutoSave12s then persistNow(true) end
-			playNotificationSound()
+			if v == true then
+				playNotificationSound()
+			end
 		end,
 	}))
 
@@ -1042,7 +1117,9 @@ local function Init(Window, WindUI, SignalAPI)
 		Callback = function(v)
 			if not alive or not initDone then return end
 			State.AutoSave12s = v == true
-			persistNow(State.AutoSave12s)
+			if v == true then
+				persistNow(true)
+			end
 		end,
 	}))
 
@@ -1065,9 +1142,8 @@ local function Init(Window, WindUI, SignalAPI)
 				end
 			end
 
-			setToggleSafe(uiElements.AutoSave12, State.AutoSave12s == true)
-			setToggleSafe(uiElements.MuteSound, State.MuteSound == true)
-			setToggleSafe(uiElements.ToggleYourSound, State.YourSoundEnabled == true)
+			resolvePendingOrSavedLanguage(State, saved)
+			forceAllTogglesOff()
 			setDropdownValuesSafe(GuiColorDropdown, getColorNames(), State.GuiColorName)
 			setDropdownValuesSafe(TextColorDropdown, getColorNames(), State.TextColorName)
 			setDropdownValuesSafe(LanguageDropdown, getLanguageLabels(), State.LanguageLabel)
@@ -1088,13 +1164,12 @@ local function Init(Window, WindUI, SignalAPI)
 			deleteConfigFile()
 			EV.SavedSettings = nil
 			EV.LanguageMemory = nil
+			EV.LastClickedLanguage = nil
 			local fresh = makeDefaultState()
 			for k, val in pairs(fresh) do
 				State[k] = val
 			end
-			setToggleSafe(uiElements.AutoSave12, false)
-			setToggleSafe(uiElements.MuteSound, false)
-			setToggleSafe(uiElements.ToggleYourSound, false)
+			forceAllTogglesOff()
 			refreshAllTexts()
 			setDropdownValuesSafe(GuiColorDropdown, getColorNames(), State.GuiColorName)
 			setDropdownValuesSafe(TextColorDropdown, getColorNames(), State.TextColorName)
@@ -1141,9 +1216,17 @@ local function Init(Window, WindUI, SignalAPI)
 	end)
 
 	refreshAllTexts()
+	forceAllTogglesOff()
+	setDropdownValuesSafe(LanguageDropdown, getLanguageLabels(), State.LanguageLabel)
 	initDone = true
+
+	if appliedPendingLanguage then
+		persistNow(true)
+	end
+
 	task.defer(function()
 		if alive and initDone then
+			forceAllTogglesOff()
 			applyVisualStyleAndColors(true)
 		end
 	end)
