@@ -585,41 +585,27 @@ local function Init(Window, WindUI)
 	end
 
 	local function updateThemeTables(guiColor, textColor)
-		local bgSurface = guiColor:Lerp(COLORS_MAP.Black, 0.35)
-
-		local function paintThemeTable(tbl)
-			if type(tbl) ~= "table" then return end
-			pcall(function()
-				for k, v in pairs(tbl) do
-					if typeof(v) == "Color3" then
-						local lk = tostring(k):lower()
-						if lk:find("accent") or lk:find("primary") or lk:find("theme") or lk:find("stroke") or lk:find("outline") or lk:find("highlight") then
-							tbl[k] = guiColor
-						elseif lk:find("back") or lk:find("surface") or lk:find("panel") or lk:find("sec") or lk:find("card") or lk:find("main") then
-							tbl[k] = bgSurface
-						elseif lk:find("text") or lk:find("title") or lk:find("label") or lk:find("desc") or lk:find("placeholder") then
-							tbl[k] = textColor
-						end
-					end
-				end
-			end)
-		end
-
+		if not initDone then return end
 		if type(WindUI) == "table" and type(WindUI.Themes) == "table" then
+			local bgSurface = guiColor:Lerp(COLORS_MAP.Black, 0.35)
 			for _, themeData in pairs(WindUI.Themes) do
-				paintThemeTable(themeData)
-			end
-		end
-
-		if type(Window) == "table" then
-			paintThemeTable(Window.Theme)
-			pcall(function()
-				if typeof(Window.SetTheme) == "function" then
-					Window:SetTheme("Dark")
-				elseif type(WindUI) == "table" and typeof(WindUI.SetTheme) == "function" then
-					WindUI:SetTheme("Dark")
+				if type(themeData) == "table" then
+					pcall(function()
+						for k, v in pairs(themeData) do
+							if typeof(v) == "Color3" then
+								local lk = tostring(k):lower()
+								if lk:find("accent") or lk:find("primary") or lk:find("theme") or lk:find("stroke") or lk:find("outline") or lk:find("highlight") then
+									themeData[k] = guiColor
+								elseif lk:find("back") or lk:find("surface") or lk:find("panel") or lk:find("sec") or lk:find("card") or lk:find("main") then
+									themeData[k] = bgSurface
+								elseif lk:find("text") or lk:find("title") or lk:find("label") or lk:find("desc") or lk:find("placeholder") then
+									themeData[k] = textColor
+								end
+							end
+						end
+					end)
 				end
-			end)
+			end
 		end
 	end
 
@@ -675,7 +661,7 @@ local function Init(Window, WindUI)
 	end
 
 	local function applyVisualStyleAndColors(fullDescScan)
-		if not alive then return end
+		if not alive or not initDone then return end
 		local guiColor = getColor3(State.GuiColorName, 0)
 		local textColor = getColor3(State.TextColorName, 2)
 
@@ -845,7 +831,15 @@ local function Init(Window, WindUI)
 
 	EV.ActiveUnload = fullUnload
 
-	local Tab = registerEl("Tab", Window:Tab({ Title = t("TabSettings"), Icon = "settings", Locked = false }))
+	local okTab, rawTab = pcall(function()
+		return Window:Tab({ Title = t("TabSettings"), Icon = "settings", Locked = false })
+	end)
+	if not okTab or not rawTab then
+		warn("[Enternal-Void] Nie udalo sie utworzyc zakladki Settings: " .. tostring(rawTab))
+		return nil
+	end
+
+	local Tab = registerEl("Tab", rawTab)
 	EV.Tabs.settings = Tab
 	EV.TabRegistry.TabSettings = Tab
 
@@ -1092,7 +1086,7 @@ local function Init(Window, WindUI)
 		while alive do
 			task.wait(0.35)
 			if not alive then break end
-			if State.GuiColorName == "Rainbow" or State.TextColorName == "Rainbow" then
+			if initDone and (State.GuiColorName == "Rainbow" or State.TextColorName == "Rainbow") then
 				applyVisualStyleAndColors(false)
 			end
 		end
@@ -1107,8 +1101,12 @@ local function Init(Window, WindUI)
 	end)
 
 	refreshAllTexts()
-	applyVisualStyleAndColors(true)
 	initDone = true
+	task.defer(function()
+		if alive and initDone then
+			applyVisualStyleAndColors(true)
+		end
+	end)
 
 	local api = {
 		Tab = Tab,
