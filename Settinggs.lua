@@ -145,22 +145,6 @@ local LANGUAGES = {
 	{ Label = "🇱🇹 Lietuvių", Code = "lt" },
 }
 
-local SYSTEM_GUI_NAMES = {
-	RobloxGui = true,
-	TopBar = true,
-	TopBarApp = true,
-	Chat = true,
-	BubbleChat = true,
-	Backpack = true,
-	PlayerList = true,
-	EmotesMenu = true,
-	PurchasePrompt = true,
-	DevConsoleMaster = true,
-	ThemeProvider = true,
-	Freecam = true,
-	Captures = true,
-}
-
 local LANGUAGE_VERSIONS = {}
 for _, lang in ipairs(LANGUAGES) do
 	local upperCode = string.upper(lang.Code)
@@ -609,6 +593,33 @@ local function Init(Window, WindUI)
 		end
 	end
 
+	local function getWindowGuiRoots()
+		local roots = {}
+		local seen = {}
+
+		local function addRoot(inst)
+			if typeof(inst) == "Instance" and inst ~= notifGui and not seen[inst] then
+				seen[inst] = true
+				table.insert(roots, inst)
+			end
+		end
+
+		if type(Window) == "table" then
+			for _, fieldName in ipairs({ "Gui", "ScreenGui", "Root", "MainFrame", "Frame", "Instance", "Window" }) do
+				local candidate = Window[fieldName]
+				if typeof(candidate) == "Instance" then
+					local sg = candidate:FindFirstAncestorOfClass("ScreenGui")
+					addRoot(sg or candidate)
+				end
+			end
+		elseif typeof(Window) == "Instance" then
+			local sg = Window:FindFirstAncestorOfClass("ScreenGui")
+			addRoot(sg or Window)
+		end
+
+		return roots
+	end
+
 	local function applyColorToGuiTree(root, guiColor, textColor, bgSurface, bgElement)
 		if not root or root == notifGui then return end
 		pcall(function()
@@ -632,31 +643,9 @@ local function Init(Window, WindUI)
 	local function applyColorToDescendants(guiColor, textColor)
 		local bgSurface = guiColor:Lerp(COLORS_MAP.Black, 0.35)
 		local bgElement = guiColor:Lerp(COLORS_MAP.Black, 0.18)
-		local pg = LocalPlayer and LocalPlayer:FindFirstChildOfClass("PlayerGui")
 
-		if type(Window) == "table" then
-			for _, fieldName in ipairs({ "Gui", "ScreenGui", "Root", "MainFrame", "Frame", "Instance" }) do
-				local candidate = Window[fieldName]
-				if typeof(candidate) == "Instance" then
-					applyColorToGuiTree(candidate, guiColor, textColor, bgSurface, bgElement)
-				end
-			end
-		elseif typeof(Window) == "Instance" then
-			applyColorToGuiTree(Window, guiColor, textColor, bgSurface, bgElement)
-		end
-
-		for _, container in ipairs({ CoreGui, pg }) do
-			if container then
-				pcall(function()
-					for _, child in ipairs(container:GetChildren()) do
-						if child ~= notifGui and not SYSTEM_GUI_NAMES[child.Name] then
-							if child:IsA("ScreenGui") or child:IsA("LayerCollector") or child:IsA("GuiObject") then
-								applyColorToGuiTree(child, guiColor, textColor, bgSurface, bgElement)
-							end
-						end
-					end
-				end)
-			end
+		for _, root in ipairs(getWindowGuiRoots()) do
+			applyColorToGuiTree(root, guiColor, textColor, bgSurface, bgElement)
 		end
 	end
 
@@ -1087,7 +1076,7 @@ local function Init(Window, WindUI)
 			task.wait(0.35)
 			if not alive then break end
 			if initDone and (State.GuiColorName == "Rainbow" or State.TextColorName == "Rainbow") then
-				applyVisualStyleAndColors(false)
+				applyVisualStyleAndColors(true)
 			end
 		end
 	end)
