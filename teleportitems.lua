@@ -1,5 +1,6 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local CoreGui = game:GetService("CoreGui")
 
 local LocalPlayer = Players.LocalPlayer or Players.PlayerAdded:Wait()
 
@@ -397,42 +398,36 @@ local function teleportItemToDestination(item, destName, heightOffset)
 	boostSimulationRadius()
 	beginItemDrag(item)
 
-	local okResult = false
+	local targetCf = resolveTargetCFrame(destName, heightOffset)
+	local okMove = setItemCFrameExact(item, targetCf)
+
 	if destName == "MainFire" then
 		local fireTarget = findMainFireTarget()
 		local fireRemote = getFireRemote()
-		local usedRemote = false
-		if fireRemote and fireTarget and typeof(fireRemote.InvokeServer) == "function" then
-			usedRemote = pcall(function()
-				fireRemote:InvokeServer(item, fireTarget)
-			end)
-		elseif fireRemote and fireTarget and typeof(fireRemote.FireServer) == "function" then
-			usedRemote = pcall(function()
-				fireRemote:FireServer(item, fireTarget)
+		if fireRemote and fireTarget then
+			pcall(function()
+				if typeof(fireRemote.FireServer) == "function" then
+					fireRemote:FireServer(item, fireTarget)
+				elseif typeof(fireRemote.InvokeServer) == "function" then
+					fireRemote:InvokeServer(item, fireTarget)
+				end
 			end)
 		end
-		local cf = resolveTargetCFrame("MainFire", heightOffset)
-		local okMove = setItemCFrameExact(item, cf)
-		okResult = (usedRemote or okMove)
 	elseif destName == "Volcano" then
 		local lava = getVolcanoLava()
 		local remote = getLavaBurnRemote()
-		local usedRemote = false
 		if remote and lava and typeof(remote.InvokeServer) == "function" then
-			usedRemote = pcall(function()
+			pcall(function()
 				remote:InvokeServer(item, lava)
 			end)
 		end
-		local cf = resolveTargetCFrame("Volcano", heightOffset)
-		local okMove = setItemCFrameExact(item, cf)
-		okResult = (usedRemote or okMove)
-	else
-		local targetCf = resolveTargetCFrame(destName, heightOffset)
-		okResult = setItemCFrameExact(item, targetCf)
 	end
 
-	endItemDrag(item)
-	return okResult
+	task.delay(0.05, function()
+		endItemDrag(item)
+	end)
+
+	return okMove
 end
 
 local function isCandidateItem(obj, char)
@@ -463,6 +458,7 @@ local function matchesExactItemName(objName, targetName)
 	return a ~= "" and b ~= "" and a == b
 end
 
+-- Wyszukiwarka na żywo po początku nazwy; "All" / "ALL" zwraca całą listę
 local function filterGroupItemsByPrefix(items, query)
 	local q = trimStr(query)
 	if q == "" or q:upper() == "ALL" then
@@ -539,11 +535,22 @@ local function Init(Window, WindUI, SignalAPI)
 	local removeLimitToggle = false
 	local heightSliderY = 5
 	local antiVoidToggle = false
+	local listOverlayGui = nil
+	local activeOverlayGroupId = nil
+
+	local function closeListOverlay()
+		activeOverlayGroupId = nil
+		if listOverlayGui and listOverlayGui.Parent then
+			pcall(function() listOverlayGui:Destroy() end)
+		end
+		listOverlayGui = nil
+	end
 
 	local function cleanup()
 		if not alive then return end
 		alive = false
 		antiVoidToggle = false
+		closeListOverlay()
 		EV.ActiveFeatures.ItemTeleport = nil
 	end
 
@@ -559,21 +566,30 @@ local function Init(Window, WindUI, SignalAPI)
 		local matched = {}
 		local seen = {}
 
-		for _, obj in ipairs(workspace:GetDescendants()) do
-			if not seen[obj] and isCandidateItem(obj, char) then
-				for _, targetName in ipairs(nameList) do
-					if matchesExactItemName(obj.Name, targetName) then
-						local chosen = obj
-						if obj:IsA("BasePart") and obj.Parent and (obj.Parent:IsA("Model") or obj.Parent:IsA("Tool")) then
-							if matchesExactItemName(obj.Parent.Name, targetName) then
-								chosen = obj.Parent
+		local searchRoots = {}
+		local itemsFolder = workspace:FindFirstChild("Items")
+		if itemsFolder then
+			table.insert(searchRoots, itemsFolder)
+		end
+		table.insert(searchRoots, workspace)
+
+		for _, rootObj in ipairs(searchRoots) do
+			for _, obj in ipairs(rootObj:GetDescendants()) do
+				if not seen[obj] and isCandidateItem(obj, char) then
+					for _, targetName in ipairs(nameList) do
+						if matchesExactItemName(obj.Name, targetName) then
+							local chosen = obj
+							if obj:IsA("BasePart") and obj.Parent and (obj.Parent:IsA("Model") or obj.Parent:IsA("Tool")) then
+								if matchesExactItemName(obj.Parent.Name, targetName) then
+									chosen = obj.Parent
+								end
 							end
+							if not seen[chosen] then
+								seen[chosen] = true
+								table.insert(matched, chosen)
+							end
+							break
 						end
-						if not seen[chosen] then
-							seen[chosen] = true
-							table.insert(matched, chosen)
-						end
-						break
 					end
 				end
 			end
@@ -634,6 +650,193 @@ local function Init(Window, WindUI, SignalAPI)
 		end
 
 		return movedCount
+	end
+
+	-- Lista z wyszukiwaniem na żywo i szklaną obramówką zaznaczenia (bez zamykania skryptu)
+	local function openItemList(groupDef, markedSet, initialQuery, onToggleItem, onToggleAll, onQueryChange, onSyncUi)
+		if activeOverlayGroupId == groupDef.Id and listOverlayGui then
+			closeListOverlay()
+			return
+		end
+
+		closeListOverlay()
+		activeOverlayGroupId = groupDef.Id
+
+		local sg = Instance.new("ScreenGui")
+		sg.Name = "EV_VoidwareItemList"
+		sg.ResetOnSpawn = false
+		sg.DisplayOrder = 999990
+		sg.IgnoreGuiInset = true
+		local okParent = pcall(function() sg.Parent = CoreGui end)
+		if not okParent then
+			local pg = LocalPlayer:FindFirstChildOfClass("PlayerGui")
+			if pg then sg.Parent = pg end
+		end
+		listOverlayGui = sg
+
+		local query = tostring(initialQuery or "")
+
+		local box = Instance.new("Frame")
+		box.Size = UDim2.fromOffset(232, 344)
+		box.Position = UDim2.new(0.5, 42, 0.5, -172)
+		box.BackgroundColor3 = Color3.fromRGB(48, 8, 18)
+		box.BackgroundTransparency = 0.06
+		box.BorderSizePixel = 0
+		box.Parent = sg
+
+		local boxCorner = Instance.new("UICorner")
+		boxCorner.CornerRadius = UDim.new(0, 12)
+		boxCorner.Parent = box
+
+		local boxStroke = Instance.new("UIStroke")
+		boxStroke.Color = Color3.fromRGB(165, 45, 70)
+		boxStroke.Transparency = 0.45
+		boxStroke.Thickness = 1.2
+		boxStroke.Parent = box
+
+		local searchInput = Instance.new("TextBox")
+		searchInput.Size = UDim2.new(1, -18, 0, 32)
+		searchInput.Position = UDim2.fromOffset(9, 9)
+		searchInput.BackgroundColor3 = Color3.fromRGB(32, 5, 12)
+		searchInput.BackgroundTransparency = 0.15
+		searchInput.BorderSizePixel = 0
+		searchInput.Font = Enum.Font.Gotham
+		searchInput.TextSize = 13
+		searchInput.TextColor3 = Color3.fromRGB(246, 240, 242)
+		searchInput.PlaceholderText = "Search..."
+		searchInput.PlaceholderColor3 = Color3.fromRGB(165, 130, 138)
+		searchInput.Text = query
+		searchInput.ClearTextOnFocus = false
+		searchInput.Parent = box
+
+		local searchCorner = Instance.new("UICorner")
+		searchCorner.CornerRadius = UDim.new(0, 8)
+		searchCorner.Parent = searchInput
+
+		local searchStroke = Instance.new("UIStroke")
+		searchStroke.Color = Color3.fromRGB(255, 180, 195)
+		searchStroke.Transparency = 0.75
+		searchStroke.Thickness = 1
+		searchStroke.Parent = searchInput
+
+		local allRow = Instance.new("TextButton")
+		allRow.Size = UDim2.new(1, -18, 0, 30)
+		allRow.Position = UDim2.fromOffset(9, 47)
+		allRow.BackgroundColor3 = Color3.fromRGB(85, 16, 32)
+		allRow.BackgroundTransparency = 0.55
+		allRow.BorderSizePixel = 0
+		allRow.TextXAlignment = Enum.TextXAlignment.Left
+		allRow.Font = Enum.Font.GothamMedium
+		allRow.TextSize = 13
+		allRow.TextColor3 = Color3.fromRGB(248, 242, 244)
+		allRow.Text = "  ◯  All"
+		allRow.Parent = box
+
+		local allCorner = Instance.new("UICorner")
+		allCorner.CornerRadius = UDim.new(0, 7)
+		allCorner.Parent = allRow
+
+		local allGlassStroke = Instance.new("UIStroke")
+		allGlassStroke.Color = Color3.fromRGB(255, 195, 210)
+		allGlassStroke.Transparency = 0.65
+		allGlassStroke.Thickness = 1
+		allGlassStroke.Parent = allRow
+
+		local listScroll = Instance.new("ScrollingFrame")
+		listScroll.Size = UDim2.new(1, -18, 1, -90)
+		listScroll.Position = UDim2.fromOffset(9, 82)
+		listScroll.BackgroundTransparency = 1
+		listScroll.ScrollBarThickness = 3
+		listScroll.CanvasSize = UDim2.fromOffset(0, 0)
+		listScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+		listScroll.Parent = box
+
+		local listLayout = Instance.new("UIListLayout")
+		listLayout.Padding = UDim.new(0, 3)
+		listLayout.Parent = listScroll
+
+		local function applyRowGlassStyle(btn, stroke, isSelected)
+			btn.BackgroundColor3 = isSelected and Color3.fromRGB(120, 22, 44) or Color3.fromRGB(48, 8, 18)
+			btn.BackgroundTransparency = isSelected and 0.35 or 0.85
+			btn.Font = isSelected and Enum.Font.GothamMedium or Enum.Font.Gotham
+			stroke.Color = isSelected and Color3.fromRGB(255, 210, 220) or Color3.fromRGB(165, 45, 70)
+			stroke.Transparency = isSelected and 0.25 or 0.75
+			stroke.Thickness = isSelected and 1.3 or 1
+		end
+
+		local function rebuildRows()
+			for _, child in ipairs(listScroll:GetChildren()) do
+				if child:IsA("TextButton") then
+					child:Destroy()
+				end
+			end
+
+			local filtered = filterGroupItemsByPrefix(groupDef.Items, query)
+			local allChecked = #filtered > 0
+			for _, itemName in ipairs(filtered) do
+				if not markedSet[itemName] then
+					allChecked = false
+					break
+				end
+			end
+			allRow.Text = allChecked and "  ◉  All" or "  ◯  All"
+			applyRowGlassStyle(allRow, allGlassStroke, allChecked)
+
+			for _, itemName in ipairs(filtered) do
+				local isSel = markedSet[itemName] == true
+				local itemBtn = Instance.new("TextButton")
+				itemBtn.Size = UDim2.new(1, 0, 0, 30)
+				itemBtn.BorderSizePixel = 0
+				itemBtn.TextXAlignment = Enum.TextXAlignment.Left
+				itemBtn.TextSize = 13
+				itemBtn.TextColor3 = Color3.fromRGB(246, 238, 240)
+				itemBtn.Text = (isSel and "  ✓  " or "     ") .. itemName
+				itemBtn.Parent = listScroll
+
+				local itemCorner = Instance.new("UICorner")
+				itemCorner.CornerRadius = UDim.new(0, 7)
+				itemCorner.Parent = itemBtn
+
+				local itemGlassStroke = Instance.new("UIStroke")
+				itemGlassStroke.Parent = itemBtn
+
+				applyRowGlassStyle(itemBtn, itemGlassStroke, isSel)
+
+				itemBtn.MouseButton1Click:Connect(function()
+					if type(onToggleItem) == "function" then
+						onToggleItem(itemName)
+					end
+					if type(onSyncUi) == "function" then
+						onSyncUi()
+					end
+					rebuildRows()
+				end)
+			end
+		end
+
+		allRow.MouseButton1Click:Connect(function()
+			local filtered = filterGroupItemsByPrefix(groupDef.Items, query)
+			if type(onToggleAll) == "function" then
+				onToggleAll(filtered)
+			end
+			if type(onSyncUi) == "function" then
+				onSyncUi()
+			end
+			rebuildRows()
+		end)
+
+		searchInput:GetPropertyChangedSignal("Text"):Connect(function()
+			query = searchInput.Text
+			if type(onQueryChange) == "function" then
+				onQueryChange(query)
+			end
+			if type(onSyncUi) == "function" then
+				onSyncUi()
+			end
+			rebuildRows()
+		end)
+
+		rebuildRows()
 	end
 
 	local Tab = resolveTab(Window, "Bring Stuff")
@@ -772,18 +975,6 @@ local function Init(Window, WindUI, SignalAPI)
 			updatingDropdown = false
 		end
 
-		safeUiCall(SecGroup.Input, SecGroup, {
-			Title = "Search...",
-			Icon = "search",
-			Placeholder = "Search...",
-			Value = "",
-			Callback = function(txt)
-				if not alive then return end
-				currentQuery = tostring(txt or "")
-				syncDropdown()
-			end,
-		})
-
 		GroupDropdown = safeUiCall(SecGroup.Dropdown, SecGroup, {
 			Title = groupDef.DropdownTitle or groupDef.Title,
 			Icon = "list",
@@ -791,22 +982,31 @@ local function Init(Window, WindUI, SignalAPI)
 			Value = "All",
 			Callback = function(val)
 				if not alive or updatingDropdown then return end
-				if type(val) == "table" then val = val[1] end
-				if type(val) ~= "string" or val == "" then return end
-
-				if val == "All" or val:upper() == "ALL" then
-					local filtered = filterGroupItemsByPrefix(groupDef.Items, currentQuery)
-					local allMarked = #filtered > 0
-					for _, n in ipairs(filtered) do
-						if not markedSet[n] then
-							allMarked = false
-							break
+				openItemList(
+					groupDef,
+					markedSet,
+					currentQuery,
+					function(itemName)
+						markedSet[itemName] = not markedSet[itemName]
+					end,
+					function(filtered)
+						local allMarked = #filtered > 0
+						for _, n in ipairs(filtered) do
+							if not markedSet[n] then
+								allMarked = false
+								break
+							end
 						end
-					end
-					for _, n in ipairs(filtered) do
-						markedSet[n] = not allMarked
-					end
-				else
+						for _, n in ipairs(filtered) do
+							markedSet[n] = not allMarked
+						end
+					end,
+					function(newQuery)
+						currentQuery = tostring(newQuery or "")
+					end,
+					syncDropdown
+				)
+				if type(val) == "string" and val ~= "" and val ~= "All" and val:upper() ~= "ALL" then
 					local cleanName = val:match("^(.+),%.%.%.$") or val
 					for _, realName in ipairs(groupDef.Items) do
 						if matchesExactItemName(realName, cleanName) then
@@ -814,8 +1014,8 @@ local function Init(Window, WindUI, SignalAPI)
 							break
 						end
 					end
+					syncDropdown()
 				end
-				syncDropdown()
 			end,
 		})
 
@@ -824,6 +1024,7 @@ local function Init(Window, WindUI, SignalAPI)
 			Icon = "sparkles",
 			Callback = function()
 				if not alive then return end
+				closeListOverlay()
 				local marked = getMarkedList()
 				if #marked > 0 then
 					runTeleport(marked)
@@ -839,6 +1040,7 @@ local function Init(Window, WindUI, SignalAPI)
 				Icon = "flame",
 				Callback = function()
 					if not alive then return end
+					closeListOverlay()
 					local marked = getMarkedList()
 					if #marked > 0 then
 						runTeleport(marked, "MainFire")
@@ -863,7 +1065,9 @@ local function Init(Window, WindUI, SignalAPI)
 						if pos and (pos.Y <= -100 or pos.Y >= 140) then
 							beginItemDrag(obj)
 							setItemCFrameExact(obj, CFrame.new(pos.X, 25, pos.Z))
-							endItemDrag(obj)
+							task.delay(0.05, function()
+								endItemDrag(obj)
+							end)
 						end
 					end
 				end
