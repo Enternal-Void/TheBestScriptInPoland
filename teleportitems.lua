@@ -1,5 +1,6 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
 local CoreGui = game:GetService("CoreGui")
 
 local LocalPlayer = Players.LocalPlayer or Players.PlayerAdded:Wait()
@@ -485,6 +486,26 @@ local function safeUiCall(fn, ...)
 	return ok and res or nil
 end
 
+local function addToggleSafe(sec, opts)
+	if typeof(sec.Toggle) == "function" then
+		local tg = safeUiCall(sec.Toggle, sec, {
+			Title = opts.Title,
+			Icon = opts.Icon,
+			Value = opts.Value == true,
+			Default = opts.Value == true,
+			Callback = opts.Callback,
+		})
+		if tg then return tg end
+	end
+	return safeUiCall(sec.Checkbox, sec, {
+		Title = opts.Title,
+		Icon = opts.Icon,
+		Value = opts.Value == true,
+		Default = opts.Value == true,
+		Callback = opts.Callback,
+	})
+end
+
 local function addSliderSafe(sec, opts)
 	if typeof(sec.Slider) == "function" then
 		local sl = safeUiCall(sec.Slider, sec, opts)
@@ -504,6 +525,61 @@ local function addSliderSafe(sec, opts)
 	})
 end
 
+local function findButtonInstanceByTitle(titleText)
+	local target = trimStr(titleText):lower()
+	if target == "" then return nil end
+	local roots = {}
+	pcall(function() table.insert(roots, CoreGui) end)
+	local pg = LocalPlayer and LocalPlayer:FindFirstChildOfClass("PlayerGui")
+	if pg then table.insert(roots, pg) end
+
+	for _, root in ipairs(roots) do
+		for _, desc in ipairs(root:GetDescendants()) do
+			if desc:IsA("GuiButton") then
+				if trimStr(desc.Name):lower() == target then
+					return desc
+				end
+				for _, child in ipairs(desc:GetDescendants()) do
+					if (child:IsA("TextLabel") or child:IsA("TextButton")) and trimStr(child.Text):lower() == target then
+						return desc
+					end
+				end
+			end
+		end
+	end
+	return nil
+end
+
+local function computeListPositionNearAnchor(anchorBtn, boxW, boxH)
+	local cam = workspace.CurrentCamera
+	local vp = cam and cam.ViewportSize or Vector2.new(1280, 720)
+	local margin = 8
+
+	if anchorBtn and anchorBtn:IsA("GuiObject") then
+		local pos = anchorBtn.AbsolutePosition
+		local size = anchorBtn.AbsoluteSize
+		local x = pos.X + size.X + 8
+		if x + boxW + margin > vp.X then
+			x = pos.X - boxW - 8
+		end
+		x = math.clamp(x, margin, math.max(margin, vp.X - boxW - margin))
+
+		local y = pos.Y
+		y = math.clamp(y, margin, math.max(margin, vp.Y - boxH - margin))
+		return UDim2.fromOffset(x, y)
+	end
+
+	return UDim2.new(0.5, -math.floor(boxW / 2), 0.5, -math.floor(boxH / 2))
+end
+
+local function isPointInsideGui(guiObj, pt)
+	if not guiObj or not guiObj.Visible then return false end
+	local absPos = guiObj.AbsolutePosition
+	local absSize = guiObj.AbsoluteSize
+	return pt.X >= absPos.X and pt.X <= (absPos.X + absSize.X)
+		and pt.Y >= absPos.Y and pt.Y <= (absPos.Y + absSize.Y)
+end
+
 local function Init(Window, WindUI, SignalAPI)
 	if type(Window) ~= "table" then return nil end
 
@@ -516,9 +592,14 @@ local function Init(Window, WindUI, SignalAPI)
 	local antiVoidToggle = false
 	local listGui = nil
 	local activeGroupId = nil
+	local outsideClickConn = nil
 
 	local function closeSecondList()
 		activeGroupId = nil
+		if outsideClickConn then
+			pcall(function() outsideClickConn:Disconnect() end)
+			outsideClickConn = nil
+		end
 		if listGui and listGui.Parent then
 			pcall(function() listGui:Destroy() end)
 		end
@@ -568,6 +649,7 @@ local function Init(Window, WindUI, SignalAPI)
 	end
 
 	local function runTeleport(nameList)
+		closeSecondList()
 		if not alive or type(nameList) ~= "table" or #nameList == 0 then
 			return 0
 		end
@@ -621,8 +703,7 @@ local function Init(Window, WindUI, SignalAPI)
 		return movedCount
 	end
 
-	-- Pojawia się wyłącznie ta lista po kliknięciu grupy (zamiast 1. listy)
-	local function openSecondList(groupDef, markedSet, getQuery, setQuery, onButtonLabelUpdate)
+	local function openSecondList(groupDef, markedSet, getQuery, setQuery, anchorBtn)
 		if activeGroupId == groupDef.Id and listGui then
 			closeSecondList()
 			return
@@ -643,9 +724,10 @@ local function Init(Window, WindUI, SignalAPI)
 		end
 		listGui = sg
 
+		local boxW, boxH = 236, 352
 		local box = Instance.new("Frame")
-		box.Size = UDim2.fromOffset(236, 352)
-		box.Position = UDim2.new(0.5, 42, 0.5, -176)
+		box.Size = UDim2.fromOffset(boxW, boxH)
+		box.Position = computeListPositionNearAnchor(anchorBtn, boxW, boxH)
 		box.BackgroundColor3 = Color3.fromRGB(48, 8, 18)
 		box.BackgroundTransparency = 0.05
 		box.BorderSizePixel = 0
@@ -804,9 +886,6 @@ local function Init(Window, WindUI, SignalAPI)
 
 				itemBtn.MouseButton1Click:Connect(function()
 					markedSet[itemName] = not markedSet[itemName]
-					if type(onButtonLabelUpdate) == "function" then
-						onButtonLabelUpdate()
-					end
 					rebuildRows()
 				end)
 			end
@@ -824,9 +903,6 @@ local function Init(Window, WindUI, SignalAPI)
 			end
 			for _, n in ipairs(filtered) do
 				markedSet[n] = not allMarked
-			end
-			if type(onButtonLabelUpdate) == "function" then
-				onButtonLabelUpdate()
 			end
 			rebuildRows()
 		end)
@@ -848,11 +924,25 @@ local function Init(Window, WindUI, SignalAPI)
 		tpBtn.MouseButton1Click:Connect(function()
 			if not alive then return end
 			local marked = getMarkedList()
+			local q = type(getQuery) == "function" and getQuery() or ""
+			closeSecondList()
 			if #marked > 0 then
 				runTeleport(marked)
 			else
-				local q = type(getQuery) == "function" and getQuery() or ""
 				runTeleport(filterGroupItemsByPrefix(groupDef.Items, q))
+			end
+		end)
+
+		outsideClickConn = UserInputService.InputBegan:Connect(function(input, gameProcessed)
+			if not alive or not listGui then return end
+			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+				local pos = input.Position
+				local vec2 = Vector2.new(pos.X, pos.Y)
+				local insideBox = isPointInsideGui(box, vec2)
+				local insideAnchor = anchorBtn and isPointInsideGui(anchorBtn, vec2)
+				if not insideBox and not insideAnchor then
+					closeSecondList()
+				end
 			end
 		end)
 
@@ -892,6 +982,16 @@ local function Init(Window, WindUI, SignalAPI)
 		end,
 	})
 
+	addToggleSafe(SecSettings, {
+		Title = "Brak limitu przedmiotów",
+		Icon = "unlock",
+		Value = false,
+		Callback = function(v)
+			if not alive then return end
+			removeLimitToggle = v == true
+		end,
+	})
+
 	addSliderSafe(SecSettings, {
 		Title = "Limit przynoszenia (1 - 1250)",
 		Icon = "hash",
@@ -905,16 +1005,6 @@ local function Init(Window, WindUI, SignalAPI)
 			if num then
 				bringLimit = math.clamp(math.floor(num), 1, 1250)
 			end
-		end,
-	})
-
-	safeUiCall(SecSettings.Toggle, SecSettings, {
-		Title = "Brak limitu przedmiotów",
-		Icon = "unlock",
-		Value = false,
-		Callback = function(v)
-			if not alive then return end
-			removeLimitToggle = v == true
 		end,
 	})
 
@@ -934,7 +1024,7 @@ local function Init(Window, WindUI, SignalAPI)
 		end,
 	})
 
-	safeUiCall(SecSettings.Toggle, SecSettings, {
+	addToggleSafe(SecSettings, {
 		Title = "Anti-Void-Items (Y <= -100 lub >= 140 -> Y25)",
 		Icon = "shield-alert",
 		Value = false,
@@ -953,22 +1043,20 @@ local function Init(Window, WindUI, SignalAPI)
 
 		local markedSet = {}
 		local currentQuery = ""
-
-		local function updateLabel()
-			-- zachowane dla spójności stanu zaznaczeń
-		end
+		local btnTitle = groupDef.ButtonTitle or groupDef.Title
 
 		safeUiCall(SecGroup.Button, SecGroup, {
-			Title = groupDef.ButtonTitle or groupDef.Title,
+			Title = btnTitle,
 			Icon = "list",
 			Callback = function()
 				if not alive then return end
+				local anchor = findButtonInstanceByTitle(btnTitle)
 				openSecondList(
 					groupDef,
 					markedSet,
 					function() return currentQuery end,
 					function(newQ) currentQuery = tostring(newQ or "") end,
-					updateLabel
+					anchor
 				)
 			end,
 		})
@@ -978,6 +1066,7 @@ local function Init(Window, WindUI, SignalAPI)
 			Icon = "sparkles",
 			Callback = function()
 				if not alive then return end
+				closeSecondList()
 				local marked = {}
 				for _, n in ipairs(groupDef.Items) do
 					if markedSet[n] then
