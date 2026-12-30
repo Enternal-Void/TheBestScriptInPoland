@@ -391,65 +391,6 @@ local function destroySafe(item)
 	end)
 end
 
-local function cleanupPreviousWindowsAndDuplicates(currentWindow)
-	local pg = LocalPlayer and LocalPlayer:FindFirstChildOfClass("PlayerGui")
-	for _, container in ipairs({ CoreGui, pg }) do
-		if container then
-			for _, child in ipairs(container:GetChildren()) do
-				if child:IsA("ScreenGui") and child.Name ~= "RobloxGui" and child.Name ~= "EnternalVoid_Notifications" then
-					local hasEVTitle = false
-					local settingsCount = 0
-					for _, desc in ipairs(child:GetDescendants()) do
-						if desc:IsA("TextLabel") or desc:IsA("TextButton") then
-							if desc.Text == "Enternal-Void" then
-								hasEVTitle = true
-							elseif desc.Text == "Settings" or desc.Text == "Ustawienia" then
-								settingsCount += 1
-							end
-						end
-					end
-					if hasEVTitle or settingsCount > 1 then
-						local isCurrent = false
-						if type(currentWindow) == "table" then
-							for _, fieldName in ipairs({ "Gui", "ScreenGui", "Root", "MainFrame", "Frame", "Instance", "Window" }) do
-								local c = currentWindow[fieldName]
-								if typeof(c) == "Instance" and (c == child or c:IsDescendantOf(child)) then
-									isCurrent = true
-									break
-								end
-							end
-						end
-						if not isCurrent then
-							pcall(function() child:Destroy() end)
-						end
-					end
-				end
-			end
-		end
-	end
-end
-
-local function pruneDuplicateSettingsTabs(root)
-	if not root then return end
-	pcall(function()
-		local seenSettingsButtons = {}
-		for _, desc in ipairs(root:GetDescendants()) do
-			if desc:IsA("TextButton") or desc:IsA("TextLabel") then
-				if desc.Text == "Settings" or desc.Text == "Ustawienia" then
-					local tabHolder = desc:FindFirstAncestorWhichIsA("Frame") or desc:FindFirstAncestorWhichIsA("CanvasGroup")
-					if tabHolder then
-						if seenSettingsButtons[desc.Parent] then
-							tabHolder:Destroy()
-						else
-							seenSettingsButtons[desc.Parent] = true
-						end
-					end
-				end
-			end
-		end
-	end)
-end
-
 local function loadInitialState()
 	local base = makeDefaultState()
 	local saved = readConfigFile()
@@ -495,10 +436,6 @@ local function createFallbackTab(Window, titleText)
 end
 
 local function resolveSettingsTab(Window, titleText)
-	if EV.Tabs and EV.Tabs.settings then
-		destroySafe(EV.Tabs.settings)
-		EV.Tabs.settings = nil
-	end
 	for _, methodName in ipairs({ "Tab", "AddTab", "CreateTab" }) do
 		local fn = Window[methodName]
 		if typeof(fn) == "function" then
@@ -516,19 +453,10 @@ local function Init(Window, WindUI)
 		return nil
 	end
 
-	-- Jesli dziala poprzednia instancja ustawien, zamknij ja czysto przed utworzeniem nowej
-	if type(EV.Modules.settings) == "table" and typeof(EV.Modules.settings.Unload) == "function" then
-		pcall(function()
-			EV.Modules.settings.Unload(true)
-		end)
-	end
-
-	-- Usuwa stare/duplikowane okna WindUI, zeby zostalo tylko aktualne okno
-	cleanupPreviousWindowsAndDuplicates(Window)
-
 	local State = loadInitialState()
 	EV.SettingsState = State
 	EV.SavedSettings = State
+	EV.Window = Window
 	local alive = true
 	local initDone = false
 	local waitingForKey = false
@@ -769,7 +697,6 @@ local function Init(Window, WindUI)
 		if fullDescScan then
 			local root = getWindowGuiRoot()
 			if root then
-				pruneDuplicateSettingsTabs(root)
 				applyColorToGuiRoot(root, guiColor, textColor, bgSurface, bgElement)
 			end
 		end
@@ -853,7 +780,7 @@ local function Init(Window, WindUI)
 		end
 	end
 
-	local function fullUnload(skipWindowDestroy)
+	local function fullUnload()
 		if not alive then return end
 		if State.AutoSave12s then
 			persistNow(true)
@@ -869,12 +796,12 @@ local function Init(Window, WindUI)
 			for key, feat in pairs(EV.ActiveFeatures) do destroySafe(feat); EV.ActiveFeatures[key] = nil end
 		end
 		if EV.LangWindow then destroySafe(EV.LangWindow); EV.LangWindow = nil end
-		if not skipWindowDestroy then
-			local root = getWindowGuiRoot()
-			if root then destroySafe(root) end
-			destroySafe(Window)
-		end
+		local root = getWindowGuiRoot()
+		if root then destroySafe(root) end
+		destroySafe(Window)
 		if EV.Window == Window then EV.Window = nil end
+		GlobalEnv.EV_Window = nil
+		_G.EV_Window = nil
 		EV.Tabs.settings = nil
 		EV.TabRegistry.TabSettings = nil
 		EV.Modules.settings = nil
@@ -907,9 +834,9 @@ local function Init(Window, WindUI)
 				track(desc.MouseButton1Click:Connect(function()
 					if isCloseTrigger(desc) then
 						closePromptArmed = true
-						task.delay(0.25, function()
+						task.delay(0.2, function()
 							if alive then
-								fullUnload(false)
+								fullUnload()
 							end
 						end)
 					end
@@ -1173,7 +1100,7 @@ local function Init(Window, WindUI)
 	registerEl("UnloadBtn", SecUnload:Button({
 		Title = t("UnloadBtn"), Desc = t("UnloadDisclaimer"), Icon = "trash-2",
 		Callback = function()
-			fullUnload(false)
+			fullUnload()
 		end,
 	}))
 
