@@ -1,6 +1,5 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local CoreGui = game:GetService("CoreGui")
 
 local LocalPlayer = Players.LocalPlayer or Players.PlayerAdded:Wait()
 
@@ -362,7 +361,6 @@ local function setItemCFrameExact(item, cf)
 	return okMove
 end
 
--- Dokładne koordynaty celu bez rozrzutu i bez odpychania itemów od siebie
 local function resolveTargetCFrame(destName, heightOffset)
 	local yBoost = math.clamp(tonumber(heightOffset) or 1, 1, 70)
 	local root = getPlayerRoot()
@@ -541,20 +539,11 @@ local function Init(Window, WindUI, SignalAPI)
 	local removeLimitToggle = false
 	local heightSliderY = 5
 	local antiVoidToggle = false
-	local pickerGui = nil
-
-	local function closePicker()
-		if pickerGui and pickerGui.Parent then
-			pcall(function() pickerGui:Destroy() end)
-		end
-		pickerGui = nil
-	end
 
 	local function cleanup()
 		if not alive then return end
 		alive = false
 		antiVoidToggle = false
-		closePicker()
 		EV.ActiveFeatures.ItemTeleport = nil
 	end
 
@@ -645,208 +634,6 @@ local function Init(Window, WindUI, SignalAPI)
 		end
 
 		return movedCount
-	end
-
-	local function openGroupPicker(groupDef, initialMarked, onMarksChanged, onConfirm)
-		closePicker()
-
-		local sg = Instance.new("ScreenGui")
-		sg.Name = "EV_ExpandableItemPicker"
-		sg.ResetOnSpawn = false
-		sg.DisplayOrder = 999998
-		sg.IgnoreGuiInset = true
-		local okParent = pcall(function() sg.Parent = CoreGui end)
-		if not okParent then
-			local pg = LocalPlayer:FindFirstChildOfClass("PlayerGui")
-			if pg then sg.Parent = pg end
-		end
-		pickerGui = sg
-
-		local selectedSet = {}
-		if type(initialMarked) == "table" then
-			for _, n in ipairs(initialMarked) do
-				selectedSet[n] = true
-			end
-		end
-		local query = ""
-
-		local function pushMarks()
-			if type(onMarksChanged) == "function" then
-				local arr = {}
-				for _, n in ipairs(groupDef.Items) do
-					if selectedSet[n] then table.insert(arr, n) end
-				end
-				onMarksChanged(arr)
-			end
-		end
-
-		local panel = Instance.new("Frame")
-		panel.Size = UDim2.fromOffset(252, 360)
-		panel.Position = UDim2.new(0.55, 0, 0.5, -180)
-		panel.BackgroundColor3 = Color3.fromRGB(54, 10, 20)
-		panel.BackgroundTransparency = 0.04
-		panel.BorderSizePixel = 0
-		panel.Parent = sg
-
-		local panelCorner = Instance.new("UICorner")
-		panelCorner.CornerRadius = UDim.new(0, 12)
-		panelCorner.Parent = panel
-
-		local panelStroke = Instance.new("UIStroke")
-		panelStroke.Color = Color3.fromRGB(130, 22, 38)
-		panelStroke.Thickness = 1
-		panelStroke.Parent = panel
-
-		local searchBox = Instance.new("TextBox")
-		searchBox.Size = UDim2.new(1, -20, 0, 34)
-		searchBox.Position = UDim2.fromOffset(10, 10)
-		searchBox.BackgroundColor3 = Color3.fromRGB(36, 6, 13)
-		searchBox.BorderSizePixel = 0
-		searchBox.Font = Enum.Font.Gotham
-		searchBox.TextSize = 14
-		searchBox.TextColor3 = Color3.fromRGB(246, 240, 242)
-		searchBox.PlaceholderText = "Search..."
-		searchBox.PlaceholderColor3 = Color3.fromRGB(165, 130, 138)
-		searchBox.Text = ""
-		searchBox.ClearTextOnFocus = false
-		searchBox.Parent = panel
-
-		local searchCorner = Instance.new("UICorner")
-		searchCorner.CornerRadius = UDim.new(0, 8)
-		searchCorner.Parent = searchBox
-
-		local closeBtn = Instance.new("TextButton")
-		closeBtn.Size = UDim2.fromOffset(22, 22)
-		closeBtn.Position = UDim2.new(1, -24, 0, 2)
-		closeBtn.BackgroundTransparency = 1
-		closeBtn.Font = Enum.Font.GothamBold
-		closeBtn.TextSize = 12
-		closeBtn.TextColor3 = Color3.fromRGB(215, 190, 196)
-		closeBtn.Text = "✕"
-		closeBtn.Parent = panel
-		closeBtn.MouseButton1Click:Connect(closePicker)
-
-		local allBtn = Instance.new("TextButton")
-		allBtn.Size = UDim2.new(1, -20, 0, 32)
-		allBtn.Position = UDim2.fromOffset(10, 50)
-		allBtn.BackgroundColor3 = Color3.fromRGB(76, 13, 27)
-		allBtn.BackgroundTransparency = 0.55
-		allBtn.BorderSizePixel = 0
-		allBtn.TextXAlignment = Enum.TextXAlignment.Left
-		allBtn.Font = Enum.Font.Gotham
-		allBtn.TextSize = 14
-		allBtn.TextColor3 = Color3.fromRGB(246, 240, 242)
-		allBtn.Text = "  ◯  All"
-		allBtn.Parent = panel
-
-		local allCorner = Instance.new("UICorner")
-		allCorner.CornerRadius = UDim.new(0, 6)
-		allCorner.Parent = allBtn
-
-		local scroll = Instance.new("ScrollingFrame")
-		scroll.Size = UDim2.new(1, -20, 1, -130)
-		scroll.Position = UDim2.fromOffset(10, 88)
-		scroll.BackgroundTransparency = 1
-		scroll.ScrollBarThickness = 3
-		scroll.CanvasSize = UDim2.fromOffset(0, 0)
-		scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
-		scroll.Parent = panel
-
-		local layout = Instance.new("UIListLayout")
-		layout.Padding = UDim.new(0, 2)
-		layout.Parent = scroll
-
-		local teleBtn = Instance.new("TextButton")
-		teleBtn.Size = UDim2.new(1, -20, 0, 32)
-		teleBtn.Position = UDim2.new(0, 10, 1, -38)
-		teleBtn.BackgroundColor3 = Color3.fromRGB(130, 18, 34)
-		teleBtn.BorderSizePixel = 0
-		teleBtn.Font = Enum.Font.GothamBold
-		teleBtn.TextSize = 12
-		teleBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
-		teleBtn.Text = "Teleportuj zaznaczone"
-		teleBtn.Parent = panel
-
-		local teleCorner = Instance.new("UICorner")
-		teleCorner.CornerRadius = UDim.new(0, 8)
-		teleCorner.Parent = teleBtn
-
-		local function rebuild()
-			for _, c in ipairs(scroll:GetChildren()) do
-				if c:IsA("TextButton") then c:Destroy() end
-			end
-			local filtered = filterGroupItemsByPrefix(groupDef.Items, query)
-			for _, itemName in ipairs(filtered) do
-				local isSel = selectedSet[itemName] == true
-				local row = Instance.new("TextButton")
-				row.Size = UDim2.new(1, 0, 0, 32)
-				row.BackgroundColor3 = isSel and Color3.fromRGB(92, 16, 32) or Color3.fromRGB(54, 10, 20)
-				row.BackgroundTransparency = isSel and 0.2 or 0.85
-				row.BorderSizePixel = 0
-				row.TextXAlignment = Enum.TextXAlignment.Left
-				row.Font = isSel and Enum.Font.GothamMedium or Enum.Font.Gotham
-				row.TextSize = 14
-				row.TextColor3 = Color3.fromRGB(244, 236, 238)
-				row.Text = "  " .. itemName
-				row.Parent = scroll
-
-				local rc = Instance.new("UICorner")
-				rc.CornerRadius = UDim.new(0, 6)
-				rc.Parent = row
-
-				local rs = Instance.new("UIStroke")
-				rs.Color = Color3.fromRGB(145, 32, 52)
-				rs.Thickness = 1
-				rs.Enabled = isSel
-				rs.Parent = row
-
-				row.MouseButton1Click:Connect(function()
-					selectedSet[itemName] = not selectedSet[itemName]
-					local active = selectedSet[itemName] == true
-					row.BackgroundColor3 = active and Color3.fromRGB(92, 16, 32) or Color3.fromRGB(54, 10, 20)
-					row.BackgroundTransparency = active and 0.2 or 0.85
-					row.Font = active and Enum.Font.GothamMedium or Enum.Font.Gotham
-					rs.Enabled = active
-					pushMarks()
-				end)
-			end
-		end
-
-		allBtn.MouseButton1Click:Connect(function()
-			local filtered = filterGroupItemsByPrefix(groupDef.Items, query)
-			local allMarked = #filtered > 0
-			for _, n in ipairs(filtered) do
-				if not selectedSet[n] then
-					allMarked = false
-					break
-				end
-			end
-			for _, n in ipairs(filtered) do
-				selectedSet[n] = not allMarked
-			end
-			allBtn.Text = (not allMarked) and "  ◉  All" or "  ◯  All"
-			pushMarks()
-			rebuild()
-		end)
-
-		searchBox:GetPropertyChangedSignal("Text"):Connect(function()
-			query = searchBox.Text
-			rebuild()
-		end)
-
-		teleBtn.MouseButton1Click:Connect(function()
-			local chosen = {}
-			for _, n in ipairs(groupDef.Items) do
-				if selectedSet[n] then table.insert(chosen, n) end
-			end
-			pushMarks()
-			closePicker()
-			if #chosen > 0 and type(onConfirm) == "function" then
-				onConfirm(chosen)
-			end
-		end)
-
-		rebuild()
 	end
 
 	local Tab = resolveTab(Window, "Bring Stuff")
@@ -941,46 +728,94 @@ local function Init(Window, WindUI, SignalAPI)
 			Opened = false,
 		}) or Tab
 
-		local markedList = {}
-		local visibleOptions = { "All" }
+		local markedSet = {}
+		local currentQuery = ""
+		local initialValues = { "All" }
 		for _, n in ipairs(groupDef.Items) do
-			table.insert(visibleOptions, n)
+			table.insert(initialValues, n)
 		end
 
 		local GroupDropdown
+		local updatingDropdown = false
 
-		local function refreshDropdownLabel()
+		local function getMarkedList()
+			local out = {}
+			for _, n in ipairs(groupDef.Items) do
+				if markedSet[n] then
+					table.insert(out, n)
+				end
+			end
+			return out
+		end
+
+		local function syncDropdown()
 			if not GroupDropdown then return end
-			local label = formatMarkedPreview(markedList)
+			updatingDropdown = true
 			pcall(function()
+				local filtered = filterGroupItemsByPrefix(groupDef.Items, currentQuery)
+				local vals = { "All" }
+				for _, n in ipairs(filtered) do
+					table.insert(vals, n)
+				end
+				if typeof(GroupDropdown.Refresh) == "function" then
+					GroupDropdown:Refresh(vals, true)
+				elseif typeof(GroupDropdown.SetValues) == "function" then
+					GroupDropdown:SetValues(vals)
+				end
+				local label = formatMarkedPreview(getMarkedList())
 				if typeof(GroupDropdown.Select) == "function" then
 					GroupDropdown:Select(label)
 				elseif typeof(GroupDropdown.Set) == "function" then
 					GroupDropdown:Set(label)
 				end
 			end)
+			updatingDropdown = false
 		end
+
+		safeUiCall(SecGroup.Input, SecGroup, {
+			Title = "Search...",
+			Icon = "search",
+			Placeholder = "Search...",
+			Value = "",
+			Callback = function(txt)
+				if not alive then return end
+				currentQuery = tostring(txt or "")
+				syncDropdown()
+			end,
+		})
 
 		GroupDropdown = safeUiCall(SecGroup.Dropdown, SecGroup, {
 			Title = groupDef.DropdownTitle or groupDef.Title,
 			Icon = "list",
-			Values = visibleOptions,
+			Values = initialValues,
 			Value = "All",
-			Callback = function()
-				if not alive then return end
-				openGroupPicker(
-					groupDef,
-					markedList,
-					function(updatedMarks)
-						markedList = updatedMarks
-						refreshDropdownLabel()
-					end,
-					function(chosenNames)
-						markedList = chosenNames
-						refreshDropdownLabel()
-						runTeleport(chosenNames)
+			Callback = function(val)
+				if not alive or updatingDropdown then return end
+				if type(val) == "table" then val = val[1] end
+				if type(val) ~= "string" or val == "" then return end
+
+				if val == "All" or val:upper() == "ALL" then
+					local filtered = filterGroupItemsByPrefix(groupDef.Items, currentQuery)
+					local allMarked = #filtered > 0
+					for _, n in ipairs(filtered) do
+						if not markedSet[n] then
+							allMarked = false
+							break
+						end
 					end
-				)
+					for _, n in ipairs(filtered) do
+						markedSet[n] = not allMarked
+					end
+				else
+					local cleanName = val:match("^(.+),%.%.%.$") or val
+					for _, realName in ipairs(groupDef.Items) do
+						if matchesExactItemName(realName, cleanName) then
+							markedSet[realName] = not markedSet[realName]
+							break
+						end
+					end
+				end
+				syncDropdown()
 			end,
 		})
 
@@ -989,10 +824,11 @@ local function Init(Window, WindUI, SignalAPI)
 			Icon = "sparkles",
 			Callback = function()
 				if not alive then return end
-				if #markedList > 0 then
-					runTeleport(markedList)
+				local marked = getMarkedList()
+				if #marked > 0 then
+					runTeleport(marked)
 				else
-					runTeleport(groupDef.Items)
+					runTeleport(filterGroupItemsByPrefix(groupDef.Items, currentQuery))
 				end
 			end,
 		})
@@ -1003,10 +839,11 @@ local function Init(Window, WindUI, SignalAPI)
 				Icon = "flame",
 				Callback = function()
 					if not alive then return end
-					if #markedList > 0 then
-						runTeleport(markedList, "MainFire")
+					local marked = getMarkedList()
+					if #marked > 0 then
+						runTeleport(marked, "MainFire")
 					else
-						runTeleport(groupDef.Items, "MainFire")
+						runTeleport(filterGroupItemsByPrefix(groupDef.Items, currentQuery), "MainFire")
 					end
 				end,
 			})
