@@ -448,7 +448,7 @@ local function resolveSettingsTab(Window, titleText)
 	return createFallbackTab(Window, titleText)
 end
 
-local function Init(Window, WindUI)
+local function Init(Window, WindUI, SignalAPI)
 	if type(Window) ~= "table" then
 		return nil
 	end
@@ -807,6 +807,17 @@ local function Init(Window, WindUI)
 		EV.Modules.settings = nil
 		EV.ActiveUnload = nil
 		PublishEV()
+	end
+
+	local activeApi = SignalAPI or GlobalEnv.EV_SignalAPI or EV.SignalAPI
+	if type(activeApi) == "table" and type(activeApi.OnScriptDisabled) == "function" then
+		activeApi.OnScriptDisabled(function()
+			fullUnload()
+		end)
+	elseif type(EV.OnScriptDisabled) == "function" then
+		EV.OnScriptDisabled(function()
+			fullUnload()
+		end)
 	end
 
 	EV.ActiveUnload = fullUnload
