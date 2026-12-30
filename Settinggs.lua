@@ -158,36 +158,36 @@ end
 local BASE_TRANSLATIONS = {
 	en = {
 		ScriptName = "Enternal-Void", TabSettings = "Settings", SecColors = "GUI Colors", SecSound = "Notification Sounds",
-		SecKeybind = "Toggle Keybind", SecLanguage = "Language (31) & Language GUI", SecSave = "Save & Auto-Load", SecUnload = "Script Control",
-		GuiColor = "GUI Color (45 + Rainbow)", SearchGuiColor = "Search GUI Color", TextColor = "Text Color (45 + Rainbow)",
-		SearchTextColor = "Search Text Color", SearchPlaceholder = "Type to filter list...",
+		SecKeybind = "Toggle Keybind", SecLanguage = "Language (31) & Language GUI", SecSave = "Save & Load", SecUnload = "Script Control",
+		GuiColor = "GUI Color (45 + Rainbow)", TextColor = "Text Color (45 + Rainbow)",
 		MuteSound = "Mute Notification Sound", CustomSoundUrl = "Custom Sound URL or ID",
 		CustomSoundPlaceholder = "Paste asset/audio link or ID...", SaveSound = "Save Sound to Your Sounds",
 		YourSounds = "Your Sounds", ToggleYourSound = "Enable Your Selected Sound", KeybindBtn = "Toggle Key: ",
-		PressKeyPrompt = "Press any key (LMB/RMB blocked)...", Language = "Language (31)", SearchLanguage = "Search Language",
+		PressKeyPrompt = "Press any key (LMB/RMB blocked)...", Language = "Language (31)",
 		LanguageRestartNotice = "Restart the Enternal-Void script to apply the language change. Saved in memory until unload.",
-		AutoSave12 = "Save Script Every 12s", AutoSaveOnStart = "Auto-Run Saved Settings", DeleteSavesBtn = "Delete All Saves",
+		AutoSave12 = "Save Script Every 12s", RunSaveBtn = "Run Saved Settings", SaveLoadedNotice = "Saved settings loaded.",
+		DeleteSavesBtn = "Delete All Saves",
 		NoSavedSettingsNotice = "Enable 'Save Script Every 12s' and create your own script settings first — it will be saved automatically.",
 		SavesDeletedNotice = "All script saves have been deleted. Default settings restored.",
 		UnloadBtn = "Unload Script Enternal-Void",
-		UnloadDisclaimer = "after unloading the script all features will be turned off automatically, but don't worry if you had auto-save and auto-run enabled your script setting will be remembered and on the next launch of the script through your executor your setting will start :>",
+		UnloadDisclaimer = "after unloading the script all features will be turned off automatically, but don't worry if you had auto-save enabled your script setting will be remembered and on the next launch of the script through your executor you can load it with the button :>",
 		SeparateInfo = "Language GUI active for this language version.",
 	},
 	pl = {
 		ScriptName = "Enternal-Void", TabSettings = "Ustawienia", SecColors = "Kolory GUI", SecSound = "Dźwięki powiadomień",
 		SecKeybind = "Klawisz otwierania i zamykania", SecLanguage = "Język (31) i GUI językowe", SecSave = "Zapisy skryptu", SecUnload = "Zarządzanie skryptem",
-		GuiColor = "Kolor GUI (45 + Rainbow)", SearchGuiColor = "Szukaj koloru GUI", TextColor = "Kolor liter (45 + Rainbow)",
-		SearchTextColor = "Szukaj koloru liter", SearchPlaceholder = "Wpisz nazwę lub fragment...",
+		GuiColor = "Kolor GUI (45 + Rainbow)", TextColor = "Kolor liter (45 + Rainbow)",
 		MuteSound = "Wycisz dźwięk powiadomień", CustomSoundUrl = "Własny link URL lub ID dźwięku",
 		CustomSoundPlaceholder = "Wklej link URL / ID dźwięku...", SaveSound = "Zapisz dźwięk do Twoje dźwięki",
 		YourSounds = "Twoje dźwięki", ToggleYourSound = "Włącz wybrany dźwięk", KeybindBtn = "Klawisz panelu: ",
-		PressKeyPrompt = "Wciśnij klawisz (LPM/PPM zablokowane)...", Language = "Język (31)", SearchLanguage = "Szukaj języka",
+		PressKeyPrompt = "Wciśnij klawisz (LPM/PPM zablokowane)...", Language = "Język (31)",
 		LanguageRestartNotice = "Zrestartuj skrypt Enternal-Void, aby zmienić język. Wybór jest zapamiętany i zastosuje się przy wyłączeniu skryptu.",
-		AutoSave12 = "Zapis co 12s", AutoSaveOnStart = "Automatyczne uruchomienie zapisu", DeleteSavesBtn = "Usuwanie zapisów",
+		AutoSave12 = "Zapis co 12s", RunSaveBtn = "Uruchom zapis", SaveLoadedNotice = "Wczytano zapisane ustawienia.",
+		DeleteSavesBtn = "Usuwanie zapisów",
 		NoSavedSettingsNotice = "Włącz toggle 'Zapis co 12s' i utwórz własne ustawienia skryptu — wtedy się zapamiętają.",
 		SavesDeletedNotice = "Wszystkie zapisy skryptu zostały usunięte. Przywrócono ustawienia domyślne.",
 		UnloadBtn = "Rozładuj skrypt Enternal-Void",
-		UnloadDisclaimer = "po rozładowaniu skryptu wszystkie funkcje zostaną wyłączone samodzielnie, ale spokojnie — jeżeli miałeś włączony autozapis i autoodpalanie, twoje ustawienie skryptu się zapamięta i przy następnym uruchomieniu skryptu przez swój executor odpali się twoje ustawienie :>",
+		UnloadDisclaimer = "po rozładowaniu skryptu wszystkie funkcje zostaną wyłączone samodzielnie, ale spokojnie — jeżeli miałeś włączony autozapis, twoje ustawienie skryptu się zapamięta i przy następnym uruchomieniu skryptu przez swój executor możesz je uruchomić przyciskiem :>",
 		SeparateInfo = "Aktywne GUI dla tej wersji językowej.",
 	},
 }
@@ -223,7 +223,6 @@ local function makeDefaultState()
 		YourSoundEnabled = false,
 		ToggleKeyName = "RightShift",
 		AutoSave12s = false,
-		AutoSaveOnStart = false,
 		HasCustomSave = false,
 	}
 end
@@ -287,7 +286,7 @@ local function normalizeSoundUrl(raw)
 end
 
 local function getSmoothRainbowColor(offset)
-	local speed = 0.4
+	local speed = 0.45
 	local tVal = (os.clock() * speed) + (offset or 0)
 	local count = #RAINBOW_PALETTE
 	local scaled = tVal % count
@@ -304,34 +303,18 @@ local function getColor3(name, rainbowOffset)
 	return COLORS_MAP.White
 end
 
-local function matchesQuery(str, query)
-	local q = tostring(query or ""):lower():match("^%s*(.-)%s*$") or ""
-	if q == "" then return true end
-	return tostring(str or ""):lower():find(q, 1, true) ~= nil
-end
-
-local function getColorNames(query)
+local function getColorNames()
 	local list = {}
 	for _, n in ipairs(COLOR_ORDER) do
-		if matchesQuery(n, query) then
-			table.insert(list, n)
-		end
+		table.insert(list, n)
 	end
 	return list
 end
 
-local function stripLeadingEmoji(label)
-	local cleaned = tostring(label or ""):gsub("^[^%a%z0-9\128-\255]*%s*", "")
-	return cleaned ~= "" and cleaned or tostring(label or "")
-end
-
-local function getLanguageLabels(query)
+local function getLanguageLabels()
 	local list = {}
 	for _, l in ipairs(LANGUAGES) do
-		local cleanName = stripLeadingEmoji(l.Label)
-		if matchesQuery(cleanName, query) or matchesQuery(l.Label, query) or matchesQuery(l.Code, query) then
-			table.insert(list, l.Label)
-		end
+		table.insert(list, l.Label)
 	end
 	return list
 end
@@ -408,47 +391,14 @@ local function destroySafe(item)
 	end)
 end
 
-local function applyDefaultSettingsOnly(tbl)
-	local def = makeDefaultState()
-	tbl.GuiColorName = def.GuiColorName
-	tbl.TextColorName = def.TextColorName
-	tbl.LanguageCode = def.LanguageCode
-	tbl.LanguageLabel = def.LanguageLabel
-	tbl.PendingLanguageCode = nil
-	tbl.PendingLanguageLabel = nil
-	tbl.MuteSound = false
-	tbl.YourSoundEnabled = false
-end
-
 local function loadInitialState()
 	local base = makeDefaultState()
 	local saved = readConfigFile()
 	if type(saved) == "table" then
-		local autoStart = saved.AutoSaveOnStart == true
-		local autoSave12 = saved.AutoSave12s == true
-		local hasCustom = saved.HasCustomSave == true
-
-		if autoStart then
-			for k, v in pairs(saved) do
-				if base[k] ~= nil or k == "PendingLanguageCode" or k == "PendingLanguageLabel" then
-					base[k] = v
-				end
-			end
-			base.AutoSaveOnStart = true
-			base.AutoSave12s = autoSave12
-			base.HasCustomSave = hasCustom
-		else
-			applyDefaultSettingsOnly(base)
-			base.AutoSaveOnStart = false
-			base.AutoSave12s = false
-			base.HasCustomSave = hasCustom
-			if type(saved.YourSounds) == "table" and #saved.YourSounds > 0 then
-				base.YourSounds = saved.YourSounds
-			end
-		end
-
-		if type(base.YourSounds) ~= "table" or #base.YourSounds == 0 then
-			base.YourSounds = { { Label = "Default Chime", Url = DEFAULT_SOUND } }
+		base.AutoSave12s = saved.AutoSave12s == true
+		base.HasCustomSave = saved.HasCustomSave == true
+		if type(saved.YourSounds) == "table" and #saved.YourSounds > 0 then
+			base.YourSounds = saved.YourSounds
 		end
 	end
 	return base
@@ -465,11 +415,9 @@ local function Init(Window, WindUI)
 	local alive = true
 	local initDone = false
 	local waitingForKey = false
-	local togglingAutoStart = false
+	local closePromptArmed = false
 	local connections = {}
 	local uiElements = {}
-	local cachedRoots = nil
-	local lastRootScan = 0
 	local notifGui = nil
 
 	local function registerEl(key, el)
@@ -618,8 +566,12 @@ local function Init(Window, WindUI)
 		PublishEV()
 	end
 
-	local function updateThemeTables(guiColor, textColor)
+	local function applyVisualStyleAndColors()
+		if not alive then return end
+		local guiColor = getColor3(State.GuiColorName, 0)
+		local textColor = getColor3(State.TextColorName, 2)
 		local bgSurface = guiColor:Lerp(COLORS_MAP.Black, 0.35)
+
 		if type(WindUI) == "table" and type(WindUI.Themes) == "table" then
 			for _, themeData in pairs(WindUI.Themes) do
 				if type(themeData) == "table" then
@@ -658,138 +610,67 @@ local function Init(Window, WindUI)
 		end
 	end
 
-	local function isOurGuiRoot(lc)
-		if typeof(lc) ~= "Instance" or not lc:IsA("LayerCollector") then return false end
-		if lc == notifGui then return false end
-		local name = tostring(lc.Name)
-		local blocked = {
-			RobloxGui = true, TopBar = true, TopBarApp = true, Chat = true, BubbleChat = true,
-			Backpack = true, PlayerList = true, EmotesMenu = true, PurchasePrompt = true,
-			DevConsoleMaster = true, ThemeProvider = true,
-		}
-		if blocked[name] then return false end
-		return name == "WindUI" or name == "EnternalVoid_WindUI" or name:find("WindUI") or name:find("Enternal")
+	local function centerDialogGui(inst)
+		if not alive or not inst or not inst.Parent then return end
+		pcall(function()
+			local targetFrame = nil
+			if inst:IsA("Frame") or inst:IsA("CanvasGroup") or inst:IsA("ImageLabel") then
+				targetFrame = inst
+			else
+				targetFrame = inst:FindFirstAncestorWhichIsA("Frame")
+					or inst:FindFirstAncestorWhichIsA("CanvasGroup")
+					or inst:FindFirstChildOfClass("Frame")
+			end
+			if targetFrame and targetFrame.Parent and targetFrame.Size ~= UDim2.fromScale(1, 1) then
+				targetFrame.AnchorPoint = Vector2.new(0.5, 0.5)
+				targetFrame.Position = UDim2.new(0.5, 0, 0.5, 0)
+			end
+		end)
 	end
 
-	local function getCachedRoots()
-		local now = os.clock()
-		if cachedRoots and (now - lastRootScan) < 5 then
-			return cachedRoots
-		end
-		lastRootScan = now
-		local roots = {}
-		local pg = LocalPlayer and LocalPlayer:FindFirstChildOfClass("PlayerGui")
-		for _, container in ipairs({ CoreGui, pg }) do
-			if container then
-				pcall(function()
-					for _, child in ipairs(container:GetChildren()) do
-						if child:IsA("LayerCollector") and isOurGuiRoot(child) then
-							table.insert(roots, child)
+	local function hookClosePromptWatcher(root)
+		if not root then return end
+		track(root.DescendantAdded:Connect(function(desc)
+			if not alive then return end
+			if desc:IsA("TextButton") or desc:IsA("ImageButton") then
+				track(desc.MouseButton1Click:Connect(function()
+					local nameLower = tostring(desc.Name or ""):lower()
+					local textLower = desc:IsA("TextButton") and tostring(desc.Text or ""):lower() or ""
+					if nameLower == "close" or nameLower:find("close") or textLower == "x" or textLower == "×" then
+						closePromptArmed = true
+						task.delay(2, function()
+							closePromptArmed = false
+						end)
+					end
+				end))
+			end
+
+			task.defer(function()
+				if not alive or not desc or not desc.Parent then return end
+				if desc:IsA("TextLabel") or desc:IsA("TextButton") then
+					local txt = tostring(desc.Text or ""):lower()
+					local isCloseQuestion = txt:find("close") or txt:find("exit") or txt:find("unload")
+						or txt:find("zamkn") or txt:find("wyj") or txt:find("pewn") or txt:find("sure")
+					if closePromptArmed or isCloseQuestion then
+						local modal = desc:FindFirstAncestorWhichIsA("CanvasGroup")
+							or desc:FindFirstAncestorWhichIsA("Frame")
+						if modal and modal.Size ~= UDim2.fromScale(1, 1) then
+							centerDialogGui(modal)
+							closePromptArmed = false
 						end
 					end
-				end)
-			end
-		end
-		cachedRoots = roots
-		return roots
-	end
-
-	local function applyColorToSingleDesc(desc, guiColor, textColor, bgSurface, bgElement)
-		if desc:IsA("TextLabel") or desc:IsA("TextButton") or desc:IsA("TextBox") then
-			desc.TextColor3 = textColor
-			if desc:IsA("TextButton") and desc.BackgroundTransparency < 1 then
-				desc.BackgroundColor3 = bgElement
-			end
-		elseif desc:IsA("UIStroke") then
-			desc.Color = guiColor
-		elseif desc:IsA("Frame") or desc:IsA("ScrollingFrame") or desc:IsA("CanvasGroup") then
-			if desc.BackgroundTransparency < 1 and desc.Size ~= UDim2.fromScale(1, 1) then
-				desc.BackgroundColor3 = bgSurface
-			end
-		end
-	end
-
-	local function applyColorsToDescendants(guiColor, textColor)
-		local bgSurface = guiColor:Lerp(COLORS_MAP.Black, 0.35)
-		local bgElement = guiColor:Lerp(COLORS_MAP.Black, 0.18)
-
-		for _, root in ipairs(getCachedRoots()) do
-			if root and root.Parent then
-				pcall(function()
-					for _, desc in ipairs(root:GetDescendants()) do
-						applyColorToSingleDesc(desc, guiColor, textColor, bgSurface, bgElement)
-					end
-				end)
-			end
-		end
-	end
-
-	local function applyVisualStyleAndColors(triggerThemeSwitch, fullDescScan)
-		if not alive then return end
-		local guiColor = getColor3(State.GuiColorName, 0)
-		local textColor = getColor3(State.TextColorName, 2)
-
-		updateThemeTables(guiColor, textColor)
-		if triggerThemeSwitch and type(WindUI) == "table" and typeof(WindUI.SetTheme) == "function" then
-			pcall(function()
-				WindUI:SetTheme("Dark")
+				end
 			end)
-		end
-
-		if fullDescScan then
-			applyColorsToDescendants(guiColor, textColor)
-		end
-	end
-
-	local function buildLanguageVersionGui(langCode, langLabel)
-		if type(WindUI) ~= "table" or typeof(WindUI.CreateWindow) ~= "function" then return end
-		if EV.LangWindow then
-			destroySafe(EV.LangWindow)
-			EV.LangWindow = nil
-		end
-		local dict = TRANSLATIONS[langCode] or TRANSLATIONS.en
-		local verInfo = LANGUAGE_VERSIONS[langCode] or LANGUAGE_VERSIONS.en
-		EV.ActiveLanguageVersion = verInfo.VersionTag
-		PublishEV()
-
-		local okW, langWin = pcall(function()
-			return WindUI:CreateWindow({
-				Title = verInfo.GuiTitle .. " [" .. verInfo.VersionTag .. "]",
-				Icon = "globe",
-				Author = verInfo.GuiAuthor,
-				Folder = "EnternalVoid_Lang_" .. tostring(langCode),
-				Size = UDim2.fromOffset(520, 320),
-			})
-		end)
-		if okW and type(langWin) == "table" and typeof(langWin.Tab) == "function" then
-			EV.LangWindow = langWin
-			PublishEV()
-			pcall(function()
-				local lTab = langWin:Tab({ Title = dict.TabSettings, Icon = "languages", Locked = false })
-				local lSec = lTab:Section({ Title = dict.SecLanguage .. " (" .. verInfo.VersionTag .. ")", Icon = "globe", Opened = true })
-				lSec:Button({
-					Title = langLabel .. " • " .. verInfo.VersionTag,
-					Desc = dict.SeparateInfo,
-					Icon = "check-circle",
-					Callback = function() end,
-				})
-			end)
-		end
+		end))
 	end
 
 	local function refreshAllTexts()
 		if not alive then return end
 		setTitleSafe(uiElements.Tab, t("TabSettings"))
 		setTitleSafe(uiElements.SecColors, t("SecColors"))
-		setTitleSafe(uiElements.SearchGuiColor, t("SearchGuiColor"))
-		setPlaceholderSafe(uiElements.SearchGuiColor, t("SearchPlaceholder"))
 		setTitleSafe(uiElements.GuiColor, t("GuiColor"))
-		setTitleSafe(uiElements.SearchTextColor, t("SearchTextColor"))
-		setPlaceholderSafe(uiElements.SearchTextColor, t("SearchPlaceholder"))
 		setTitleSafe(uiElements.TextColor, t("TextColor"))
 		setTitleSafe(uiElements.SecLanguage, t("SecLanguage"))
-		setTitleSafe(uiElements.SearchLanguage, t("SearchLanguage"))
-		setPlaceholderSafe(uiElements.SearchLanguage, t("SearchPlaceholder"))
 		setTitleSafe(uiElements.Language, t("Language"))
 		setTitleSafe(uiElements.SecSound, t("SecSound"))
 		setTitleSafe(uiElements.MuteSound, t("MuteSound"))
@@ -806,7 +687,7 @@ local function Init(Window, WindUI)
 		end
 		setTitleSafe(uiElements.SecSave, t("SecSave"))
 		setTitleSafe(uiElements.AutoSave12, t("AutoSave12"))
-		setTitleSafe(uiElements.AutoSaveOnStart, t("AutoSaveOnStart"))
+		setTitleSafe(uiElements.RunSaveBtn, t("RunSaveBtn"))
 		setTitleSafe(uiElements.DeleteSavesBtn, t("DeleteSavesBtn"))
 		setTitleSafe(uiElements.SecUnload, t("SecUnload"))
 		setTitleSafe(uiElements.UnloadBtn, t("UnloadBtn"))
@@ -831,7 +712,6 @@ local function Init(Window, WindUI)
 				Label = State.LanguageLabel,
 			}
 			refreshAllTexts()
-			buildLanguageVersionGui(State.LanguageCode, State.LanguageLabel)
 			if State.AutoSave12s then
 				persistNow(true)
 			end
@@ -872,43 +752,27 @@ local function Init(Window, WindUI)
 	local SecColors = registerEl("SecColors", Tab:Section({ Title = t("SecColors"), Icon = "palette", Opened = true }))
 	local GuiColorDropdown, TextColorDropdown
 
-	registerEl("SearchGuiColor", SecColors:Input({
-		Title = t("SearchGuiColor"), Icon = "search", Placeholder = t("SearchPlaceholder"), Value = "",
-		Callback = function(txt)
-			if not alive then return end
-			setDropdownValuesSafe(GuiColorDropdown, getColorNames(txt), State.GuiColorName)
-		end,
-	}))
-
 	GuiColorDropdown = registerEl("GuiColor", SecColors:Dropdown({
-		Title = t("GuiColor"), Icon = "droplet", Values = getColorNames(""), Value = State.GuiColorName,
+		Title = t("GuiColor"), Icon = "droplet", Values = getColorNames(), Value = State.GuiColorName,
 		Callback = function(val)
 			if not alive or not initDone then return end
 			if type(val) == "table" then val = val[1] end
 			if type(val) == "string" and val ~= "" then
 				State.GuiColorName = val
-				applyVisualStyleAndColors(true, true)
+				applyVisualStyleAndColors()
 				if State.AutoSave12s then persistNow(true) end
 			end
 		end,
 	}))
 
-	registerEl("SearchTextColor", SecColors:Input({
-		Title = t("SearchTextColor"), Icon = "search", Placeholder = t("SearchPlaceholder"), Value = "",
-		Callback = function(txt)
-			if not alive then return end
-			setDropdownValuesSafe(TextColorDropdown, getColorNames(txt), State.TextColorName)
-		end,
-	}))
-
 	TextColorDropdown = registerEl("TextColor", SecColors:Dropdown({
-		Title = t("TextColor"), Icon = "type", Values = getColorNames(""), Value = State.TextColorName,
+		Title = t("TextColor"), Icon = "type", Values = getColorNames(), Value = State.TextColorName,
 		Callback = function(val)
 			if not alive or not initDone then return end
 			if type(val) == "table" then val = val[1] end
 			if type(val) == "string" and val ~= "" then
 				State.TextColorName = val
-				applyVisualStyleAndColors(false, true)
+				applyVisualStyleAndColors()
 				if State.AutoSave12s then persistNow(true) end
 			end
 		end,
@@ -917,16 +781,8 @@ local function Init(Window, WindUI)
 	local SecLanguage = registerEl("SecLanguage", Tab:Section({ Title = t("SecLanguage"), Icon = "languages", Opened = true }))
 	local LanguageDropdown
 
-	registerEl("SearchLanguage", SecLanguage:Input({
-		Title = t("SearchLanguage"), Icon = "search", Placeholder = t("SearchPlaceholder"), Value = "",
-		Callback = function(txt)
-			if not alive then return end
-			setDropdownValuesSafe(LanguageDropdown, getLanguageLabels(txt), State.LanguageLabel)
-		end,
-	}))
-
 	LanguageDropdown = registerEl("Language", SecLanguage:Dropdown({
-		Title = t("Language"), Icon = "globe", Values = getLanguageLabels(""), Value = State.LanguageLabel,
+		Title = t("Language"), Icon = "globe", Values = getLanguageLabels(), Value = State.LanguageLabel,
 		Callback = function(val)
 			if not alive or not initDone then return end
 			if type(val) == "table" then val = val[1] end
@@ -1052,68 +908,42 @@ local function Init(Window, WindUI)
 		Callback = function(v)
 			if not alive or not initDone then return end
 			State.AutoSave12s = v == true
-			if State.AutoSave12s then
-				persistNow(true)
-			else
-				persistNow(false)
-			end
+			persistNow(State.AutoSave12s)
 		end,
 	}))
 
-	registerEl("AutoSaveOnStart", SecSave:Toggle({
-		Title = t("AutoSaveOnStart"), Icon = "refresh-cw", Value = State.AutoSaveOnStart == true,
-		Callback = function(v)
-			if not alive or not initDone or togglingAutoStart then return end
-			togglingAutoStart = true
-
-			local enabled = v == true
-			if enabled then
-				local saved = readConfigFile()
-				local hasSave = (type(saved) == "table" and saved.HasCustomSave == true) or (State.HasCustomSave == true)
-				if not hasSave then
-					State.AutoSaveOnStart = false
-					togglingAutoStart = false
-					task.defer(function()
-						if alive then
-							setToggleSafe(uiElements.AutoSaveOnStart, false)
-							persistNow(false)
-							notifyMessage(t("NoSavedSettingsNotice"), t("SecSave"))
-						end
-					end)
-					return
-				end
-
-				State.AutoSaveOnStart = true
-				if type(saved) == "table" then
-					for k, val in pairs(saved) do
-						if k ~= "AutoSaveOnStart" and (State[k] ~= nil or k == "PendingLanguageCode" or k == "PendingLanguageLabel") then
-							State[k] = val
-						end
-					end
-					State.AutoSaveOnStart = true
-				end
-
-				task.defer(function()
-					if alive then
-						refreshAllTexts()
-						applyVisualStyleAndColors(false, false)
-						persistNow(false)
-					end
-					togglingAutoStart = false
-				end)
-			else
-				State.AutoSaveOnStart = false
-				applyDefaultSettingsOnly(State)
-
-				task.defer(function()
-					if alive then
-						refreshAllTexts()
-						applyVisualStyleAndColors(false, false)
-						persistNow(false)
-					end
-					togglingAutoStart = false
-				end)
+	registerEl("RunSaveBtn", SecSave:Button({
+		Title = t("RunSaveBtn"), Icon = "play",
+		Callback = function()
+			if not alive then return end
+			local saved = readConfigFile()
+			local hasSave = (type(saved) == "table" and saved.HasCustomSave == true) or (State.HasCustomSave == true)
+			if not hasSave then
+				notifyMessage(t("NoSavedSettingsNotice"), t("SecSave"))
+				return
 			end
+
+			if type(saved) == "table" then
+				for k, val in pairs(saved) do
+					if State[k] ~= nil or k == "PendingLanguageCode" or k == "PendingLanguageLabel" then
+						State[k] = val
+					end
+				end
+			end
+
+			setToggleSafe(uiElements.AutoSave12, State.AutoSave12s == true)
+			setToggleSafe(uiElements.MuteSound, State.MuteSound == true)
+			setToggleSafe(uiElements.ToggleYourSound, State.YourSoundEnabled == true)
+			setDropdownValuesSafe(GuiColorDropdown, getColorNames(), State.GuiColorName)
+			setDropdownValuesSafe(TextColorDropdown, getColorNames(), State.TextColorName)
+			setDropdownValuesSafe(LanguageDropdown, getLanguageLabels(), State.LanguageLabel)
+			setDropdownValuesSafe(YourSoundsDropdown, getYourSoundLabels(), State.SelectedSoundLabel)
+			refreshAllTexts()
+			applyVisualStyleAndColors()
+			EV.SavedSettings = State
+			EV.SettingsState = State
+			PublishEV()
+			notifyMessage(t("SaveLoadedNotice"), t("SecSave"))
 		end,
 	}))
 
@@ -1129,14 +959,14 @@ local function Init(Window, WindUI)
 				State[k] = val
 			end
 			setToggleSafe(uiElements.AutoSave12, false)
-			setToggleSafe(uiElements.AutoSaveOnStart, false)
 			setToggleSafe(uiElements.MuteSound, false)
 			setToggleSafe(uiElements.ToggleYourSound, false)
 			refreshAllTexts()
-			setDropdownValuesSafe(GuiColorDropdown, getColorNames(""), State.GuiColorName)
-			setDropdownValuesSafe(TextColorDropdown, getColorNames(""), State.TextColorName)
-			setDropdownValuesSafe(LanguageDropdown, getLanguageLabels(""), State.LanguageLabel)
-			applyVisualStyleAndColors(false, true)
+			setDropdownValuesSafe(GuiColorDropdown, getColorNames(), State.GuiColorName)
+			setDropdownValuesSafe(TextColorDropdown, getColorNames(), State.TextColorName)
+			setDropdownValuesSafe(LanguageDropdown, getLanguageLabels(), State.LanguageLabel)
+			setDropdownValuesSafe(YourSoundsDropdown, getYourSoundLabels(), State.SelectedSoundLabel)
+			applyVisualStyleAndColors()
 			PublishEV()
 			notifyMessage(t("SavesDeletedNotice"), t("SecSave"))
 		end,
@@ -1151,12 +981,19 @@ local function Init(Window, WindUI)
 		end,
 	}))
 
+	local pg = LocalPlayer and LocalPlayer:FindFirstChildOfClass("PlayerGui")
+	for _, container in ipairs({ CoreGui, pg }) do
+		if container then
+			hookClosePromptWatcher(container)
+		end
+	end
+
 	task.spawn(function()
 		while alive do
 			task.wait(0.35)
 			if not alive then break end
 			if State.GuiColorName == "Rainbow" or State.TextColorName == "Rainbow" then
-				applyVisualStyleAndColors(false, false)
+				applyVisualStyleAndColors()
 			end
 		end
 	end)
@@ -1170,7 +1007,7 @@ local function Init(Window, WindUI)
 	end)
 
 	refreshAllTexts()
-	applyVisualStyleAndColors(false, true)
+	applyVisualStyleAndColors()
 	initDone = true
 
 	local api = {
