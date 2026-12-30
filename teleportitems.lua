@@ -78,8 +78,8 @@ local ITEM_GROUPS = {
 		Items = {
 			"Log", "Chair", "Bolt", "Sheet Metal", "UFO Junk", "UFO Component",
 			"Broken Fan", "Old Radio", "Gears", "Broken Microwave", "Tyre",
-			"Metal Chair", "Old Car Engine", "Washing Machine", "Cultist Experiment",
-			"Cultist Prototype", "UFO Scrap", "Cultist Gem", "Gem of the Forest Fragment",
+			"Metal Chair", "Old Car Engine", "Washing Machine", "Cultist Gem",
+			"UFO Scrap", "Gem of the Forest Fragment",
 			"Gem of the Forest", "Raw Obsidiron Ore", "Scalding Obsidiron Ingot",
 			"Obsidiron Ingot", "Broken Obsidiron Ore",
 		},
@@ -149,7 +149,7 @@ local ITEM_GROUPS = {
 		Title = "Cultists",
 		Icon = "skull",
 		ButtonTitle = "Lista: Cultists",
-		RequireDeadCultist = true,
+		RequireAliveCultist = true,
 		Items = CULTIST_NAMES,
 	},
 	{
@@ -159,7 +159,7 @@ local ITEM_GROUPS = {
 		ButtonTitle = "Lista: Skóry zwierząt",
 		Items = {
 			"Bunny Foot", "Wolf Pelt", "Alpha Wolf Pelt", "Bear Pelt",
-			"Arctic Fox Pelt", "Polar Bear Pelt", "Scorpion Shell", "Cultist King Antler",
+			"Arctic Fox Pelt", "Polar Bear Pelt", "Scorpion Shell",
 			"Boar Tusks", "Blue Frog Legs", "Arctic Fox Skin", "Polar Bear Skin",
 			"Arctic Fox Fur", "Purple Fur Tuft", "Feathers",
 		},
@@ -180,7 +180,7 @@ local ITEM_GROUPS = {
 	{
 		Id = "meteors",
 		Title = "Bring Meteor Items",
-		Icon = "orbit",
+		Icon = "meteor",
 		ButtonTitle = "Lista: Meteor Items",
 		Items = {
 			"Meteor Shard", "Gold Shard", "Raw Obsidiron Ore",
@@ -650,17 +650,14 @@ local function isOversizedStructure(obj)
 	return false
 end
 
-local function isCultistDead(obj)
+local function isCultistAlive(obj)
 	if not obj or not obj.Parent then
 		return false
-	end
-	if matchesExactItemName(obj.Name, "Cultist Statue") then
-		return true
 	end
 
 	local deadAttr = obj:GetAttribute("Dead") or obj:GetAttribute("IsDead")
 	if deadAttr == true then
-		return true
+		return false
 	end
 
 	local hum = obj:IsA("Model") and obj:FindFirstChildOfClass("Humanoid") or nil
@@ -670,47 +667,111 @@ local function isCultistDead(obj)
 
 	if hum then
 		if hum.Health <= 0 then
-			return true
+			return false
 		end
 		local okState, state = pcall(function() return hum:GetState() end)
 		if okState and state == Enum.HumanoidStateType.Dead then
-			return true
+			return false
 		end
-		return false
+		return true
 	end
 
-	return true
+	return false
 end
 
-local function isCandidateItem(obj, char, allowCultists)
+local function isCandidateItem(obj, char, requireAliveCultist)
 	if not obj or not obj.Parent then return false end
 	if char and (obj == char or obj:IsDescendantOf(char)) then return false end
 	if hasBlockedAncestor(obj) or hasBlockedName(obj) or isOversizedStructure(obj) then
 		return false
 	end
 
+	if requireAliveCultist then
+		if obj:IsA("Model") then
+			return isCultistAlive(obj)
+		elseif obj:IsA("BasePart") and obj.Parent and obj.Parent:IsA("Model") then
+			return isCultistAlive(obj.Parent)
+		end
+		return false
+	end
+
 	if obj:IsA("Tool") then
 		return true
 	elseif obj:IsA("Model") then
-		local hum = obj:FindFirstChildOfClass("Humanoid")
-		if hum then
-			if allowCultists then
-				return isCultistDead(obj)
-			end
-			return false
-		end
+		if obj:FindFirstChildOfClass("Humanoid") then return false end
 		return obj.PrimaryPart ~= nil or obj:FindFirstChildWhichIsA("BasePart", true) ~= nil
 	elseif obj:IsA("BasePart") then
 		if obj.Name == "Baseplate" or obj.Name == "Terrain" or obj.Name == "Lava" then return false end
 		if obj.Parent and obj.Parent:IsA("Model") and obj.Parent:FindFirstChildOfClass("Humanoid") then
-			if allowCultists then
-				return isCultistDead(obj.Parent)
-			end
 			return false
 		end
 		return true
 	end
 	return false
+end
+
+local function applyEnternalVoidIcon(Window, WindUI)
+	local blackHoleIcon = "orbit"
+	pcall(function()
+		if type(Window) == "table" then
+			if typeof(Window.SetIcon) == "function" then
+				Window:SetIcon(blackHoleIcon)
+			end
+			if Window.Icon ~= nil then
+				Window.Icon = blackHoleIcon
+			end
+		end
+
+		local iconAsset = nil
+		if type(WindUI) == "table" and typeof(WindUI.GetIcon) == "function" then
+			local okIcon, got = pcall(WindUI.GetIcon, WindUI, blackHoleIcon)
+			if okIcon then
+				iconAsset = got
+			end
+		end
+
+		local function applyAssetToImage(imgObj)
+			if not (imgObj:IsA("ImageLabel") or imgObj:IsA("ImageButton")) then return end
+			if type(iconAsset) == "table" and iconAsset.Image then
+				imgObj.Image = iconAsset.Image
+				if iconAsset.ImageRectSize then
+					imgObj.ImageRectSize = iconAsset.ImageRectSize
+					imgObj.ImageRectOffset = iconAsset.ImageRectOffset or Vector2.zero
+				end
+			elseif typeof(iconAsset) == "string" and iconAsset ~= "" then
+				imgObj.Image = iconAsset
+			elseif typeof(imgObj.Image) == "string" and imgObj.Image:find("lucide://", 1, true) then
+				imgObj.Image = "lucide://" .. blackHoleIcon
+			end
+		end
+
+		local roots = {}
+		pcall(function() table.insert(roots, CoreGui) end)
+		local pg = LocalPlayer and LocalPlayer:FindFirstChildOfClass("PlayerGui")
+		if pg then table.insert(roots, pg) end
+
+		for _, root in ipairs(roots) do
+			for _, desc in ipairs(root:GetDescendants()) do
+				if (desc:IsA("TextLabel") or desc:IsA("TextButton")) and trimStr(desc.Text):lower():find("enternal-void", 1, true) then
+					local container = desc.Parent
+					if container then
+						for _, sibling in ipairs(container:GetDescendants()) do
+							if sibling:IsA("ImageLabel") or sibling:IsA("ImageButton") then
+								applyAssetToImage(sibling)
+							end
+						end
+						if container.Parent then
+							for _, parentChild in ipairs(container.Parent:GetChildren()) do
+								if parentChild:IsA("ImageLabel") or parentChild:IsA("ImageButton") then
+									applyAssetToImage(parentChild)
+								end
+							end
+						end
+					end
+				end
+			end
+		end
+	end)
 end
 
 local function getGuiAccentColor(Window, WindUI)
@@ -988,13 +1049,13 @@ local function Init(Window, WindUI, SignalAPI)
 		end
 	end
 
-	local function collectMatched(nameList, requireDeadCultist)
+	local function collectMatched(nameList, requireAliveCultist)
 		local char = LocalPlayer and LocalPlayer.Character
 		local matched = {}
 		local seen = {}
 
 		for _, obj in ipairs(workspace:GetDescendants()) do
-			if not seen[obj] and isCandidateItem(obj, char, requireDeadCultist == true) then
+			if not seen[obj] and isCandidateItem(obj, char, requireAliveCultist == true) then
 				for _, targetName in ipairs(nameList) do
 					if matchesExactItemName(obj.Name, targetName) then
 						local chosen = obj
@@ -1003,7 +1064,7 @@ local function Init(Window, WindUI, SignalAPI)
 								chosen = obj.Parent
 							end
 						end
-						if requireDeadCultist and not isCultistDead(chosen) then
+						if requireAliveCultist and not isCultistAlive(chosen) then
 							break
 						end
 						if not seen[chosen] and not isOversizedStructure(chosen) and not hasBlockedName(chosen) then
@@ -1018,7 +1079,7 @@ local function Init(Window, WindUI, SignalAPI)
 		return matched
 	end
 
-	local function runTeleport(nameList, requireDeadCultist)
+	local function runTeleport(nameList, requireAliveCultist)
 		closeSecondList()
 		local dict = getDict(Window, WindUI)
 		if not alive or type(nameList) ~= "table" or #nameList == 0 then
@@ -1027,7 +1088,7 @@ local function Init(Window, WindUI, SignalAPI)
 		end
 
 		boostSimulationRadius()
-		local matched = collectMatched(nameList, requireDeadCultist)
+		local matched = collectMatched(nameList, requireAliveCultist)
 		local maxCount = removeLimitEnabled and #matched or math.min(#matched, bringLimit)
 		local speedCfg = getSpeedConfig(selectedSpeed)
 		local movedCount = 0
@@ -1334,12 +1395,12 @@ local function Init(Window, WindUI, SignalAPI)
 			if not alive then return end
 			local marked = getMarkedList()
 			local q = type(getQuery) == "function" and getQuery() or ""
-			local reqDead = groupDef.RequireDeadCultist == true
+			local reqAlive = groupDef.RequireAliveCultist == true
 			closeSecondList()
 			if #marked > 0 then
-				runTeleport(marked, reqDead)
+				runTeleport(marked, reqAlive)
 			else
-				runTeleport(filterGroupItemsByPrefix(groupDef.Items, q), reqDead)
+				runTeleport(filterGroupItemsByPrefix(groupDef.Items, q), reqAlive)
 			end
 		end)
 
@@ -1362,6 +1423,8 @@ local function Init(Window, WindUI, SignalAPI)
 
 	local startDict, startLang = getDict(Window, WindUI)
 	activeLangCode = startLang
+
+	applyEnternalVoidIcon(Window, WindUI)
 
 	local Tab = resolveTab(Window, startDict.TabTitle)
 	if not Tab then return nil end
@@ -1504,11 +1567,11 @@ local function Init(Window, WindUI, SignalAPI)
 						table.insert(marked, n)
 					end
 				end
-				local reqDead = groupDef.RequireDeadCultist == true
+				local reqAlive = groupDef.RequireAliveCultist == true
 				if #marked > 0 then
-					runTeleport(marked, reqDead)
+					runTeleport(marked, reqAlive)
 				else
-					runTeleport(filterGroupItemsByPrefix(groupDef.Items, currentQuery), reqDead)
+					runTeleport(filterGroupItemsByPrefix(groupDef.Items, currentQuery), reqAlive)
 				end
 			end,
 		})
@@ -1535,6 +1598,7 @@ local function Init(Window, WindUI, SignalAPI)
 			if detectedCode ~= activeLangCode then
 				applyLanguageToUi()
 			end
+			applyEnternalVoidIcon(Window, WindUI)
 			if listGui and listGui.Parent then
 				local acc = getGuiAccentColor(Window, WindUI)
 				local darkPanel = Color3.new(acc.R * 0.28, acc.G * 0.28, acc.B * 0.28)
