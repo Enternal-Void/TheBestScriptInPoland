@@ -453,6 +453,19 @@ local function Init(Window, WindUI)
 		return nil
 	end
 
+	-- Blokada podwojnego uruchomienia w tym samym momencie (np. przy dwukliku)
+	if EV._InitRunning == true then
+		return EV.Modules.settings
+	end
+	EV._InitRunning = true
+
+	-- Jesli dziala poprzednia instancja ustawien, zamknij ja czysto przed utworzeniem nowej
+	if type(EV.Modules.settings) == "table" and typeof(EV.Modules.settings.Unload) == "function" then
+		pcall(function()
+			EV.Modules.settings.Unload(true)
+		end)
+	end
+
 	local State = loadInitialState()
 	EV.SettingsState = State
 	EV.SavedSettings = State
@@ -834,7 +847,7 @@ local function Init(Window, WindUI)
 		end
 	end
 
-	local function fullUnload()
+	local function fullUnload(keepWindowForReopen)
 		if not alive then return end
 		if State.AutoSave12s then
 			persistNow(true)
@@ -850,12 +863,15 @@ local function Init(Window, WindUI)
 			for key, feat in pairs(EV.ActiveFeatures) do destroySafe(feat); EV.ActiveFeatures[key] = nil end
 		end
 		if EV.LangWindow then destroySafe(EV.LangWindow); EV.LangWindow = nil end
-		destroySafe(Window)
-		if EV.Window == Window then EV.Window = nil end
+		if not keepWindowForReopen then
+			destroySafe(Window)
+			if EV.Window == Window then EV.Window = nil end
+		end
 		EV.Tabs.settings = nil
 		EV.TabRegistry.TabSettings = nil
 		EV.Modules.settings = nil
 		EV.ActiveUnload = nil
+		EV._InitRunning = false
 		PublishEV()
 	end
 
@@ -1093,7 +1109,7 @@ local function Init(Window, WindUI)
 	registerEl("UnloadBtn", SecUnload:Button({
 		Title = t("UnloadBtn"), Desc = t("UnloadDisclaimer"), Icon = "trash-2",
 		Callback = function()
-			fullUnload()
+			fullUnload(false)
 		end,
 	}))
 
@@ -1124,6 +1140,7 @@ local function Init(Window, WindUI)
 
 	refreshAllTexts()
 	initDone = true
+	EV._InitRunning = false
 	task.defer(function()
 		if alive and initDone then
 			applyVisualStyleAndColors(true)
