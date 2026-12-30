@@ -391,6 +391,65 @@ local function destroySafe(item)
 	end)
 end
 
+local function cleanupPreviousWindowsAndDuplicates(currentWindow)
+	local pg = LocalPlayer and LocalPlayer:FindFirstChildOfClass("PlayerGui")
+	for _, container in ipairs({ CoreGui, pg }) do
+		if container then
+			for _, child in ipairs(container:GetChildren()) do
+				if child:IsA("ScreenGui") and child.Name ~= "RobloxGui" and child.Name ~= "EnternalVoid_Notifications" then
+					local hasEVTitle = false
+					local settingsCount = 0
+					for _, desc in ipairs(child:GetDescendants()) do
+						if desc:IsA("TextLabel") or desc:IsA("TextButton") then
+							if desc.Text == "Enternal-Void" then
+								hasEVTitle = true
+							elseif desc.Text == "Settings" or desc.Text == "Ustawienia" then
+								settingsCount += 1
+							end
+						end
+					end
+					if hasEVTitle or settingsCount > 1 then
+						local isCurrent = false
+						if type(currentWindow) == "table" then
+							for _, fieldName in ipairs({ "Gui", "ScreenGui", "Root", "MainFrame", "Frame", "Instance", "Window" }) do
+								local c = currentWindow[fieldName]
+								if typeof(c) == "Instance" and (c == child or c:IsDescendantOf(child)) then
+									isCurrent = true
+									break
+								end
+							end
+						end
+						if not isCurrent then
+							pcall(function() child:Destroy() end)
+						end
+					end
+				end
+			end
+		end
+	end
+end
+
+local function pruneDuplicateSettingsTabs(root)
+	if not root then return end
+	pcall(function()
+		local seenSettingsButtons = {}
+		for _, desc in ipairs(root:GetDescendants()) do
+			if desc:IsA("TextButton") or desc:IsA("TextLabel") then
+				if desc.Text == "Settings" or desc.Text == "Ustawienia" then
+					local tabHolder = desc:FindFirstAncestorWhichIsA("Frame") or desc:FindFirstAncestorWhichIsA("CanvasGroup")
+					if tabHolder then
+						if seenSettingsButtons[desc.Parent] then
+							tabHolder:Destroy()
+						else
+							seenSettingsButtons[desc.Parent] = true
+						end
+					end
+				end
+			end
+		end
+	end)
+end
+
 local function loadInitialState()
 	local base = makeDefaultState()
 	local saved = readConfigFile()
@@ -436,6 +495,10 @@ local function createFallbackTab(Window, titleText)
 end
 
 local function resolveSettingsTab(Window, titleText)
+	if EV.Tabs and EV.Tabs.settings then
+		destroySafe(EV.Tabs.settings)
+		EV.Tabs.settings = nil
+	end
 	for _, methodName in ipairs({ "Tab", "AddTab", "CreateTab" }) do
 		local fn = Window[methodName]
 		if typeof(fn) == "function" then
@@ -453,18 +516,15 @@ local function Init(Window, WindUI)
 		return nil
 	end
 
-	-- Blokada podwojnego uruchomienia w tym samym momencie (np. przy dwukliku)
-	if EV._InitRunning == true then
-		return EV.Modules.settings
-	end
-	EV._InitRunning = true
-
 	-- Jesli dziala poprzednia instancja ustawien, zamknij ja czysto przed utworzeniem nowej
 	if type(EV.Modules.settings) == "table" and typeof(EV.Modules.settings.Unload) == "function" then
 		pcall(function()
 			EV.Modules.settings.Unload(true)
 		end)
 	end
+
+	-- Usuwa stare/duplikowane okna WindUI, zeby zostalo tylko aktualne okno
+	cleanupPreviousWindowsAndDuplicates(Window)
 
 	local State = loadInitialState()
 	EV.SettingsState = State
@@ -665,7 +725,7 @@ local function Init(Window, WindUI)
 				for _, child in ipairs(container:GetChildren()) do
 					if child:IsA("ScreenGui") and child ~= notifGui and child.Name ~= "RobloxGui" then
 						for _, desc in ipairs(child:GetDescendants()) do
-							if desc:IsA("TextLabel") and desc.Text == t("TabSettings") then
+							if desc:IsA("TextLabel") and (desc.Text == t("TabSettings") or desc.Text == "Enternal-Void") then
 								return child
 							end
 						end
@@ -709,6 +769,7 @@ local function Init(Window, WindUI)
 		if fullDescScan then
 			local root = getWindowGuiRoot()
 			if root then
+				pruneDuplicateSettingsTabs(root)
 				applyColorToGuiRoot(root, guiColor, textColor, bgSurface, bgElement)
 			end
 		end
@@ -736,61 +797,6 @@ local function Init(Window, WindUI)
 				end)
 			end
 		end)
-	end
-
-	local function isCloseTrigger(btn)
-		if not btn or not (btn:IsA("TextButton") or btn:IsA("ImageButton")) then return false end
-		local nameLower = tostring(btn.Name or ""):lower()
-		if nameLower == "close" or nameLower:find("close") or nameLower:find("exit") then
-			return true
-		end
-		if btn:IsA("TextButton") then
-			local txt = tostring(btn.Text or ""):lower():gsub("%s+", "")
-			if txt == "x" or txt == "×" or txt == "✕" then
-				return true
-			end
-		end
-		return false
-	end
-
-	local function hookClosePromptWatcher(root)
-		if not root then return end
-		track(root.DescendantAdded:Connect(function(desc)
-			if not alive then return end
-			if desc:IsA("TextButton") or desc:IsA("ImageButton") then
-				track(desc.MouseButton1Click:Connect(function()
-					if isCloseTrigger(desc) then
-						closePromptArmed = true
-						task.delay(2.5, function()
-							closePromptArmed = false
-						end)
-					end
-				end))
-			end
-
-			task.defer(function()
-				if not alive or not desc or not desc.Parent then return end
-				if desc:IsA("TextLabel") or desc:IsA("TextButton") then
-					local txt = tostring(desc.Text or ""):lower()
-					local isCloseQuestion = txt:find("close") or txt:find("exit") or txt:find("unload")
-						or txt:find("zamkn") or txt:find("wyj") or txt:find("pewn") or txt:find("sure") or txt:find("confirm")
-					if closePromptArmed or isCloseQuestion then
-						local modal = desc:FindFirstAncestorWhichIsA("CanvasGroup")
-							or desc:FindFirstAncestorWhichIsA("Frame")
-						if modal and modal.Size ~= UDim2.fromScale(1, 1) then
-							centerDialogGui(modal)
-							if isCloseQuestion then
-								closePromptArmed = false
-							end
-						end
-					end
-				elseif closePromptArmed and (desc:IsA("Frame") or desc:IsA("CanvasGroup")) then
-					if desc.Size ~= UDim2.fromScale(1, 1) then
-						centerDialogGui(desc)
-					end
-				end
-			end)
-		end))
 	end
 
 	local function refreshAllTexts()
@@ -847,7 +853,7 @@ local function Init(Window, WindUI)
 		end
 	end
 
-	local function fullUnload(keepWindowForReopen)
+	local function fullUnload(skipWindowDestroy)
 		if not alive then return end
 		if State.AutoSave12s then
 			persistNow(true)
@@ -863,19 +869,77 @@ local function Init(Window, WindUI)
 			for key, feat in pairs(EV.ActiveFeatures) do destroySafe(feat); EV.ActiveFeatures[key] = nil end
 		end
 		if EV.LangWindow then destroySafe(EV.LangWindow); EV.LangWindow = nil end
-		if not keepWindowForReopen then
+		if not skipWindowDestroy then
+			local root = getWindowGuiRoot()
+			if root then destroySafe(root) end
 			destroySafe(Window)
-			if EV.Window == Window then EV.Window = nil end
 		end
+		if EV.Window == Window then EV.Window = nil end
 		EV.Tabs.settings = nil
 		EV.TabRegistry.TabSettings = nil
 		EV.Modules.settings = nil
 		EV.ActiveUnload = nil
-		EV._InitRunning = false
 		PublishEV()
 	end
 
 	EV.ActiveUnload = fullUnload
+
+	local function isCloseTrigger(btn)
+		if not btn or not (btn:IsA("TextButton") or btn:IsA("ImageButton")) then return false end
+		local nameLower = tostring(btn.Name or ""):lower()
+		if nameLower == "close" or nameLower:find("close") or nameLower:find("exit") then
+			return true
+		end
+		if btn:IsA("TextButton") then
+			local txt = tostring(btn.Text or ""):lower():gsub("%s+", "")
+			if txt == "x" or txt == "×" or txt == "✕" then
+				return true
+			end
+		end
+		return false
+	end
+
+	local function hookClosePromptWatcher(root)
+		if not root then return end
+		track(root.DescendantAdded:Connect(function(desc)
+			if not alive then return end
+			if desc:IsA("TextButton") or desc:IsA("ImageButton") then
+				track(desc.MouseButton1Click:Connect(function()
+					if isCloseTrigger(desc) then
+						closePromptArmed = true
+						task.delay(0.25, function()
+							if alive then
+								fullUnload(false)
+							end
+						end)
+					end
+				end))
+			end
+
+			task.defer(function()
+				if not alive or not desc or not desc.Parent then return end
+				if desc:IsA("TextLabel") or desc:IsA("TextButton") then
+					local txt = tostring(desc.Text or ""):lower()
+					local isCloseQuestion = txt:find("close") or txt:find("exit") or txt:find("unload")
+						or txt:find("zamkn") or txt:find("wyj") or txt:find("pewn") or txt:find("sure") or txt:find("confirm")
+					if closePromptArmed or isCloseQuestion then
+						local modal = desc:FindFirstAncestorWhichIsA("CanvasGroup")
+							or desc:FindFirstAncestorWhichIsA("Frame")
+						if modal and modal.Size ~= UDim2.fromScale(1, 1) then
+							centerDialogGui(modal)
+							if isCloseQuestion then
+								closePromptArmed = false
+							end
+						end
+					end
+				elseif closePromptArmed and (desc:IsA("Frame") or desc:IsA("CanvasGroup")) then
+					if desc.Size ~= UDim2.fromScale(1, 1) then
+						centerDialogGui(desc)
+					end
+				end
+			end)
+		end))
+	end
 
 	local Tab = registerEl("Tab", resolveSettingsTab(Window, t("TabSettings")))
 	EV.Tabs.settings = Tab
@@ -1140,7 +1204,6 @@ local function Init(Window, WindUI)
 
 	refreshAllTexts()
 	initDone = true
-	EV._InitRunning = false
 	task.defer(function()
 		if alive and initDone then
 			applyVisualStyleAndColors(true)
