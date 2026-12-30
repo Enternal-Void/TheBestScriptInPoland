@@ -38,6 +38,19 @@ local TELEPORT_SPEEDS = {
 	"Ultra szybka",
 }
 
+local BLOCKED_ANCESTOR_NAMES = {
+	"map", "landmarks", "structures", "structure", "houses", "house",
+	"buildings", "building", "floors", "floor", "walls", "wall",
+	"roofs", "roof", "trees", "foliage", "environment", "terrain", "lighting",
+}
+
+local BLOCKED_NAME_KEYWORDS = {
+	"floor", "floors", "house", "wall", "walls", "roof", "roofs",
+	"ceiling", "cabin", "shack", "building", "structure", "platform",
+	"deck", "stair", "stairs", "door", "window", "bridge", "terrain",
+	"baseplate", "mainfire", "campfire", "crafting", "workbench",
+}
+
 local ITEM_GROUPS = {
 	{
 		Id = "crafting",
@@ -449,9 +462,54 @@ local function teleportItemToDestination(item, destName, heightOffset)
 	return okMove
 end
 
+local function hasBlockedAncestor(obj)
+	local cur = obj and obj.Parent
+	while cur and cur ~= workspace do
+		local lname = tostring(cur.Name):lower()
+		for _, blocked in ipairs(BLOCKED_ANCESTOR_NAMES) do
+			if lname == blocked or lname:find(blocked, 1, true) then
+				return true
+			end
+		end
+		cur = cur.Parent
+	end
+	return false
+end
+
+local function hasBlockedName(obj)
+	local lname = tostring(obj and obj.Name or ""):lower()
+	for _, kw in ipairs(BLOCKED_NAME_KEYWORDS) do
+		if lname:find(kw, 1, true) then
+			return true
+		end
+	end
+	return false
+end
+
+local function isOversizedStructure(obj)
+	if obj:IsA("BasePart") then
+		local sz = obj.Size
+		if sz.Magnitude > 35 or math.max(sz.X, sz.Y, sz.Z) > 16 then
+			return true
+		end
+	elseif obj:IsA("Model") then
+		local ok, _, sz = pcall(function() return obj:GetBoundingBox() end)
+		if ok and typeof(sz) == "Vector3" then
+			if sz.Magnitude > 38 or math.max(sz.X, sz.Y, sz.Z) > 18 then
+				return true
+			end
+		end
+	end
+	return false
+end
+
 local function isCandidateItem(obj, char)
 	if not obj or not obj.Parent then return false end
 	if char and (obj == char or obj:IsDescendantOf(char)) then return false end
+	if hasBlockedAncestor(obj) or hasBlockedName(obj) or isOversizedStructure(obj) then
+		return false
+	end
+
 	if obj:IsA("Tool") then
 		return true
 	elseif obj:IsA("Model") then
@@ -484,26 +542,6 @@ local function safeUiCall(fn, ...)
 	if typeof(fn) ~= "function" then return nil end
 	local ok, res = pcall(fn, ...)
 	return ok and res or nil
-end
-
-local function addToggleSafe(sec, opts)
-	if typeof(sec.Toggle) == "function" then
-		local tg = safeUiCall(sec.Toggle, sec, {
-			Title = opts.Title,
-			Icon = opts.Icon,
-			Value = opts.Value == true,
-			Default = opts.Value == true,
-			Callback = opts.Callback,
-		})
-		if tg then return tg end
-	end
-	return safeUiCall(sec.Checkbox, sec, {
-		Title = opts.Title,
-		Icon = opts.Icon,
-		Value = opts.Value == true,
-		Default = opts.Value == true,
-		Callback = opts.Callback,
-	})
 end
 
 local function addSliderSafe(sec, opts)
@@ -580,6 +618,26 @@ local function isPointInsideGui(guiObj, pt)
 		and pt.Y >= absPos.Y and pt.Y <= (absPos.Y + absSize.Y)
 end
 
+local function setButtonTitleSafe(btnObj, newTitle)
+	if not btnObj then return end
+	pcall(function()
+		if typeof(btnObj.SetTitle) == "function" then
+			btnObj:SetTitle(newTitle)
+			return
+		end
+		if typeof(btnObj.Set) == "function" then
+			btnObj:Set(newTitle)
+			return
+		end
+		if btnObj.Title ~= nil then
+			btnObj.Title = newTitle
+		end
+		if btnObj:IsA("TextButton") or btnObj:IsA("TextLabel") then
+			btnObj.Text = newTitle
+		end
+	end)
+end
+
 local function Init(Window, WindUI, SignalAPI)
 	if type(Window) ~= "table" then return nil end
 
@@ -587,9 +645,9 @@ local function Init(Window, WindUI, SignalAPI)
 	local selectedDestination = "Player"
 	local selectedSpeed = "Średnia"
 	local bringLimit = 1250
-	local removeLimitToggle = false
+	local removeLimitEnabled = false
 	local heightSliderY = 21
-	local antiVoidToggle = false
+	local antiVoidEnabled = false
 	local listGui = nil
 	local activeGroupId = nil
 	local outsideClickConn = nil
@@ -609,7 +667,7 @@ local function Init(Window, WindUI, SignalAPI)
 	local function cleanup()
 		if not alive then return end
 		alive = false
-		antiVoidToggle = false
+		antiVoidEnabled = false
 		closeSecondList()
 		EV.ActiveFeatures.ItemTeleport = nil
 	end
@@ -632,11 +690,11 @@ local function Init(Window, WindUI, SignalAPI)
 					if matchesExactItemName(obj.Name, targetName) then
 						local chosen = obj
 						if obj:IsA("BasePart") and obj.Parent and (obj.Parent:IsA("Model") or obj.Parent:IsA("Tool")) then
-							if matchesExactItemName(obj.Parent.Name, targetName) then
+							if matchesExactItemName(obj.Parent.Name, targetName) and not isOversizedStructure(obj.Parent) and not hasBlockedName(obj.Parent) then
 								chosen = obj.Parent
 							end
 						end
-						if not seen[chosen] then
+						if not seen[chosen] and not isOversizedStructure(chosen) and not hasBlockedName(chosen) then
 							seen[chosen] = true
 							table.insert(matched, chosen)
 						end
@@ -656,7 +714,7 @@ local function Init(Window, WindUI, SignalAPI)
 
 		boostSimulationRadius()
 		local matched = collectMatched(nameList)
-		local maxCount = removeLimitToggle and #matched or math.min(#matched, bringLimit)
+		local maxCount = removeLimitEnabled and #matched or math.min(#matched, bringLimit)
 		local speedCfg = getSpeedConfig(selectedSpeed)
 		local movedCount = 0
 
@@ -982,13 +1040,30 @@ local function Init(Window, WindUI, SignalAPI)
 		end,
 	})
 
-	addToggleSafe(SecSettings, {
-		Title = "Brak limitu przedmiotów",
+	local RemoveLimitButton
+	local function getRemoveLimitLabel()
+		return "Zdjęcie limitu teleportowania rzeczy: " .. (removeLimitEnabled and "ON" or "OFF")
+	end
+
+	RemoveLimitButton = safeUiCall(SecSettings.Button, SecSettings, {
+		Title = getRemoveLimitLabel(),
 		Icon = "unlock",
-		Value = false,
-		Callback = function(v)
+		Callback = function()
 			if not alive then return end
-			removeLimitToggle = v == true
+			removeLimitEnabled = not removeLimitEnabled
+			setButtonTitleSafe(RemoveLimitButton, getRemoveLimitLabel())
+			local inst = findButtonInstanceByTitle("Zdjęcie limitu teleportowania rzeczy: ON")
+				or findButtonInstanceByTitle("Zdjęcie limitu teleportowania rzeczy: OFF")
+			if inst then
+				for _, child in ipairs(inst:GetDescendants()) do
+					if child:IsA("TextLabel") or child:IsA("TextButton") then
+						local t = trimStr(child.Text)
+						if t:find("Zdjęcie limitu teleportowania rzeczy", 1, true) then
+							child.Text = getRemoveLimitLabel()
+						end
+					end
+				end
+			end
 		end,
 	})
 
@@ -1024,13 +1099,14 @@ local function Init(Window, WindUI, SignalAPI)
 		end,
 	})
 
-	addToggleSafe(SecSettings, {
-		Title = "Anti-Void-Items (Y <= -100 lub >= 140 -> Y25)",
+	local AntiVoidButton
+	AntiVoidButton = safeUiCall(SecSettings.Button, SecSettings, {
+		Title = "Anti-Void-Items (Y <= -100 lub >= 140 -> Y25): OFF",
 		Icon = "shield-alert",
-		Value = false,
-		Callback = function(v)
+		Callback = function()
 			if not alive then return end
-			antiVoidToggle = v == true
+			antiVoidEnabled = not antiVoidEnabled
+			setButtonTitleSafe(AntiVoidButton, "Anti-Void-Items (Y <= -100 lub >= 140 -> Y25): " .. (antiVoidEnabled and "ON" or "OFF"))
 		end,
 	})
 
@@ -1086,10 +1162,10 @@ local function Init(Window, WindUI, SignalAPI)
 		while alive do
 			task.wait(0.25)
 			if not alive then break end
-			if antiVoidToggle then
+			if antiVoidEnabled then
 				local char = LocalPlayer and LocalPlayer.Character
 				for _, obj in ipairs(workspace:GetDescendants()) do
-					if not alive or not antiVoidToggle then break end
+					if not alive or not antiVoidEnabled then break end
 					if isCandidateItem(obj, char) then
 						local pos = getItemPosition(obj)
 						if pos and (pos.Y <= -100 or pos.Y >= 140) then
