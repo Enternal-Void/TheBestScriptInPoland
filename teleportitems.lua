@@ -1,6 +1,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
 local CoreGui = game:GetService("CoreGui")
 
 local LocalPlayer = Players.LocalPlayer or Players.PlayerAdded:Wait()
@@ -51,6 +52,23 @@ local BLOCKED_NAME_KEYWORDS = {
 	"baseplate", "mainfire", "campfire", "crafting", "workbench",
 }
 
+local CULTIST_NAMES = {
+	"Melee Cultist",
+	"Crossbow Cultist",
+	"Juggernaut",
+	"Mega Cultist (Charging Up)",
+	"Mega Cultist (Normal)",
+	"Shadow Cultist",
+	"Darkstring Cultist",
+	"Brute Cultist",
+	"Resurrected Cultist",
+	"Resurrected Crossbow Cultist",
+	"Jungle Cultist",
+	"Trick or Treat Cultist",
+	"Cultist Statue",
+	"Cultist King",
+}
+
 local ITEM_GROUPS = {
 	{
 		Id = "crafting",
@@ -73,6 +91,7 @@ local ITEM_GROUPS = {
 		ButtonTitle = "Lista: Paliwo",
 		Items = {
 			"Log", "Chair", "Coal", "Fuel Canister", "Oil Barrel", "Corpse", "Biofuel",
+			"Reindeer Poop",
 		},
 	},
 	{
@@ -114,7 +133,7 @@ local ITEM_GROUPS = {
 			"Alien Armour", "Thorn Body", "Iron Body", "Laser Cannon", "Strong Flashlight",
 			"Ice Sword", "Tactical Shotgun", "Scythe", "Vampire Cloak", "Kunai",
 			"Infernal Helmet", "Polar Bear Hat", "Mammoth Helmet", "Dynamite",
-			"Impact Grenade", "Revolver", "Rifle", "Revolver Ammo", "Rifle Ammo",
+			"Impact Grenade", "Revolver", "Revolver Ammo", "Rifle Ammo",
 			"Good Sack", "Good Axe", "Frozen Shuriken", "Snowball", "Leather Body",
 			"Riot Shield", "Red Key", "Blue Key", "Yellow Key", "Grey Key", "Frog Key",
 			"Chili Seeds", "Flower Seeds", "Berry Seeds", "Firefly Seeds", "Old Rod",
@@ -124,6 +143,14 @@ local ITEM_GROUPS = {
 			"Katana", "Laser Shotgun", "Obsidiron Body", "Obsidiron Hammer", "Ray Gun",
 			"Trident", "Vampire Scythe",
 		},
+	},
+	{
+		Id = "cultists",
+		Title = "Cultists",
+		Icon = "skull",
+		ButtonTitle = "Lista: Cultists",
+		RequireDeadCultist = true,
+		Items = CULTIST_NAMES,
 	},
 	{
 		Id = "pelts",
@@ -503,7 +530,40 @@ local function isOversizedStructure(obj)
 	return false
 end
 
-local function isCandidateItem(obj, char)
+local function isCultistDead(obj)
+	if not obj or not obj.Parent then
+		return false
+	end
+	if matchesExactItemName(obj.Name, "Cultist Statue") then
+		return true
+	end
+
+	local deadAttr = obj:GetAttribute("Dead") or obj:GetAttribute("IsDead")
+	if deadAttr == true then
+		return true
+	end
+
+	local hum = obj:IsA("Model") and obj:FindFirstChildOfClass("Humanoid") or nil
+	if not hum and obj.Parent and obj.Parent:IsA("Model") then
+		hum = obj.Parent:FindFirstChildOfClass("Humanoid")
+	end
+
+	if hum then
+		if hum.Health <= 0 then
+			return true
+		end
+		local okState, state = pcall(function() return hum:GetState() end)
+		if okState and state == Enum.HumanoidStateType.Dead then
+			return true
+		end
+		return false
+	end
+
+	-- Jeśli obiekt nie ma żywego Humanoid, traktujemy go jako nieżywego/zwłoki/obiekt
+	return true
+end
+
+local function isCandidateItem(obj, char, allowCultists)
 	if not obj or not obj.Parent then return false end
 	if char and (obj == char or obj:IsDescendantOf(char)) then return false end
 	if hasBlockedAncestor(obj) or hasBlockedName(obj) or isOversizedStructure(obj) then
@@ -513,16 +573,105 @@ local function isCandidateItem(obj, char)
 	if obj:IsA("Tool") then
 		return true
 	elseif obj:IsA("Model") then
-		if obj:FindFirstChildOfClass("Humanoid") then return false end
+		local hum = obj:FindFirstChildOfClass("Humanoid")
+		if hum then
+			if allowCultists then
+				return isCultistDead(obj)
+			end
+			return false
+		end
 		return obj.PrimaryPart ~= nil or obj:FindFirstChildWhichIsA("BasePart", true) ~= nil
 	elseif obj:IsA("BasePart") then
 		if obj.Name == "Baseplate" or obj.Name == "Terrain" or obj.Name == "Lava" then return false end
 		if obj.Parent and obj.Parent:IsA("Model") and obj.Parent:FindFirstChildOfClass("Humanoid") then
+			if allowCultists then
+				return isCultistDead(obj.Parent)
+			end
 			return false
 		end
 		return true
 	end
 	return false
+end
+
+local function getGuiAccentColor(Window, WindUI)
+	local chosenColor = nil
+	pcall(function()
+		if type(EV.ThemeColor) == "Color3" then
+			chosenColor = EV.ThemeColor
+		elseif type(EV.AccentColor) == "Color3" then
+			chosenColor = EV.AccentColor
+		elseif type(Env.EV_ThemeColor) == "Color3" then
+			chosenColor = Env.EV_ThemeColor
+		elseif type(Window) == "table" then
+			if typeof(Window.AccentColor) == "Color3" then
+				chosenColor = Window.AccentColor
+			elseif type(Window.Theme) == "table" and typeof(Window.Theme.Accent) == "Color3" then
+				chosenColor = Window.Theme.Accent
+			end
+		end
+		if not chosenColor and type(WindUI) == "table" then
+			if typeof(WindUI.AccentColor) == "Color3" then
+				chosenColor = WindUI.AccentColor
+			elseif type(WindUI.Theme) == "table" and typeof(WindUI.Theme.Accent) == "Color3" then
+				chosenColor = WindUI.Theme.Accent
+			end
+		end
+	end)
+	if typeof(chosenColor) == "Color3" then
+		return chosenColor
+	end
+	return Color3.fromRGB(165, 45, 70)
+end
+
+local function sendTeleportNotification(WindUI, count, destName)
+	local msg = ("Przeniesiono %d przedmiotów do: %s"):format(tonumber(count) or 0, tostring(destName or "Player"))
+	local notified = false
+	pcall(function()
+		if type(WindUI) == "table" and typeof(WindUI.Notify) == "function" then
+			WindUI:Notify({
+				Title = "Teleportacja przedmiotów",
+				Content = msg,
+				Duration = 4,
+			})
+			notified = true
+		end
+	end)
+	if not notified then
+		pcall(function()
+			local sg = Instance.new("ScreenGui")
+			sg.Name = "EV_TeleportNotify"
+			sg.DisplayOrder = 999999
+			sg.IgnoreGuiInset = true
+			local okP = pcall(function() sg.Parent = CoreGui end)
+			if not okP then
+				local pg = LocalPlayer:FindFirstChildOfClass("PlayerGui")
+				if pg then sg.Parent = pg end
+			end
+			local frame = Instance.new("Frame")
+			frame.Size = UDim2.fromOffset(310, 44)
+			frame.Position = UDim2.new(0.5, -155, 0.12, 0)
+			frame.BackgroundColor3 = Color3.fromRGB(32, 8, 16)
+			frame.BackgroundTransparency = 0.1
+			frame.BorderSizePixel = 0
+			frame.Parent = sg
+			local corner = Instance.new("UICorner")
+			corner.CornerRadius = UDim.new(0, 10)
+			corner.Parent = frame
+			local lbl = Instance.new("TextLabel")
+			lbl.Size = UDim2.new(1, -16, 1, 0)
+			lbl.Position = UDim2.fromOffset(8, 0)
+			lbl.BackgroundTransparency = 1
+			lbl.Font = Enum.Font.GothamBold
+			lbl.TextSize = 13
+			lbl.TextColor3 = Color3.fromRGB(250, 242, 245)
+			lbl.Text = msg
+			lbl.Parent = frame
+			task.delay(3.5, function()
+				pcall(function() sg:Destroy() end)
+			end)
+		end)
+	end
 end
 
 local function resolveTab(Window, titleText)
@@ -651,12 +800,17 @@ local function Init(Window, WindUI, SignalAPI)
 	local listGui = nil
 	local activeGroupId = nil
 	local outsideClickConn = nil
+	local colorSyncConn = nil
 
 	local function closeSecondList()
 		activeGroupId = nil
 		if outsideClickConn then
 			pcall(function() outsideClickConn:Disconnect() end)
 			outsideClickConn = nil
+		end
+		if colorSyncConn then
+			pcall(function() colorSyncConn:Disconnect() end)
+			colorSyncConn = nil
 		end
 		if listGui and listGui.Parent then
 			pcall(function() listGui:Destroy() end)
@@ -679,13 +833,13 @@ local function Init(Window, WindUI, SignalAPI)
 		EV.OnScriptDisabled(cleanup)
 	end
 
-	local function collectMatched(nameList)
+	local function collectMatched(nameList, requireDeadCultist)
 		local char = LocalPlayer and LocalPlayer.Character
 		local matched = {}
 		local seen = {}
 
 		for _, obj in ipairs(workspace:GetDescendants()) do
-			if not seen[obj] and isCandidateItem(obj, char) then
+			if not seen[obj] and isCandidateItem(obj, char, requireDeadCultist == true) then
 				for _, targetName in ipairs(nameList) do
 					if matchesExactItemName(obj.Name, targetName) then
 						local chosen = obj
@@ -693,6 +847,9 @@ local function Init(Window, WindUI, SignalAPI)
 							if matchesExactItemName(obj.Parent.Name, targetName) and not isOversizedStructure(obj.Parent) and not hasBlockedName(obj.Parent) then
 								chosen = obj.Parent
 							end
+						end
+						if requireDeadCultist and not isCultistDead(chosen) then
+							break
 						end
 						if not seen[chosen] and not isOversizedStructure(chosen) and not hasBlockedName(chosen) then
 							seen[chosen] = true
@@ -706,19 +863,21 @@ local function Init(Window, WindUI, SignalAPI)
 		return matched
 	end
 
-	local function runTeleport(nameList)
+	local function runTeleport(nameList, requireDeadCultist)
 		closeSecondList()
 		if not alive or type(nameList) ~= "table" or #nameList == 0 then
+			sendTeleportNotification(WindUI, 0, selectedDestination)
 			return 0
 		end
 
 		boostSimulationRadius()
-		local matched = collectMatched(nameList)
+		local matched = collectMatched(nameList, requireDeadCultist)
 		local maxCount = removeLimitEnabled and #matched or math.min(#matched, bringLimit)
 		local speedCfg = getSpeedConfig(selectedSpeed)
 		local movedCount = 0
 
 		if maxCount == 0 then
+			sendTeleportNotification(WindUI, 0, selectedDestination)
 			return 0
 		end
 
@@ -744,6 +903,7 @@ local function Init(Window, WindUI, SignalAPI)
 				doneSignal.Event:Wait()
 			end
 			doneSignal:Destroy()
+			sendTeleportNotification(WindUI, movedCount, selectedDestination)
 			return movedCount
 		end
 
@@ -758,6 +918,7 @@ local function Init(Window, WindUI, SignalAPI)
 			end
 		end
 
+		sendTeleportNotification(WindUI, movedCount, selectedDestination)
 		return movedCount
 	end
 
@@ -786,7 +947,6 @@ local function Init(Window, WindUI, SignalAPI)
 		local box = Instance.new("Frame")
 		box.Size = UDim2.fromOffset(boxW, boxH)
 		box.Position = computeListPositionNearAnchor(anchorBtn, boxW, boxH)
-		box.BackgroundColor3 = Color3.fromRGB(48, 8, 18)
 		box.BackgroundTransparency = 0.05
 		box.BorderSizePixel = 0
 		box.Parent = sg
@@ -796,7 +956,6 @@ local function Init(Window, WindUI, SignalAPI)
 		boxCorner.Parent = box
 
 		local boxStroke = Instance.new("UIStroke")
-		boxStroke.Color = Color3.fromRGB(165, 45, 70)
 		boxStroke.Transparency = 0.45
 		boxStroke.Thickness = 1.2
 		boxStroke.Parent = box
@@ -804,14 +963,11 @@ local function Init(Window, WindUI, SignalAPI)
 		local searchInput = Instance.new("TextBox")
 		searchInput.Size = UDim2.new(1, -18, 0, 32)
 		searchInput.Position = UDim2.fromOffset(9, 9)
-		searchInput.BackgroundColor3 = Color3.fromRGB(32, 5, 12)
 		searchInput.BackgroundTransparency = 0.15
 		searchInput.BorderSizePixel = 0
 		searchInput.Font = Enum.Font.Gotham
 		searchInput.TextSize = 13
-		searchInput.TextColor3 = Color3.fromRGB(246, 240, 242)
 		searchInput.PlaceholderText = "Search..."
-		searchInput.PlaceholderColor3 = Color3.fromRGB(165, 130, 138)
 		searchInput.Text = type(getQuery) == "function" and getQuery() or ""
 		searchInput.ClearTextOnFocus = false
 		searchInput.Parent = box
@@ -821,7 +977,6 @@ local function Init(Window, WindUI, SignalAPI)
 		searchCorner.Parent = searchInput
 
 		local searchStroke = Instance.new("UIStroke")
-		searchStroke.Color = Color3.fromRGB(255, 180, 195)
 		searchStroke.Transparency = 0.75
 		searchStroke.Thickness = 1
 		searchStroke.Parent = searchInput
@@ -829,13 +984,11 @@ local function Init(Window, WindUI, SignalAPI)
 		local allRow = Instance.new("TextButton")
 		allRow.Size = UDim2.new(1, -18, 0, 30)
 		allRow.Position = UDim2.fromOffset(9, 47)
-		allRow.BackgroundColor3 = Color3.fromRGB(85, 16, 32)
 		allRow.BackgroundTransparency = 0.55
 		allRow.BorderSizePixel = 0
 		allRow.TextXAlignment = Enum.TextXAlignment.Left
 		allRow.Font = Enum.Font.GothamMedium
 		allRow.TextSize = 13
-		allRow.TextColor3 = Color3.fromRGB(248, 242, 244)
 		allRow.Text = "  ◯  All"
 		allRow.Parent = box
 
@@ -844,7 +997,6 @@ local function Init(Window, WindUI, SignalAPI)
 		allCorner.Parent = allRow
 
 		local allGlassStroke = Instance.new("UIStroke")
-		allGlassStroke.Color = Color3.fromRGB(255, 195, 210)
 		allGlassStroke.Transparency = 0.65
 		allGlassStroke.Thickness = 1
 		allGlassStroke.Parent = allRow
@@ -865,12 +1017,10 @@ local function Init(Window, WindUI, SignalAPI)
 		local tpBtn = Instance.new("TextButton")
 		tpBtn.Size = UDim2.new(1, -18, 0, 32)
 		tpBtn.Position = UDim2.new(0, 9, 1, -40)
-		tpBtn.BackgroundColor3 = Color3.fromRGB(115, 18, 38)
 		tpBtn.BackgroundTransparency = 0.1
 		tpBtn.BorderSizePixel = 0
 		tpBtn.Font = Enum.Font.GothamBold
 		tpBtn.TextSize = 13
-		tpBtn.TextColor3 = Color3.fromRGB(255, 245, 247)
 		tpBtn.Text = "Teleportuj zaznaczone"
 		tpBtn.Parent = box
 
@@ -879,16 +1029,54 @@ local function Init(Window, WindUI, SignalAPI)
 		tpCorner.Parent = tpBtn
 
 		local tpStroke = Instance.new("UIStroke")
-		tpStroke.Color = Color3.fromRGB(255, 195, 210)
 		tpStroke.Transparency = 0.45
 		tpStroke.Thickness = 1.1
 		tpStroke.Parent = tpBtn
 
+		local function syncPalette()
+			local acc = getGuiAccentColor(Window, WindUI)
+			local darkPanel = Color3.new(acc.R * 0.28, acc.G * 0.28, acc.B * 0.28)
+			local darkInput = Color3.new(acc.R * 0.18, acc.G * 0.18, acc.B * 0.18)
+			local brightText = Color3.fromRGB(248, 242, 245)
+			local placeholderText = Color3.new(
+				math.clamp(acc.R * 0.8 + 0.35, 0, 1),
+				math.clamp(acc.G * 0.8 + 0.35, 0, 1),
+				math.clamp(acc.B * 0.8 + 0.35, 0, 1)
+			)
+
+			box.BackgroundColor3 = darkPanel
+			boxStroke.Color = acc
+			searchInput.BackgroundColor3 = darkInput
+			searchInput.TextColor3 = brightText
+			searchInput.PlaceholderColor3 = placeholderText
+			searchStroke.Color = acc
+			allRow.BackgroundColor3 = Color3.new(acc.R * 0.45, acc.G * 0.45, acc.B * 0.45)
+			allRow.TextColor3 = brightText
+			allGlassStroke.Color = acc
+			tpBtn.BackgroundColor3 = Color3.new(acc.R * 0.65, acc.G * 0.65, acc.B * 0.65)
+			tpBtn.TextColor3 = brightText
+			tpStroke.Color = acc
+
+			for _, child in ipairs(listScroll:GetChildren()) do
+				if child:IsA("TextButton") then
+					child.TextColor3 = brightText
+					local st = child:FindFirstChildOfClass("UIStroke")
+					if st then
+						st.Color = acc
+					end
+				end
+			end
+		end
+
 		local function applyRowGlassStyle(btn, stroke, isSelected)
-			btn.BackgroundColor3 = isSelected and Color3.fromRGB(120, 22, 44) or Color3.fromRGB(48, 8, 18)
+			local acc = getGuiAccentColor(Window, WindUI)
+			btn.BackgroundColor3 = isSelected
+				and Color3.new(math.clamp(acc.R * 0.72, 0, 1), math.clamp(acc.G * 0.72, 0, 1), math.clamp(acc.B * 0.72, 0, 1))
+				or Color3.new(acc.R * 0.28, acc.G * 0.28, acc.B * 0.28)
 			btn.BackgroundTransparency = isSelected and 0.35 or 0.85
 			btn.Font = isSelected and Enum.Font.GothamMedium or Enum.Font.Gotham
-			stroke.Color = isSelected and Color3.fromRGB(255, 210, 220) or Color3.fromRGB(165, 45, 70)
+			btn.TextColor3 = Color3.fromRGB(248, 242, 245)
+			stroke.Color = acc
 			stroke.Transparency = isSelected and 0.25 or 0.75
 			stroke.Thickness = isSelected and 1.3 or 1
 		end
@@ -929,7 +1117,6 @@ local function Init(Window, WindUI, SignalAPI)
 				itemBtn.BorderSizePixel = 0
 				itemBtn.TextXAlignment = Enum.TextXAlignment.Left
 				itemBtn.TextSize = 13
-				itemBtn.TextColor3 = Color3.fromRGB(246, 238, 240)
 				itemBtn.Text = (isSel and "  ✓  " or "     ") .. itemName
 				itemBtn.Parent = listScroll
 
@@ -947,6 +1134,7 @@ local function Init(Window, WindUI, SignalAPI)
 					rebuildRows()
 				end)
 			end
+			syncPalette()
 		end
 
 		allRow.MouseButton1Click:Connect(function()
@@ -983,11 +1171,12 @@ local function Init(Window, WindUI, SignalAPI)
 			if not alive then return end
 			local marked = getMarkedList()
 			local q = type(getQuery) == "function" and getQuery() or ""
+			local reqDead = groupDef.RequireDeadCultist == true
 			closeSecondList()
 			if #marked > 0 then
-				runTeleport(marked)
+				runTeleport(marked, reqDead)
 			else
-				runTeleport(filterGroupItemsByPrefix(groupDef.Items, q))
+				runTeleport(filterGroupItemsByPrefix(groupDef.Items, q), reqDead)
 			end
 		end)
 
@@ -1004,7 +1193,18 @@ local function Init(Window, WindUI, SignalAPI)
 			end
 		end)
 
+		local elapsedColor = 0
+		colorSyncConn = RunService.RenderStepped:Connect(function(dt)
+			if not alive or not listGui then return end
+			elapsedColor += dt
+			if elapsedColor >= 0.08 then
+				elapsedColor = 0
+				syncPalette()
+			end
+		end)
+
 		rebuildRows()
+		syncPalette()
 	end
 
 	local Tab = resolveTab(Window, "Bring Stuff")
@@ -1149,10 +1349,11 @@ local function Init(Window, WindUI, SignalAPI)
 						table.insert(marked, n)
 					end
 				end
+				local reqDead = groupDef.RequireDeadCultist == true
 				if #marked > 0 then
-					runTeleport(marked)
+					runTeleport(marked, reqDead)
 				else
-					runTeleport(filterGroupItemsByPrefix(groupDef.Items, currentQuery))
+					runTeleport(filterGroupItemsByPrefix(groupDef.Items, currentQuery), reqDead)
 				end
 			end,
 		})
@@ -1166,7 +1367,7 @@ local function Init(Window, WindUI, SignalAPI)
 				local char = LocalPlayer and LocalPlayer.Character
 				for _, obj in ipairs(workspace:GetDescendants()) do
 					if not alive or not antiVoidEnabled then break end
-					if isCandidateItem(obj, char) then
+					if isCandidateItem(obj, char, false) then
 						local pos = getItemPosition(obj)
 						if pos and (pos.Y <= -100 or pos.Y >= 140) then
 							beginItemDrag(obj)
