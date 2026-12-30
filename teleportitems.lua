@@ -42,6 +42,9 @@ local ITEM_GROUPS = {
 	{
 		Id = "crafting",
 		Title = "1. Craftingu",
+		Icon = "hammer",
+		DropdownTitle = "Craftingu",
+		ActionTitle = "Teleportuj Craftingu",
 		Items = {
 			"Log", "Chair", "Bolt", "Sheet Metal", "UFO Junk", "UFO Component",
 			"Broken Fan", "Old Radio", "Gears", "Broken Microwave", "Tyre",
@@ -54,6 +57,11 @@ local ITEM_GROUPS = {
 	{
 		Id = "fuel",
 		Title = "2. Paliwo",
+		Icon = "flame",
+		DropdownTitle = "Paliwo",
+		ActionTitle = "Teleportuj Paliwo",
+		ExtraButtonTitle = "Teleportuj Drewno (Log)",
+		ExtraButtonItems = { "Log" },
 		Items = {
 			"Log", "Chair", "Coal", "Fuel Canister", "Oil Barrel", "Corpse", "Biofuel",
 		},
@@ -61,6 +69,9 @@ local ITEM_GROUPS = {
 	{
 		Id = "food",
 		Title = "3. Jedzenie",
+		Icon = "carrot",
+		DropdownTitle = "Jedzenie",
+		ActionTitle = "Teleportuj Jedzenie",
 		Items = {
 			"Apple", "Cake", "Cooked Steak", "Cooked Morsel", "Ribs", "Salmon",
 			"Cooked Salmon", "Cooked Ribs", "Mackerel", "Strawberry", "Cooked Mackerel",
@@ -77,6 +88,9 @@ local ITEM_GROUPS = {
 	{
 		Id = "bandages_medkits",
 		Title = "4. Bandaże i apteczki",
+		Icon = "heart-pulse",
+		DropdownTitle = "Bandaże i apteczki",
+		ActionTitle = "Teleportuj Bandaże i apteczki",
 		Items = {
 			"Bandage", "Medkit",
 		},
@@ -84,6 +98,9 @@ local ITEM_GROUPS = {
 	{
 		Id = "equipment",
 		Title = "5. Wyposażenie",
+		Icon = "sword",
+		DropdownTitle = "Wyposażenie",
+		ActionTitle = "Teleportuj Wyposażenie",
 		Items = {
 			"Happy’s Scythe", "Infernal Sword", "Infernal Sack", "Infernal Crossbow",
 			"Giant Sack", "Woodsman's Axe", "Strong Axe", "Corrupted Axe", "Chainsaw",
@@ -105,6 +122,9 @@ local ITEM_GROUPS = {
 	{
 		Id = "pelts",
 		Title = "6. Skóry zwierząt",
+		Icon = "feather",
+		DropdownTitle = "Skóry zwierząt",
+		ActionTitle = "Teleportuj Skóry zwierząt",
 		Items = {
 			"Bunny Foot", "Wolf Pelt", "Alpha Wolf Pelt", "Bear Pelt",
 			"Arctic Fox Pelt", "Polar Bear Pelt", "Scorpion Shell", "Cultist King Antler",
@@ -115,6 +135,9 @@ local ITEM_GROUPS = {
 	{
 		Id = "kids_items",
 		Title = "7. Kids items",
+		Icon = "sparkles",
+		DropdownTitle = "Kids items",
+		ActionTitle = "Teleportuj Kids items",
 		Items = {
 			"Dino Kid's Lunchbox", "Dino Kid's Yoyo", "Dino Kid Polaroid", "Dino Kid's Crayon",
 			"Squid Kid's Lunchbox", "Squid Kid's Pocket Watch", "Squid Kid's Squid Toy",
@@ -126,6 +149,9 @@ local ITEM_GROUPS = {
 	{
 		Id = "meteors",
 		Title = "8. Meteoryty",
+		Icon = "snowflake",
+		DropdownTitle = "Meteoryty",
+		ActionTitle = "Teleportuj Meteoryty",
 		Items = {
 			"Meteor Shard", "Gold Shard", "Raw Obsidiron Ore",
 			"Scalding Obsidiron Ingot", "Obsidiron Ingot", "Broken Obsidiron Ore",
@@ -147,17 +173,17 @@ end
 
 local function getSpeedConfig(speedName)
 	if speedName == "Ultra wolna" then
-		return { mode = "interval", perSec = 1, delay = 1.0 }
+		return { mode = "interval", delay = 1.0 }
 	elseif speedName == "Wolna" then
-		return { mode = "interval", perSec = 10, delay = 0.1 }
+		return { mode = "interval", delay = 0.1 }
 	elseif speedName == "Średnia" then
-		return { mode = "interval", perSec = 25, delay = 1 / 25 }
+		return { mode = "interval", delay = 1 / 25 }
 	elseif speedName == "Szybka" then
-		return { mode = "interval", perSec = 56, delay = 1 / 56 }
+		return { mode = "interval", delay = 1 / 56 }
 	elseif speedName == "Ultra szybka" then
-		return { mode = "instant", perSec = math.huge, delay = 0 }
+		return { mode = "instant", delay = 0 }
 	end
-	return { mode = "interval", perSec = 25, delay = 1 / 25 }
+	return { mode = "interval", delay = 1 / 25 }
 end
 
 local function getPlayerRoot()
@@ -231,18 +257,56 @@ local function getItemPosition(item)
 	return nil
 end
 
-local function preparePartForSpread(part, enableCollide)
-	if not part or not part:IsA("BasePart") then return end
+local function setItemCFrameDirect(item, cf)
+	if not item or not item.Parent then return false end
+	local okMove = false
 	pcall(function()
-		part.Anchored = false
-		if enableCollide ~= nil then
-			part.CanCollide = enableCollide
+		if item:IsA("BasePart") then
+			item.Anchored = false
+			item.CanCollide = true
+			item.CFrame = cf
+			item.AssemblyLinearVelocity = Vector3.zero
+			item.AssemblyAngularVelocity = Vector3.zero
+			okMove = true
+		elseif item:IsA("Model") then
+			for _, d in ipairs(item:GetDescendants()) do
+				if d:IsA("BasePart") then
+					d.Anchored = false
+					d.CanCollide = true
+					d.AssemblyLinearVelocity = Vector3.zero
+					d.AssemblyAngularVelocity = Vector3.zero
+				end
+			end
+			if typeof(item.PivotTo) == "function" then
+				item:PivotTo(cf)
+				okMove = true
+			elseif item.PrimaryPart then
+				item.PrimaryPart.CFrame = cf
+				okMove = true
+			else
+				local part = item:FindFirstChildWhichIsA("BasePart", true)
+				if part then
+					part.CFrame = cf
+					okMove = true
+				end
+			end
+		elseif item:IsA("Tool") then
+			for _, d in ipairs(item:GetDescendants()) do
+				if d:IsA("BasePart") then
+					d.Anchored = false
+					d.CanCollide = true
+					d.AssemblyLinearVelocity = Vector3.zero
+					d.AssemblyAngularVelocity = Vector3.zero
+				end
+			end
+			local handle = item:FindFirstChild("Handle") or item:FindFirstChildWhichIsA("BasePart", true)
+			if handle and handle:IsA("BasePart") then
+				handle.CFrame = cf
+				okMove = true
+			end
 		end
-		part.AssemblyLinearVelocity = Vector3.zero
-		part.AssemblyAngularVelocity = Vector3.zero
-		part.Velocity = Vector3.zero
-		part.RotVelocity = Vector3.zero
 	end)
+	return okMove
 end
 
 local function computeSpreadOffset(index)
@@ -255,103 +319,45 @@ local function computeSpreadOffset(index)
 	local posInRing = i - ringStart
 	local slotsInRing = math.max(1, ring * 8)
 	local angle = (posInRing / slotsInRing) * (math.pi * 2)
-	local radius = ring * 2.4
+	local radius = ring * 3.8
 	return Vector3.new(math.cos(angle) * radius, 0, math.sin(angle) * radius)
 end
 
-local function applyGentleRepulsionFromNearby(item, spreadPos)
-	task.delay(0.04, function()
-		if not item or not item.Parent then return end
-		pcall(function()
-			local center = getItemPosition(item) or spreadPos
-			local pushVec = Vector3.zero
-			for _, other in ipairs(workspace:GetDescendants()) do
-				if other ~= item and (other:IsA("BasePart") or other:IsA("Model") or other:IsA("Tool")) then
-					local char = LocalPlayer and LocalPlayer.Character
-					if not (char and (other == char or other:IsDescendantOf(char))) then
-						local otherPos = getItemPosition(other)
-						if otherPos then
-							local delta = center - otherPos
-							local horiz = Vector3.new(delta.X, 0, delta.Z)
-							local dist = horiz.Magnitude
-							if dist > 0.01 and dist < 2.2 then
-								pushVec += horiz.Unit * ((2.2 - dist) * 2.5)
+local function pushApartPlacedItems(placedItems)
+	if type(placedItems) ~= "table" or #placedItems < 2 then return end
+	local minDist = 3.6
+	for _ = 1, 8 do
+		task.wait(0.03)
+		for i = 1, #placedItems do
+			local a = placedItems[i]
+			local posA = getItemPosition(a)
+			if a and a.Parent and posA then
+				local totalPush = Vector3.zero
+				for j = 1, #placedItems do
+					if i ~= j then
+						local b = placedItems[j]
+						local posB = getItemPosition(b)
+						if b and b.Parent and posB then
+							local diff = Vector3.new(posA.X - posB.X, 0, posA.Z - posB.Z)
+							local dist = diff.Magnitude
+							if dist < minDist then
+								local dir = dist > 0.001 and diff.Unit or Vector3.new(
+									math.cos(i * 2.1 + j),
+									0,
+									math.sin(i * 2.1 + j)
+								).Unit
+								local overlap = (minDist - dist) * 0.65
+								totalPush += dir * overlap
 							end
 						end
 					end
 				end
-			end
-			if pushVec.Magnitude > 0.05 then
-				local clampedPush = Vector3.new(
-					math.clamp(pushVec.X, -8, 8),
-					0,
-					math.clamp(pushVec.Z, -8, 8)
-				)
-				if item:IsA("BasePart") then
-					item.AssemblyLinearVelocity = clampedPush
-				elseif item:IsA("Model") or item:IsA("Tool") then
-					for _, d in ipairs(item:GetDescendants()) do
-						if d:IsA("BasePart") then
-							d.AssemblyLinearVelocity = clampedPush
-						end
-					end
+				if totalPush.Magnitude > 0.02 then
+					setItemCFrameDirect(a, CFrame.new(posA + totalPush))
 				end
-			end
-		end)
-	end)
-end
-
-local function moveItemToCFrame(item, targetCf)
-	if not item or not item.Parent then return false end
-	boostSimulationRadius()
-	local moved = false
-	pcall(function()
-		if item:IsA("BasePart") then
-			preparePartForSpread(item, true)
-			item.CFrame = targetCf
-			preparePartForSpread(item, true)
-			moved = true
-		elseif item:IsA("Model") then
-			for _, d in ipairs(item:GetDescendants()) do
-				if d:IsA("BasePart") then
-					preparePartForSpread(d, true)
-				end
-			end
-			if typeof(item.PivotTo) == "function" then
-				item:PivotTo(targetCf)
-				moved = true
-			elseif item.PrimaryPart then
-				item.PrimaryPart.CFrame = targetCf
-				moved = true
-			else
-				local part = item:FindFirstChildWhichIsA("BasePart", true)
-				if part then
-					part.CFrame = targetCf
-					moved = true
-				end
-			end
-			for _, d in ipairs(item:GetDescendants()) do
-				if d:IsA("BasePart") then
-					preparePartForSpread(d, true)
-				end
-			end
-		elseif item:IsA("Tool") then
-			for _, d in ipairs(item:GetDescendants()) do
-				if d:IsA("BasePart") then
-					preparePartForSpread(d, true)
-				end
-			end
-			local handle = item:FindFirstChild("Handle") or item:FindFirstChildWhichIsA("BasePart", true)
-			if handle and handle:IsA("BasePart") then
-				handle.CFrame = targetCf
-				moved = true
 			end
 		end
-	end)
-	if moved then
-		applyGentleRepulsionFromNearby(item, targetCf.Position)
 	end
-	return moved
 end
 
 local function resolveTargetCFrame(destName, heightOffset, spreadIndex)
@@ -368,7 +374,7 @@ local function resolveTargetCFrame(destName, heightOffset, spreadIndex)
 		basePos = Vector3.new(20, baseY + yBoost, -6)
 	elseif destName == "Player" then
 		if root then
-			local front = root.CFrame * CFrame.new(0, 0, -4)
+			local front = root.CFrame * CFrame.new(0, 0, -5)
 			basePos = Vector3.new(front.X, root.Position.Y + yBoost, front.Z)
 		else
 			basePos = Vector3.new(0, yBoost, 0)
@@ -391,27 +397,26 @@ end
 
 local function teleportItemToDestination(item, destName, heightOffset, spreadIndex)
 	if not item or not item.Parent then
-		return false, "missing_item"
+		return false
 	end
+	boostSimulationRadius()
 
 	if destName == "Volcano" then
 		local lava = getVolcanoLava()
 		local remote = getLavaBurnRemote()
 		local usedRemote = false
 		if remote and lava and typeof(remote.InvokeServer) == "function" then
-			local okInvoke = pcall(function()
+			usedRemote = pcall(function()
 				remote:InvokeServer(item, lava)
 			end)
-			usedRemote = okInvoke
 		end
 		local cf = resolveTargetCFrame("Volcano", heightOffset, spreadIndex)
-		local okMove = moveItemToCFrame(item, cf)
-		return (usedRemote or okMove), "Volcano"
+		local okMove = setItemCFrameDirect(item, cf)
+		return (usedRemote or okMove)
 	end
 
 	local targetCf = resolveTargetCFrame(destName, heightOffset, spreadIndex)
-	local okMove = moveItemToCFrame(item, targetCf)
-	return okMove, destName
+	return setItemCFrameDirect(item, targetCf)
 end
 
 local function isCandidateItem(obj, char)
@@ -421,9 +426,7 @@ local function isCandidateItem(obj, char)
 		return true
 	elseif obj:IsA("Model") then
 		if obj:FindFirstChildOfClass("Humanoid") then return false end
-		if obj.PrimaryPart ~= nil or obj:FindFirstChildWhichIsA("BasePart", true) ~= nil then
-			return true
-		end
+		return obj.PrimaryPart ~= nil or obj:FindFirstChildWhichIsA("BasePart", true) ~= nil
 	elseif obj:IsA("BasePart") then
 		if obj.Name == "Baseplate" or obj.Name == "Terrain" or obj.Name == "Lava" then return false end
 		if obj.Parent and obj.Parent:IsA("Model") and obj.Parent:FindFirstChildOfClass("Humanoid") then
@@ -438,31 +441,40 @@ local function trimStr(s)
 	return tostring(s or ""):match("^%s*(.-)%s*$") or ""
 end
 
-local function matchesExactOrCaseName(objName, selectedName)
-	local a = trimStr(objName)
-	local b = trimStr(selectedName)
-	if a == "" or b == "" then return false end
-	return a:lower() == b:lower()
+-- Dokładne dopasowanie nazwy przedmiotu (tylko rzeczy nazywające się dokładnie tak jak na liście)
+local function matchesExactItemName(objName, targetName)
+	local a = trimStr(objName):lower()
+	local b = trimStr(targetName):lower()
+	return a ~= "" and b ~= "" and a == b
 end
 
--- Łapie WYŁĄCZNIE nazwy zaczynające się od wpisanych liter (od 1 litery wzwyż); ALL / puste -> wszystkie z listy
-local function filterGroupItems(items, query)
+-- Wyszukiwarka na liście: wyłącznie początek nazwy itemu (lub "All" / "ALL")
+local function filterGroupItemsByPrefix(items, query)
 	local q = trimStr(query)
 	if q == "" or q:upper() == "ALL" then
 		local copy = {}
 		for _, v in ipairs(items) do table.insert(copy, v) end
-		return copy, true
+		return copy
 	end
 
 	local qLower = q:lower()
-	local prefixMatches = {}
+	local result = {}
 	for _, name in ipairs(items) do
-		local nLower = tostring(name):lower()
-		if nLower:sub(1, #qLower) == qLower then
-			table.insert(prefixMatches, name)
+		if tostring(name):lower():sub(1, #qLower) == qLower then
+			table.insert(result, name)
 		end
 	end
-	return prefixMatches, false
+	return result
+end
+
+local function formatMarkedPreview(markedList)
+	if type(markedList) ~= "table" or #markedList == 0 then
+		return "All"
+	end
+	if #markedList == 1 then
+		return markedList[1]
+	end
+	return tostring(markedList[1]) .. ",..."
 end
 
 local function resolveTab(Window, titleText)
@@ -481,8 +493,7 @@ end
 local function safeUiCall(fn, ...)
 	if typeof(fn) ~= "function" then return nil end
 	local ok, res = pcall(fn, ...)
-	if ok then return res end
-	return nil
+	return ok and res or nil
 end
 
 local function addSliderSafe(sec, opts)
@@ -517,29 +528,23 @@ local function Init(Window, WindUI, SignalAPI)
 	local pickerGui = nil
 	local notifGui = nil
 
-	local function sendTeleportCountNotification(teleportedCount, destName)
+	local function notifyCount(count, dest)
 		if not alive then return end
-		local msg = string.format("Przeteleportowano %d itemów -> %s", tonumber(teleportedCount) or 0, tostring(destName or ""))
-		local title = "Item Teleport"
-
+		local msg = string.format("Przeteleportowano %d itemów -> %s", tonumber(count) or 0, tostring(dest or ""))
 		if type(EV.Notify) == "function" then
-			pcall(function()
-				EV.Notify(msg, title)
-			end)
+			pcall(function() EV.Notify(msg, "Item Teleport") end)
 			return
 		end
-
 		if WindUI and typeof(WindUI.Notify) == "function" then
 			pcall(function()
 				WindUI:Notify({
-					Title = title,
+					Title = "Item Teleport",
 					Content = msg,
 					Icon = "package-check",
 					Duration = 4,
 				})
 			end)
 		end
-
 		pcall(function()
 			if not notifGui or not notifGui.Parent then
 				local sg = Instance.new("ScreenGui")
@@ -555,12 +560,10 @@ local function Init(Window, WindUI, SignalAPI)
 				notifGui = sg
 			end
 			if not notifGui then return end
-
 			local card = Instance.new("Frame")
-			card.Name = "EV_TeleportCountCard"
 			card.Size = UDim2.fromOffset(350, 72)
 			card.Position = UDim2.new(1, -366, 1, -92)
-			card.BackgroundColor3 = Color3.fromRGB(20, 24, 34)
+			card.BackgroundColor3 = Color3.fromRGB(26, 8, 14)
 			card.BorderSizePixel = 0
 			card.Parent = notifGui
 
@@ -569,8 +572,8 @@ local function Init(Window, WindUI, SignalAPI)
 			corner.Parent = card
 
 			local stroke = Instance.new("UIStroke")
-			stroke.Color = Color3.fromRGB(130, 18, 34)
-			stroke.Thickness = 1.5
+			stroke.Color = Color3.fromRGB(145, 24, 42)
+			stroke.Thickness = 1.4
 			stroke.Parent = card
 
 			local titleLbl = Instance.new("TextLabel")
@@ -580,8 +583,8 @@ local function Init(Window, WindUI, SignalAPI)
 			titleLbl.TextXAlignment = Enum.TextXAlignment.Left
 			titleLbl.Font = Enum.Font.GothamBold
 			titleLbl.TextSize = 13
-			titleLbl.TextColor3 = Color3.fromRGB(240, 244, 252)
-			titleLbl.Text = title
+			titleLbl.TextColor3 = Color3.fromRGB(248, 240, 242)
+			titleLbl.Text = "Item Teleport"
 			titleLbl.Parent = card
 
 			local bodyLbl = Instance.new("TextLabel")
@@ -592,7 +595,7 @@ local function Init(Window, WindUI, SignalAPI)
 			bodyLbl.TextYAlignment = Enum.TextYAlignment.Top
 			bodyLbl.Font = Enum.Font.Gotham
 			bodyLbl.TextSize = 12
-			bodyLbl.TextColor3 = Color3.fromRGB(210, 218, 232)
+			bodyLbl.TextColor3 = Color3.fromRGB(220, 205, 210)
 			bodyLbl.Text = msg
 			bodyLbl.Parent = card
 
@@ -600,7 +603,7 @@ local function Init(Window, WindUI, SignalAPI)
 		end)
 	end
 
-	local function closePickerPanel()
+	local function closePicker()
 		if pickerGui and pickerGui.Parent then
 			pcall(function() pickerGui:Destroy() end)
 		end
@@ -611,7 +614,7 @@ local function Init(Window, WindUI, SignalAPI)
 		if not alive then return end
 		alive = false
 		antiVoidToggle = false
-		closePickerPanel()
+		closePicker()
 		if notifGui and notifGui.Parent then
 			pcall(function() notifGui:Destroy() end)
 		end
@@ -626,7 +629,7 @@ local function Init(Window, WindUI, SignalAPI)
 		EV.OnScriptDisabled(cleanup)
 	end
 
-	local function collectMatchedObjects(nameList)
+	local function collectMatched(nameList)
 		local char = LocalPlayer and LocalPlayer.Character
 		local matched = {}
 		local seen = {}
@@ -634,10 +637,10 @@ local function Init(Window, WindUI, SignalAPI)
 		for _, obj in ipairs(workspace:GetDescendants()) do
 			if not seen[obj] and isCandidateItem(obj, char) then
 				for _, targetName in ipairs(nameList) do
-					if matchesExactOrCaseName(obj.Name, targetName) then
+					if matchesExactItemName(obj.Name, targetName) then
 						local chosen = obj
 						if obj:IsA("BasePart") and obj.Parent and (obj.Parent:IsA("Model") or obj.Parent:IsA("Tool")) then
-							if matchesExactOrCaseName(obj.Parent.Name, targetName) then
+							if matchesExactItemName(obj.Parent.Name, targetName) then
 								chosen = obj.Parent
 							end
 						end
@@ -650,75 +653,79 @@ local function Init(Window, WindUI, SignalAPI)
 				end
 			end
 		end
-
 		return matched
 	end
 
-	local function runTeleportForNames(nameList)
+	local function runTeleport(nameList)
 		if not alive or type(nameList) ~= "table" or #nameList == 0 then
-			sendTeleportCountNotification(0, selectedDestination)
+			notifyCount(0, selectedDestination)
 			return 0
 		end
 
 		boostSimulationRadius()
-		local matchedObjects = collectMatchedObjects(nameList)
-		local maxCount = removeLimitToggle and #matchedObjects or math.min(#matchedObjects, bringLimit)
+		local matched = collectMatched(nameList)
+		local maxCount = removeLimitToggle and #matched or math.min(#matched, bringLimit)
 		local speedCfg = getSpeedConfig(selectedSpeed)
 		local movedCount = 0
+		local placedList = {}
+
+		if maxCount == 0 then
+			notifyCount(0, selectedDestination)
+			return 0
+		end
 
 		if speedCfg.mode == "instant" then
 			local doneSignal = Instance.new("BindableEvent")
-			local completedTasks = 0
-			if maxCount == 0 then
-				doneSignal:Destroy()
-				sendTeleportCountNotification(0, selectedDestination)
-				return 0
-			end
+			local finished = 0
 			for i = 1, maxCount do
 				if not alive then break end
-				local inst = matchedObjects[i]
+				local inst = matched[i]
 				local idx = i
 				task.spawn(function()
 					if alive and inst and inst.Parent then
-						local okMove = teleportItemToDestination(inst, selectedDestination, heightSliderY, idx)
-						if okMove then
+						if teleportItemToDestination(inst, selectedDestination, heightSliderY, idx) then
 							movedCount += 1
+							table.insert(placedList, inst)
 						end
 					end
-					completedTasks += 1
-					if completedTasks >= maxCount then
+					finished += 1
+					if finished >= maxCount then
 						doneSignal:Fire()
 					end
 				end)
 			end
-			if completedTasks < maxCount then
+			if finished < maxCount then
 				doneSignal.Event:Wait()
 			end
 			doneSignal:Destroy()
-			sendTeleportCountNotification(movedCount, selectedDestination)
+			task.spawn(function()
+				pushApartPlacedItems(placedList)
+			end)
+			notifyCount(movedCount, selectedDestination)
 			return movedCount
 		end
 
 		for i = 1, maxCount do
 			if not alive then break end
-			local inst = matchedObjects[i]
-			if inst then
-				local okMove = teleportItemToDestination(inst, selectedDestination, heightSliderY, i)
-				if okMove then
-					movedCount += 1
-				end
-				if i < maxCount and speedCfg.delay > 0 then
-					task.wait(speedCfg.delay)
-				end
+			local inst = matched[i]
+			if inst and teleportItemToDestination(inst, selectedDestination, heightSliderY, i) then
+				movedCount += 1
+				table.insert(placedList, inst)
+			end
+			if i < maxCount and speedCfg.delay > 0 then
+				task.wait(speedCfg.delay)
 			end
 		end
 
-		sendTeleportCountNotification(movedCount, selectedDestination)
+		task.spawn(function()
+			pushApartPlacedItems(placedList)
+		end)
+		notifyCount(movedCount, selectedDestination)
 		return movedCount
 	end
 
-	local function openExpandableGroupPicker(groupDef, initialSelected, onChangeMarks, onConfirmSelection)
-		closePickerPanel()
+	local function openGroupPicker(groupDef, initialMarked, onMarksChanged, onConfirm)
+		closePicker()
 
 		local sg = Instance.new("ScreenGui")
 		sg.Name = "EV_ExpandableItemPicker"
@@ -733,31 +740,28 @@ local function Init(Window, WindUI, SignalAPI)
 		pickerGui = sg
 
 		local selectedSet = {}
-		if type(initialSelected) == "table" then
-			for _, name in ipairs(initialSelected) do
-				selectedSet[name] = true
+		if type(initialMarked) == "table" then
+			for _, n in ipairs(initialMarked) do
+				selectedSet[n] = true
 			end
 		end
-		local currentSearch = ""
+		local query = ""
 
-		local function syncMarks()
-			if type(onChangeMarks) == "function" then
-				local markedList = {}
-				for _, name in ipairs(groupDef.Items) do
-					if selectedSet[name] then
-						table.insert(markedList, name)
-					end
+		local function pushMarks()
+			if type(onMarksChanged) == "function" then
+				local arr = {}
+				for _, n in ipairs(groupDef.Items) do
+					if selectedSet[n] then table.insert(arr, n) end
 				end
-				onChangeMarks(markedList)
+				onMarksChanged(arr)
 			end
 		end
 
 		local panel = Instance.new("Frame")
-		panel.Name = "PickerPanel"
-		panel.Size = UDim2.fromOffset(300, 460)
-		panel.Position = UDim2.new(0.5, -150, 0.5, -230)
-		panel.BackgroundColor3 = Color3.fromRGB(54, 10, 20)
-		panel.BackgroundTransparency = 0.05
+		panel.Size = UDim2.fromOffset(284, 452)
+		panel.Position = UDim2.new(0.5, -142, 0.5, -226)
+		panel.BackgroundColor3 = Color3.fromRGB(48, 8, 18)
+		panel.BackgroundTransparency = 0.03
 		panel.BorderSizePixel = 0
 		panel.Parent = sg
 
@@ -765,13 +769,18 @@ local function Init(Window, WindUI, SignalAPI)
 		panelCorner.CornerRadius = UDim.new(0, 12)
 		panelCorner.Parent = panel
 
+		local panelStroke = Instance.new("UIStroke")
+		panelStroke.Color = Color3.fromRGB(130, 22, 38)
+		panelStroke.Thickness = 1.2
+		panelStroke.Parent = panel
+
 		local searchBox = Instance.new("TextBox")
-		searchBox.Size = UDim2.new(1, -24, 0, 36)
-		searchBox.Position = UDim2.fromOffset(12, 12)
-		searchBox.BackgroundColor3 = Color3.fromRGB(36, 6, 13)
+		searchBox.Size = UDim2.new(1, -20, 0, 36)
+		searchBox.Position = UDim2.fromOffset(10, 10)
+		searchBox.BackgroundColor3 = Color3.fromRGB(30, 4, 10)
 		searchBox.BorderSizePixel = 0
 		searchBox.Font = Enum.Font.Gotham
-		searchBox.TextSize = 15
+		searchBox.TextSize = 14
 		searchBox.TextColor3 = Color3.fromRGB(246, 240, 242)
 		searchBox.PlaceholderText = "Search..."
 		searchBox.PlaceholderColor3 = Color3.fromRGB(165, 130, 138)
@@ -784,137 +793,139 @@ local function Init(Window, WindUI, SignalAPI)
 		searchCorner.Parent = searchBox
 
 		local closeBtn = Instance.new("TextButton")
-		closeBtn.Size = UDim2.fromOffset(24, 24)
-		closeBtn.Position = UDim2.new(1, -28, 0, 4)
+		closeBtn.Size = UDim2.fromOffset(22, 22)
+		closeBtn.Position = UDim2.new(1, -24, 0, 2)
 		closeBtn.BackgroundTransparency = 1
 		closeBtn.Font = Enum.Font.GothamBold
-		closeBtn.TextSize = 14
+		closeBtn.TextSize = 13
 		closeBtn.TextColor3 = Color3.fromRGB(215, 190, 196)
 		closeBtn.Text = "✕"
 		closeBtn.Parent = panel
-		closeBtn.MouseButton1Click:Connect(closePickerPanel)
+		closeBtn.MouseButton1Click:Connect(closePicker)
 
-		local allRowBtn = Instance.new("TextButton")
-		allRowBtn.Size = UDim2.new(1, -24, 0, 32)
-		allRowBtn.Position = UDim2.fromOffset(12, 54)
-		allRowBtn.BackgroundColor3 = Color3.fromRGB(78, 14, 28)
-		allRowBtn.BackgroundTransparency = 0.25
-		allRowBtn.BorderSizePixel = 0
-		allRowBtn.TextXAlignment = Enum.TextXAlignment.Left
-		allRowBtn.Font = Enum.Font.GothamMedium
-		allRowBtn.TextSize = 14
-		allRowBtn.TextColor3 = Color3.fromRGB(246, 240, 242)
-		allRowBtn.Text = "  All"
-		allRowBtn.Parent = panel
+		local allBtn = Instance.new("TextButton")
+		allBtn.Size = UDim2.new(1, -20, 0, 32)
+		allBtn.Position = UDim2.fromOffset(10, 52)
+		allBtn.BackgroundColor3 = Color3.fromRGB(76, 13, 27)
+		allBtn.BackgroundTransparency = 0.2
+		allBtn.BorderSizePixel = 0
+		allBtn.TextXAlignment = Enum.TextXAlignment.Left
+		allBtn.Font = Enum.Font.GothamMedium
+		allBtn.TextSize = 14
+		allBtn.TextColor3 = Color3.fromRGB(246, 240, 242)
+		allBtn.Text = "  All"
+		allBtn.Parent = panel
 
-		local allRowCorner = Instance.new("UICorner")
-		allRowCorner.CornerRadius = UDim.new(0, 6)
-		allRowCorner.Parent = allRowBtn
+		local allCorner = Instance.new("UICorner")
+		allCorner.CornerRadius = UDim.new(0, 6)
+		allCorner.Parent = allBtn
 
-		local listScroll = Instance.new("ScrollingFrame")
-		listScroll.Size = UDim2.new(1, -24, 1, -138)
-		listScroll.Position = UDim2.fromOffset(12, 92)
-		listScroll.BackgroundTransparency = 1
-		listScroll.ScrollBarThickness = 4
-		listScroll.CanvasSize = UDim2.fromOffset(0, 0)
-		listScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
-		listScroll.Parent = panel
+		local scroll = Instance.new("ScrollingFrame")
+		scroll.Size = UDim2.new(1, -20, 1, -138)
+		scroll.Position = UDim2.fromOffset(10, 90)
+		scroll.BackgroundTransparency = 1
+		scroll.ScrollBarThickness = 4
+		scroll.CanvasSize = UDim2.fromOffset(0, 0)
+		scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+		scroll.Parent = panel
 
-		local listLayout = Instance.new("UIListLayout")
-		listLayout.Padding = UDim.new(0, 3)
-		listLayout.Parent = listScroll
+		local layout = Instance.new("UIListLayout")
+		layout.Padding = UDim.new(0, 3)
+		layout.Parent = scroll
 
-		local confirmBtn = Instance.new("TextButton")
-		confirmBtn.Size = UDim2.new(1, -24, 0, 34)
-		confirmBtn.Position = UDim2.new(0, 12, 1, -42)
-		confirmBtn.BackgroundColor3 = Color3.fromRGB(130, 18, 34)
-		confirmBtn.BorderSizePixel = 0
-		confirmBtn.Font = Enum.Font.GothamBold
-		confirmBtn.TextSize = 13
-		confirmBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
-		confirmBtn.Text = "Teleportuj zaznaczone"
-		confirmBtn.Parent = panel
+		local teleBtn = Instance.new("TextButton")
+		teleBtn.Size = UDim2.new(1, -20, 0, 34)
+		teleBtn.Position = UDim2.new(0, 10, 1, -42)
+		teleBtn.BackgroundColor3 = Color3.fromRGB(132, 18, 36)
+		teleBtn.BorderSizePixel = 0
+		teleBtn.Font = Enum.Font.GothamBold
+		teleBtn.TextSize = 13
+		teleBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+		teleBtn.Text = "Teleportuj zaznaczone"
+		teleBtn.Parent = panel
 
-		local confirmCorner = Instance.new("UICorner")
-		confirmCorner.CornerRadius = UDim.new(0, 8)
-		confirmCorner.Parent = confirmBtn
+		local teleCorner = Instance.new("UICorner")
+		teleCorner.CornerRadius = UDim.new(0, 8)
+		teleCorner.Parent = teleBtn
 
-		local function rebuildRows()
-			for _, child in ipairs(listScroll:GetChildren()) do
-				if child:IsA("TextButton") then
-					child:Destroy()
-				end
+		local function rebuild()
+			for _, c in ipairs(scroll:GetChildren()) do
+				if c:IsA("TextButton") then c:Destroy() end
 			end
-
-			local filtered = filterGroupItems(groupDef.Items, currentSearch)
+			local filtered = filterGroupItemsByPrefix(groupDef.Items, query)
 			for _, itemName in ipairs(filtered) do
 				local isSel = selectedSet[itemName] == true
-				local rowBtn = Instance.new("TextButton")
-				rowBtn.Size = UDim2.new(1, 0, 0, 32)
-				rowBtn.BackgroundColor3 = isSel and Color3.fromRGB(98, 18, 36) or Color3.fromRGB(64, 12, 24)
-				rowBtn.BackgroundTransparency = isSel and 0.15 or 0.72
-				rowBtn.BorderSizePixel = 0
-				rowBtn.TextXAlignment = Enum.TextXAlignment.Left
-				rowBtn.Font = isSel and Enum.Font.GothamMedium or Enum.Font.Gotham
-				rowBtn.TextSize = 14
-				rowBtn.TextColor3 = Color3.fromRGB(244, 236, 238)
-				rowBtn.Text = "  " .. itemName
-				rowBtn.Parent = listScroll
+				local row = Instance.new("TextButton")
+				row.Size = UDim2.new(1, 0, 0, 32)
+				row.BackgroundColor3 = isSel and Color3.fromRGB(104, 18, 36) or Color3.fromRGB(62, 11, 22)
+				row.BackgroundTransparency = isSel and 0.12 or 0.72
+				row.BorderSizePixel = 0
+				row.TextXAlignment = Enum.TextXAlignment.Left
+				row.Font = isSel and Enum.Font.GothamMedium or Enum.Font.Gotham
+				row.TextSize = 14
+				row.TextColor3 = Color3.fromRGB(246, 238, 240)
+				row.Text = "  " .. itemName
+				row.Parent = scroll
 
-				local rowCorner = Instance.new("UICorner")
-				rowCorner.CornerRadius = UDim.new(0, 6)
-				rowCorner.Parent = rowBtn
+				local rc = Instance.new("UICorner")
+				rc.CornerRadius = UDim.new(0, 6)
+				rc.Parent = row
 
-				rowBtn.MouseButton1Click:Connect(function()
+				local rs = Instance.new("UIStroke")
+				rs.Color = Color3.fromRGB(165, 36, 58)
+				rs.Thickness = 1
+				rs.Enabled = isSel
+				rs.Parent = row
+
+				row.MouseButton1Click:Connect(function()
 					selectedSet[itemName] = not selectedSet[itemName]
 					local active = selectedSet[itemName] == true
-					rowBtn.BackgroundColor3 = active and Color3.fromRGB(98, 18, 36) or Color3.fromRGB(64, 12, 24)
-					rowBtn.BackgroundTransparency = active and 0.15 or 0.72
-					rowBtn.Font = active and Enum.Font.GothamMedium or Enum.Font.Gotham
-					syncMarks()
+					row.BackgroundColor3 = active and Color3.fromRGB(104, 18, 36) or Color3.fromRGB(62, 11, 22)
+					row.BackgroundTransparency = active and 0.12 or 0.72
+					row.Font = active and Enum.Font.GothamMedium or Enum.Font.Gotham
+					rs.Enabled = active
+					pushMarks()
 				end)
 			end
 		end
 
-		allRowBtn.MouseButton1Click:Connect(function()
-			local filtered = filterGroupItems(groupDef.Items, currentSearch)
-			local allSelected = #filtered > 0
-			for _, name in ipairs(filtered) do
-				if not selectedSet[name] then
-					allSelected = false
+		allBtn.MouseButton1Click:Connect(function()
+			local filtered = filterGroupItemsByPrefix(groupDef.Items, query)
+			local allMarked = #filtered > 0
+			for _, n in ipairs(filtered) do
+				if not selectedSet[n] then
+					allMarked = false
 					break
 				end
 			end
-			for _, name in ipairs(filtered) do
-				selectedSet[name] = not allSelected
+			for _, n in ipairs(filtered) do
+				selectedSet[n] = not allMarked
 			end
-			syncMarks()
-			rebuildRows()
+			pushMarks()
+			rebuild()
 		end)
 
 		searchBox:GetPropertyChangedSignal("Text"):Connect(function()
-			currentSearch = searchBox.Text
-			rebuildRows()
+			query = searchBox.Text
+			rebuild()
 		end)
 
-		confirmBtn.MouseButton1Click:Connect(function()
+		teleBtn.MouseButton1Click:Connect(function()
 			local chosen = {}
-			for _, name in ipairs(groupDef.Items) do
-				if selectedSet[name] then
-					table.insert(chosen, name)
-				end
+			for _, n in ipairs(groupDef.Items) do
+				if selectedSet[n] then table.insert(chosen, n) end
 			end
-			syncMarks()
-			closePickerPanel()
-			if #chosen > 0 and type(onConfirmSelection) == "function" then
-				onConfirmSelection(chosen)
+			pushMarks()
+			closePicker()
+			if #chosen > 0 and type(onConfirm) == "function" then
+				onConfirm(chosen)
 			end
 		end)
 
-		rebuildRows()
+		rebuild()
 	end
 
-	local Tab = resolveTab(Window, "Item Teleport")
+	local Tab = resolveTab(Window, "Bring Stuff")
 	if not Tab then return nil end
 
 	local SecSettings = safeUiCall(Tab.Section, Tab, { Title = "Ustawienia teleportacji", Icon = "sliders", Opened = true }) or Tab
@@ -929,7 +940,6 @@ local function Init(Window, WindUI, SignalAPI)
 			if type(val) == "table" then val = val[1] end
 			if type(val) == "string" and val ~= "" then
 				selectedDestination = val
-				EV.ItemTeleportDestination = val
 			end
 		end,
 	})
@@ -944,7 +954,6 @@ local function Init(Window, WindUI, SignalAPI)
 			if type(val) == "table" then val = val[1] end
 			if type(val) == "string" and val ~= "" then
 				selectedSpeed = val
-				EV.ItemTeleportSpeed = val
 			end
 		end,
 	})
@@ -961,7 +970,6 @@ local function Init(Window, WindUI, SignalAPI)
 			local num = type(val) == "table" and tonumber(val[1]) or tonumber(val)
 			if num then
 				bringLimit = math.clamp(math.floor(num), 1, 1250)
-				EV.ItemBringLimit = bringLimit
 			end
 		end,
 	})
@@ -973,7 +981,6 @@ local function Init(Window, WindUI, SignalAPI)
 		Callback = function(v)
 			if not alive then return end
 			removeLimitToggle = v == true
-			EV.RemoveItemBringLimit = removeLimitToggle
 		end,
 	})
 
@@ -989,7 +996,6 @@ local function Init(Window, WindUI, SignalAPI)
 			local num = type(val) == "table" and tonumber(val[1]) or tonumber(val)
 			if num then
 				heightSliderY = math.clamp(math.floor(num), 1, 70)
-				EV.ItemTeleportHeightY = heightSliderY
 			end
 		end,
 	})
@@ -1001,124 +1007,88 @@ local function Init(Window, WindUI, SignalAPI)
 		Callback = function(v)
 			if not alive then return end
 			antiVoidToggle = v == true
-			EV.AntiVoidItemsEnabled = antiVoidToggle
 		end,
 	})
 
 	for _, groupDef in ipairs(ITEM_GROUPS) do
-		local SecGroup = safeUiCall(Tab.Section, Tab, { Title = groupDef.Title, Icon = "package", Opened = true }) or Tab
-		local groupSearch = ""
-		local checkedItems = {}
+		local SecGroup = safeUiCall(Tab.Section, Tab, {
+			Title = groupDef.Title,
+			Icon = groupDef.Icon or "package",
+			Opened = false,
+		}) or Tab
+
+		local markedItems = {}
+		local markedList = {}
 
 		local visibleOptions = { "All" }
 		for _, n in ipairs(groupDef.Items) do
 			table.insert(visibleOptions, n)
 		end
-		local chosenItem = visibleOptions[1]
 
 		local GroupDropdown
 
-		safeUiCall(SecGroup.Input, SecGroup, {
-			Title = "Szukaj",
-			Icon = "search",
-			Placeholder = "Search...",
-			Value = "",
-			Callback = function(txt)
-				if not alive then return end
-				groupSearch = tostring(txt or "")
-				local filtered = filterGroupItems(groupDef.Items, groupSearch)
-				local updated = { "All" }
-				for _, n in ipairs(filtered) do
-					table.insert(updated, n)
+		local function refreshDropdownLabel()
+			if not GroupDropdown then return end
+			local label = formatMarkedPreview(markedList)
+			pcall(function()
+				if typeof(GroupDropdown.Select) == "function" then
+					GroupDropdown:Select(label)
+				elseif typeof(GroupDropdown.Set) == "function" then
+					GroupDropdown:Set(label)
 				end
-				chosenItem = updated[1] or "All"
-				if GroupDropdown then
-					pcall(function()
-						if typeof(GroupDropdown.Refresh) == "function" then
-							GroupDropdown:Refresh(updated, true)
-						elseif typeof(GroupDropdown.SetValues) == "function" then
-							GroupDropdown:SetValues(updated)
-						end
-						if typeof(GroupDropdown.Select) == "function" then
-							GroupDropdown:Select(chosenItem)
-						elseif typeof(GroupDropdown.Set) == "function" then
-							GroupDropdown:Set(chosenItem)
-						end
-					end)
-				end
-			end,
-		})
+			end)
+		end
 
 		GroupDropdown = safeUiCall(SecGroup.Dropdown, SecGroup, {
-			Title = "Lista rzeczy",
+			Title = groupDef.DropdownTitle or groupDef.Title,
 			Icon = "list",
 			Values = visibleOptions,
-			Value = chosenItem,
-			Callback = function(val)
-				if not alive then return end
-				if type(val) == "table" then val = val[1] end
-				if type(val) == "string" and val ~= "" then
-					chosenItem = val
-					if val ~= "All" then
-						checkedItems[val] = not checkedItems[val]
-					end
-				end
-			end,
-		})
-
-		safeUiCall(SecGroup.Button, SecGroup, {
-			Title = "Rozwiń listę (" .. groupDef.Title .. ")",
-			Icon = "check-square",
+			Value = "All",
 			Callback = function()
 				if not alive then return end
-				local preselected = {}
-				for _, name in ipairs(groupDef.Items) do
-					if checkedItems[name] then
-						table.insert(preselected, name)
-					end
-				end
-				openExpandableGroupPicker(
+				openGroupPicker(
 					groupDef,
-					preselected,
-					function(liveMarkedNames)
-						table.clear(checkedItems)
-						for _, name in ipairs(liveMarkedNames) do
-							checkedItems[name] = true
-						end
+					markedList,
+					function(updatedMarks)
+						markedList = updatedMarks
+						table.clear(markedItems)
+						for _, n in ipairs(markedList) do markedItems[n] = true end
+						refreshDropdownLabel()
 					end,
-					function(selectedNames)
-						table.clear(checkedItems)
-						for _, name in ipairs(selectedNames) do
-							checkedItems[name] = true
-						end
-						runTeleportForNames(selectedNames)
+					function(chosenNames)
+						markedList = chosenNames
+						table.clear(markedItems)
+						for _, n in ipairs(markedList) do markedItems[n] = true end
+						refreshDropdownLabel()
+						runTeleport(chosenNames)
 					end
 				)
 			end,
 		})
 
 		safeUiCall(SecGroup.Button, SecGroup, {
-			Title = "Teleportuj itemy",
-			Icon = "arrow-up-right",
+			Title = groupDef.ActionTitle or ("Teleportuj " .. groupDef.Title),
+			Icon = "sparkles",
 			Callback = function()
 				if not alive then return end
-				local marked = {}
-				for _, name in ipairs(groupDef.Items) do
-					if checkedItems[name] then
-						table.insert(marked, name)
-					end
-				end
-
-				if #marked > 0 then
-					runTeleportForNames(marked)
-				elseif chosenItem == "All" or tostring(chosenItem):upper() == "ALL" then
-					local filtered = filterGroupItems(groupDef.Items, groupSearch)
-					runTeleportForNames(filtered)
+				if #markedList > 0 then
+					runTeleport(markedList)
 				else
-					runTeleportForNames({ chosenItem })
+					runTeleport(groupDef.Items)
 				end
 			end,
 		})
+
+		if groupDef.ExtraButtonTitle and type(groupDef.ExtraButtonItems) == "table" then
+			safeUiCall(SecGroup.Button, SecGroup, {
+				Title = groupDef.ExtraButtonTitle,
+				Icon = "sparkles",
+				Callback = function()
+					if not alive then return end
+					runTeleport(groupDef.ExtraButtonItems)
+				end,
+			})
+		end
 	end
 
 	task.spawn(function()
@@ -1132,7 +1102,7 @@ local function Init(Window, WindUI, SignalAPI)
 					if isCandidateItem(obj, char) then
 						local pos = getItemPosition(obj)
 						if pos and (pos.Y <= -100 or pos.Y >= 140) then
-							moveItemToCFrame(obj, CFrame.new(pos.X, 25, pos.Z))
+							setItemCFrameDirect(obj, CFrame.new(pos.X, 25, pos.Z))
 						end
 					end
 				end
@@ -1145,7 +1115,6 @@ local function Init(Window, WindUI, SignalAPI)
 		SetDestination = function(dest)
 			if table.find(DESTINATIONS, dest) then
 				selectedDestination = dest
-				EV.ItemTeleportDestination = dest
 				pcall(function()
 					if DestinationDropdown and typeof(DestinationDropdown.Select) == "function" then
 						DestinationDropdown:Select(dest)
@@ -1156,7 +1125,6 @@ local function Init(Window, WindUI, SignalAPI)
 		SetSpeed = function(spd)
 			if table.find(TELEPORT_SPEEDS, spd) then
 				selectedSpeed = spd
-				EV.ItemTeleportSpeed = spd
 				pcall(function()
 					if SpeedDropdown and typeof(SpeedDropdown.Select) == "function" then
 						SpeedDropdown:Select(spd)
@@ -1164,7 +1132,7 @@ local function Init(Window, WindUI, SignalAPI)
 				end)
 			end
 		end,
-		TeleportItems = runTeleportForNames,
+		TeleportItems = runTeleport,
 		Unload = cleanup,
 	}
 
