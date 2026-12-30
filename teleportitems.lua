@@ -31,25 +31,50 @@ local DESTINATIONS = {
 	"Volcano",
 }
 
-local TELEPORT_SPEEDS = {
-	"Ultra wolna",
-	"Wolna",
-	"Średnia",
-	"Szybka",
-	"Ultra szybka",
+local SPEED_KEYS = {
+	"UltraSlow",
+	"Slow",
+	"Medium",
+	"Fast",
+	"UltraFast",
+}
+
+local SPEED_LABELS = {
+	pl = {
+		UltraSlow = "Ultra wolna",
+		Slow = "Wolna",
+		Medium = "Średnia",
+		Fast = "Szybka",
+		UltraFast = "Ultra szybka",
+	},
+	en = {
+		UltraSlow = "Ultra Slow",
+		Slow = "Slow",
+		Medium = "Medium",
+		Fast = "Fast",
+		UltraFast = "Ultra Fast",
+	},
 }
 
 local BLOCKED_ANCESTOR_NAMES = {
-	"map", "landmarks", "structures", "structure", "houses", "house",
+	"map", "landmarks", "landmark", "structures", "structure", "houses", "house",
 	"buildings", "building", "floors", "floor", "walls", "wall",
-	"roofs", "roof", "trees", "foliage", "environment", "terrain", "lighting",
+	"roofs", "roof", "trees", "tree", "foliage", "environment", "terrain",
+	"lighting", "roads", "road", "paths", "path", "fences", "fence",
+	"rocks", "rock", "cliffs", "cliff", "water", "ocean", "river",
+	"spawn", "spawns", "lobby", "zone", "zones", "region", "regions",
+	"decor", "decoration", "props", "prop", "interior", "exterior",
 }
 
 local BLOCKED_NAME_KEYWORDS = {
-	"floor", "floors", "house", "wall", "walls", "roof", "roofs",
-	"ceiling", "cabin", "shack", "building", "structure", "platform",
-	"deck", "stair", "stairs", "door", "window", "bridge", "terrain",
-	"baseplate", "mainfire", "campfire", "crafting", "workbench",
+	"floor", "floors", "house", "houses", "wall", "walls", "roof", "roofs",
+	"ceiling", "cabin", "shack", "building", "buildings", "structure", "structures",
+	"platform", "deck", "stair", "stairs", "door", "window", "bridge",
+	"terrain", "baseplate", "mainfire", "campfire", "crafting", "workbench",
+	"tree", "trees", "bush", "bushes", "grass", "foliage", "rock", "rocks",
+	"boulder", "cliff", "fence", "fences", "gate", "gates", "pillar", "pillars",
+	"column", "columns", "arch", "tower", "towers", "tent", "tents", "ruin", "ruins",
+	"map", "landmark", "chunk", "part", "meshpart", "unionoperation", "folder",
 }
 
 local CULTIST_NAMES = {
@@ -127,21 +152,7 @@ local ITEM_GROUPS = {
 		Icon = "sword",
 		ButtonTitle = "Lista: Wyposażenie",
 		Items = {
-			"Happy’s Scythe", "Infernal Sword", "Infernal Sack", "Infernal Crossbow",
-			"Giant Sack", "Woodsman's Axe", "Strong Axe", "Corrupted Axe", "Chainsaw",
-			"Spear", "Poison Spear", "Poison Claws", "Morningstar", "Poison Armour",
-			"Alien Armour", "Thorn Body", "Iron Body", "Laser Cannon", "Strong Flashlight",
-			"Ice Sword", "Tactical Shotgun", "Scythe", "Vampire Cloak", "Kunai",
-			"Infernal Helmet", "Polar Bear Hat", "Mammoth Helmet", "Dynamite",
-			"Impact Grenade", "Revolver", "Rifle Ammo", "Good Sack", "Good Axe",
-			"Frozen Shuriken", "Snowball", "Leather Body", "Riot Shield", "Red Key",
-			"Blue Key", "Yellow Key", "Grey Key", "Frog Key", "Chili Seeds",
-			"Flower Seeds", "Berry Seeds", "Firefly Seeds", "Old Rod", "Good Rod",
-			"Strong Rod", "Old Taming Flute", "Old Flashlight", "Laser Sword",
-			"Ice Axe", "Good Taming Flute", "Strong Taming Flute", "Brightwood Tree Seeds",
-			"Dissolve Ray", "Earmuffs", "Hammer", "Honey Spear", "Ice Bow", "Ice Skates",
-			"Katana", "Laser Shotgun", "Obsidiron Body", "Obsidiron Hammer", "Ray Gun",
-			"Trident", "Vampire Scythe",
+			"Rifle",
 		},
 	},
 	{
@@ -149,7 +160,7 @@ local ITEM_GROUPS = {
 		Title = "Cultists",
 		Icon = "skull",
 		ButtonTitle = "Lista: Cultists",
-		RequireAliveCultist = true,
+		RequireDeadCultist = true,
 		Items = CULTIST_NAMES,
 	},
 	{
@@ -180,7 +191,7 @@ local ITEM_GROUPS = {
 	{
 		Id = "meteors",
 		Title = "Bring Meteor Items",
-		Icon = "sparkles",
+		Icon = "flame",
 		ButtonTitle = "Lista: Meteor Items",
 		Items = {
 			"Meteor Shard", "Gold Shard", "Raw Obsidiron Ore",
@@ -197,7 +208,7 @@ local TRANSLATIONS = {
 		Speed = "Szybkość teleportacji",
 		RemoveLimitPrefix = "Zdjęcie limitu teleportowania rzeczy: ",
 		BringLimit = "Limit przynoszenia (1 - 1250)",
-		BringHeight = "Bring Height",
+		BringHeight = "Wysokość przynoszenia (Bring Height)",
 		AntiVoidPrefix = "Anti-Void-Items (Y <= -100 lub >= 140 -> Y25): ",
 		TeleportItems = "Teleport Items",
 		TeleportMarked = "Teleportuj zaznaczone",
@@ -313,6 +324,55 @@ local function getDict(Window, WindUI)
 	return TRANSLATIONS[lang] or TRANSLATIONS.pl, lang
 end
 
+local function getSpeedValuesForLang(langCode)
+	local map = SPEED_LABELS[langCode] or SPEED_LABELS.pl
+	local out = {}
+	for _, key in ipairs(SPEED_KEYS) do
+		table.insert(out, map[key])
+	end
+	return out
+end
+
+local function resolveSpeedKey(rawSpeed)
+	local s = trimStr(rawSpeed):lower()
+	if s == "" then return "Medium" end
+
+	local aliases = {
+		ultraslow = "UltraSlow",
+		["ultra slow"] = "UltraSlow",
+		["ultra wolna"] = "UltraSlow",
+		slow = "Slow",
+		wolna = "Slow",
+		medium = "Medium",
+		["średnia"] = "Medium",
+		srednia = "Medium",
+		fast = "Fast",
+		szybka = "Fast",
+		ultrafast = "UltraFast",
+		["ultra fast"] = "UltraFast",
+		["ultra szybka"] = "UltraFast",
+	}
+
+	if aliases[s] then
+		return aliases[s]
+	end
+
+	for _, langMap in pairs(SPEED_LABELS) do
+		for key, label in pairs(langMap) do
+			if tostring(label):lower() == s then
+				return key
+			end
+		end
+	end
+
+	return "Medium"
+end
+
+local function getSpeedLabel(speedKey, langCode)
+	local map = SPEED_LABELS[langCode] or SPEED_LABELS.pl
+	return map[speedKey] or map.Medium
+end
+
 local function matchesExactItemName(objName, targetName)
 	local a = trimStr(objName):lower()
 	local b = trimStr(targetName):lower()
@@ -381,16 +441,17 @@ local function endItemDrag(item)
 	end
 end
 
-local function getSpeedConfig(speedName)
-	if speedName == "Ultra wolna" then
+local function getSpeedConfig(speedKey)
+	local key = resolveSpeedKey(speedKey)
+	if key == "UltraSlow" then
 		return { mode = "interval", delay = 1.0 }
-	elseif speedName == "Wolna" then
+	elseif key == "Slow" then
 		return { mode = "interval", delay = 0.1 }
-	elseif speedName == "Średnia" then
+	elseif key == "Medium" then
 		return { mode = "interval", delay = 1 / 25 }
-	elseif speedName == "Szybka" then
+	elseif key == "Fast" then
 		return { mode = "interval", delay = 1 / 56 }
-	elseif speedName == "Ultra szybka" then
+	elseif key == "UltraFast" then
 		return { mode = "instant", delay = 0 }
 	end
 	return { mode = "interval", delay = 1 / 25 }
@@ -636,61 +697,76 @@ end
 local function isOversizedStructure(obj)
 	if obj:IsA("BasePart") then
 		local sz = obj.Size
-		if sz.Magnitude > 35 or math.max(sz.X, sz.Y, sz.Z) > 16 then
+		if sz.Magnitude > 24 or math.max(sz.X, sz.Y, sz.Z) > 12 then
 			return true
 		end
 	elseif obj:IsA("Model") then
 		local ok, _, sz = pcall(function() return obj:GetBoundingBox() end)
 		if ok and typeof(sz) == "Vector3" then
-			if sz.Magnitude > 38 or math.max(sz.X, sz.Y, sz.Z) > 18 then
+			if sz.Magnitude > 28 or math.max(sz.X, sz.Y, sz.Z) > 14 then
 				return true
+			end
+		end
+		local partCount = 0
+		for _, d in ipairs(obj:GetDescendants()) do
+			if d:IsA("BasePart") then
+				partCount += 1
+				if partCount > 65 then
+					return true
+				end
 			end
 		end
 	end
 	return false
 end
 
-local function isCultistAlive(obj)
+local function isCultistDead(obj)
 	if not obj or not obj.Parent then
 		return false
 	end
 
-	local deadAttr = obj:GetAttribute("Dead") or obj:GetAttribute("IsDead")
+	local targetModel = obj:IsA("Model") and obj or (obj.Parent and obj.Parent:IsA("Model") and obj.Parent or nil)
+	local checkObj = targetModel or obj
+
+	local deadAttr = checkObj:GetAttribute("Dead") or checkObj:GetAttribute("IsDead") or checkObj:GetAttribute("Died")
 	if deadAttr == true then
-		return false
+		return true
 	end
 
-	local hum = obj:IsA("Model") and obj:FindFirstChildOfClass("Humanoid") or nil
-	if not hum and obj.Parent and obj.Parent:IsA("Model") then
-		hum = obj.Parent:FindFirstChildOfClass("Humanoid")
-	end
-
-	if hum then
-		if hum.Health <= 0 then
-			return false
+	if targetModel then
+		local hum = targetModel:FindFirstChildOfClass("Humanoid")
+		if not hum then
+			return true
+		end
+		if hum.Health <= 0 or hum.MaxHealth <= 0 then
+			return true
 		end
 		local okState, state = pcall(function() return hum:GetState() end)
 		if okState and state == Enum.HumanoidStateType.Dead then
-			return false
+			return true
 		end
-		return true
+		local hrp = targetModel:FindFirstChild("HumanoidRootPart") or targetModel.PrimaryPart or targetModel:FindFirstChildWhichIsA("BasePart", true)
+		if not hrp or not hrp:IsA("BasePart") then
+			return true
+		end
+		return false
 	end
 
 	return false
 end
 
-local function isCandidateItem(obj, char, requireAliveCultist)
+local function isCandidateItem(obj, char, requireDeadCultist)
 	if not obj or not obj.Parent then return false end
 	if char and (obj == char or obj:IsDescendantOf(char)) then return false end
 	if hasBlockedAncestor(obj) or hasBlockedName(obj) or isOversizedStructure(obj) then
 		return false
 	end
 
-	if requireAliveCultist then
+	if requireDeadCultist then
 		if obj:IsA("Model") then
-			return isCultistAlive(obj)
+			return isCultistDead(obj)
 		elseif obj:IsA("BasePart") and obj.Parent and obj.Parent:IsA("Model") then
-			return isCultistAlive(obj.Parent)
+			return isCultistDead(obj.Parent)
 		end
 		return false
 	end
@@ -905,12 +981,26 @@ local function setElementTitleSafe(uiObj, newTitle)
 	end)
 end
 
+local function syncDropdownOptionsSafe(dropdownObj, valuesList, currentValue)
+	if not dropdownObj then return end
+	pcall(function()
+		if typeof(dropdownObj.Refresh) == "function" then
+			dropdownObj:Refresh(valuesList)
+		elseif typeof(dropdownObj.SetValues) == "function" then
+			dropdownObj:SetValues(valuesList)
+		end
+		if currentValue ~= nil and typeof(dropdownObj.Select) == "function" then
+			dropdownObj:Select(currentValue)
+		end
+	end)
+end
+
 local function Init(Window, WindUI, SignalAPI)
 	if type(Window) ~= "table" then return nil end
 
 	local alive = true
 	local selectedDestination = "Player"
-	local selectedSpeed = "Średnia"
+	local selectedSpeedKey = "Medium"
 	local bringLimit = 1250
 	local removeLimitEnabled = false
 	local heightSliderY = 21
@@ -977,6 +1067,8 @@ local function Init(Window, WindUI, SignalAPI)
 		setElementTitleSafe(uiRefs.BringHeightControl, dict.BringHeight)
 		setElementTitleSafe(uiRefs.AntiVoidButton, dict.AntiVoidPrefix .. (antiVoidEnabled and "ON" or "OFF"))
 
+		syncDropdownOptionsSafe(uiRefs.SpeedDropdown, getSpeedValuesForLang(langCode), getSpeedLabel(selectedSpeedKey, langCode))
+
 		for _, gRef in ipairs(uiRefs.Groups) do
 			local gid = gRef.Id
 			setElementTitleSafe(gRef.Section, dict["Group_" .. gid] or gRef.DefaultTitle)
@@ -985,25 +1077,36 @@ local function Init(Window, WindUI, SignalAPI)
 		end
 	end
 
-	local function collectMatched(nameList, requireAliveCultist)
+	local function collectMatched(nameList, requireDeadCultist)
 		local char = LocalPlayer and LocalPlayer.Character
 		local matched = {}
 		local seen = {}
 
 		for _, obj in ipairs(workspace:GetDescendants()) do
-			if not seen[obj] and isCandidateItem(obj, char, requireAliveCultist == true) then
+			if not seen[obj] and isCandidateItem(obj, char, requireDeadCultist == true) then
 				for _, targetName in ipairs(nameList) do
 					if matchesExactItemName(obj.Name, targetName) then
 						local chosen = obj
 						if obj:IsA("BasePart") and obj.Parent and (obj.Parent:IsA("Model") or obj.Parent:IsA("Tool")) then
-							if matchesExactItemName(obj.Parent.Name, targetName) and not isOversizedStructure(obj.Parent) and not hasBlockedName(obj.Parent) then
+							if matchesExactItemName(obj.Parent.Name, targetName)
+								and not isOversizedStructure(obj.Parent)
+								and not hasBlockedName(obj.Parent)
+								and not hasBlockedAncestor(obj.Parent) then
 								chosen = obj.Parent
 							end
 						end
-						if requireAliveCultist and not isCultistAlive(chosen) then
-							break
+						if requireDeadCultist then
+							if not isCultistDead(chosen) then
+								break
+							end
+							if not chosen:IsA("Model") and chosen.Parent and chosen.Parent:IsA("Model") and isCultistDead(chosen.Parent) then
+								chosen = chosen.Parent
+							end
 						end
-						if not seen[chosen] and not isOversizedStructure(chosen) and not hasBlockedName(chosen) then
+						if not seen[chosen]
+							and not isOversizedStructure(chosen)
+							and not hasBlockedName(chosen)
+							and not hasBlockedAncestor(chosen) then
 							seen[chosen] = true
 							table.insert(matched, chosen)
 						end
@@ -1015,7 +1118,7 @@ local function Init(Window, WindUI, SignalAPI)
 		return matched
 	end
 
-	local function runTeleport(nameList, requireAliveCultist)
+	local function runTeleport(nameList, requireDeadCultist)
 		closeSecondList()
 		local dict = getDict(Window, WindUI)
 		if not alive or type(nameList) ~= "table" or #nameList == 0 then
@@ -1024,9 +1127,9 @@ local function Init(Window, WindUI, SignalAPI)
 		end
 
 		boostSimulationRadius()
-		local matched = collectMatched(nameList, requireAliveCultist)
+		local matched = collectMatched(nameList, requireDeadCultist)
 		local maxCount = removeLimitEnabled and #matched or math.min(#matched, bringLimit)
-		local speedCfg = getSpeedConfig(selectedSpeed)
+		local speedCfg = getSpeedConfig(selectedSpeedKey)
 		local movedCount = 0
 
 		if maxCount == 0 then
@@ -1331,12 +1434,12 @@ local function Init(Window, WindUI, SignalAPI)
 			if not alive then return end
 			local marked = getMarkedList()
 			local q = type(getQuery) == "function" and getQuery() or ""
-			local reqAlive = groupDef.RequireAliveCultist == true
+			local reqDead = groupDef.RequireDeadCultist == true
 			closeSecondList()
 			if #marked > 0 then
-				runTeleport(marked, reqAlive)
+				runTeleport(marked, reqDead)
 			else
-				runTeleport(filterGroupItemsByPrefix(groupDef.Items, q), reqAlive)
+				runTeleport(filterGroupItemsByPrefix(groupDef.Items, q), reqDead)
 			end
 		end)
 
@@ -1385,13 +1488,13 @@ local function Init(Window, WindUI, SignalAPI)
 	local SpeedDropdown = safeUiCall(SecSettings.Dropdown, SecSettings, {
 		Title = startDict.Speed,
 		Icon = "gauge",
-		Values = TELEPORT_SPEEDS,
-		Value = selectedSpeed,
+		Values = getSpeedValuesForLang(startLang),
+		Value = getSpeedLabel(selectedSpeedKey, startLang),
 		Callback = function(val)
 			if not alive then return end
 			if type(val) == "table" then val = val[1] end
 			if type(val) == "string" and val ~= "" then
-				selectedSpeed = val
+				selectedSpeedKey = resolveSpeedKey(val)
 			end
 		end,
 	})
@@ -1501,11 +1604,11 @@ local function Init(Window, WindUI, SignalAPI)
 						table.insert(marked, n)
 					end
 				end
-				local reqAlive = groupDef.RequireAliveCultist == true
+				local reqDead = groupDef.RequireDeadCultist == true
 				if #marked > 0 then
-					runTeleport(marked, reqAlive)
+					runTeleport(marked, reqDead)
 				else
-					runTeleport(filterGroupItemsByPrefix(groupDef.Items, currentQuery), reqAlive)
+					runTeleport(filterGroupItemsByPrefix(groupDef.Items, currentQuery), reqDead)
 				end
 			end,
 		})
@@ -1587,14 +1690,14 @@ local function Init(Window, WindUI, SignalAPI)
 			end
 		end,
 		SetSpeed = function(spd)
-			if table.find(TELEPORT_SPEEDS, spd) then
-				selectedSpeed = spd
-				pcall(function()
-					if SpeedDropdown and typeof(SpeedDropdown.Select) == "function" then
-						SpeedDropdown:Select(spd)
-					end
-				end)
-			end
+			local key = resolveSpeedKey(spd)
+			selectedSpeedKey = key
+			local _, langCode = getDict(Window, WindUI)
+			pcall(function()
+				if SpeedDropdown and typeof(SpeedDropdown.Select) == "function" then
+					SpeedDropdown:Select(getSpeedLabel(key, langCode))
+				end
+			end)
 		end,
 		TeleportItems = runTeleport,
 		Unload = cleanup,
