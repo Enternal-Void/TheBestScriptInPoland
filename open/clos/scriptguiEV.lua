@@ -36,6 +36,31 @@ Env.EV_ScannerCore = Env.EV_ScannerCore or {
 }
 local Core = Env.EV_ScannerCore
 
+local function GetGuiRoots()
+	local roots = {}
+	local function addRoot(r)
+		if r and not table.find(roots, r) then
+			table.insert(roots, r)
+		end
+	end
+
+	if typeof(gethui) == "function" then
+		local ok, hui = pcall(gethui)
+		if ok and hui then
+			addRoot(hui)
+		end
+	end
+
+	addRoot(CoreGui)
+
+	local pg = LocalPlayer and LocalPlayer:FindFirstChildOfClass("PlayerGui")
+	if pg then
+		addRoot(pg)
+	end
+
+	return roots
+end
+
 local function EnsureFolder()
 	if typeof(isfolder) == "function" and typeof(makefolder) == "function" then
 		pcall(function()
@@ -106,17 +131,37 @@ local function NotifyLoader(eventType, reason)
 	return payload
 end
 
+local function FindScriptGuis()
+	local found = {}
+	for _, root in ipairs(GetGuiRoots()) do
+		for _, child in ipairs(root:GetChildren()) do
+			if child:IsA("ScreenGui") and child.Name ~= "RobloxGui" and child.Name ~= "EnternalVoid_Notifications" then
+				local hasEvMarker = false
+				for _, desc in ipairs(child:GetDescendants()) do
+					if desc:IsA("TextLabel") or desc:IsA("TextButton") then
+						local txt = tostring(desc.Text or "")
+						if txt:find("Enternal-Void", 1, true) or txt:find("Ustawienia", 1, true) or txt:find("Settings", 1, true) then
+							hasEvMarker = true
+							break
+						end
+					end
+				end
+				if hasEvMarker or child.Name == "WindUI" then
+					table.insert(found, child)
+				end
+			end
+		end
+	end
+	return found
+end
+
 local function HasActiveWindowInstance()
 	if Env.EV_Window ~= nil or _G.EV_Window ~= nil or EV.Window ~= nil then
 		return true
 	end
-	local pg = LocalPlayer and LocalPlayer:FindFirstChildOfClass("PlayerGui")
-	for _, root in ipairs({ CoreGui, pg }) do
-		if root then
-			local gui = root:FindFirstChild("WindUI")
-			if gui and gui:IsA("ScreenGui") and gui.Parent and gui.Enabled ~= false then
-				return true
-			end
+	for _, gui in ipairs(FindScriptGuis()) do
+		if gui.Parent and gui.Enabled ~= false then
+			return true
 		end
 	end
 	return false
@@ -158,7 +203,6 @@ function Scanner.IsScriptOpen()
 end
 
 function Scanner.PrepareRelaunchIfRunning()
-	-- Skaner wie, że skrypt jest uruchomiony -> wysyła sygnał do loadera o usunięciu starego GUI i starcie nowego
 	if Core.ScriptRunning == true or HasActiveWindowInstance() then
 		Core.ScriptRunning = false
 		Core.CanRelaunch = true
@@ -174,9 +218,6 @@ function Scanner.PrepareRelaunchIfRunning()
 end
 
 function Scanner.MarkXClicked(reason)
-	if not Core.ScriptRunning and Core.ClosedByX then
-		return
-	end
 	Core.WatchToken += 1
 	Core.ScriptRunning = false
 	Core.ClosedByX = true
@@ -186,9 +227,6 @@ function Scanner.MarkXClicked(reason)
 end
 
 function Scanner.MarkUnloaded(reason)
-	if not Core.ScriptRunning and Core.Unloaded then
-		return
-	end
 	Core.WatchToken += 1
 	Core.ScriptRunning = false
 	Core.Unloaded = true
@@ -208,7 +246,6 @@ function Scanner.ArmAfterOneSecond(windowObj, sessionId, callbacks)
 	Core.Unloaded = false
 	Core.CanRelaunch = true
 
-	-- Dopiero po 1 sekundzie skaner zaczyna działać i sprawdzać stan skryptu
 	task.delay(START_DELAY_SECONDS, function()
 		if Core.WatchToken ~= myToken or Core.SessionId ~= mySession then
 			return
@@ -222,7 +259,6 @@ function Scanner.ArmAfterOneSecond(windowObj, sessionId, callbacks)
 			IsOpenCheckedAfter1s = isOpenNow,
 		})
 
-		-- Jeśli skrypt jest otwarty: wszystko jest w porządku, podpinamy obserwację X oraz rozładowania
 		if not isOpenNow then
 			return
 		end
@@ -240,14 +276,13 @@ function Scanner.ArmAfterOneSecond(windowObj, sessionId, callbacks)
 			end
 			table.clear(conns)
 
-			local snap
 			if kind == "unload" then
-				snap = Scanner.MarkUnloaded(reason)
+				local snap = Scanner.MarkUnloaded(reason)
 				if type(callbacks.OnUnloaded) == "function" then
 					pcall(callbacks.OnUnloaded, snap)
 				end
 			else
-				snap = Scanner.MarkXClicked(reason)
+				local snap = Scanner.MarkXClicked(reason)
 				if type(callbacks.OnXClicked) == "function" then
 					pcall(callbacks.OnXClicked, snap)
 				end
@@ -271,46 +306,46 @@ function Scanner.ArmAfterOneSecond(windowObj, sessionId, callbacks)
 			end)
 		end
 
-		local pg = LocalPlayer and LocalPlayer:FindFirstChildOfClass("PlayerGui")
-		for _, root in ipairs({ CoreGui, pg }) do
-			if root then
-				local gui = root:FindFirstChild("WindUI")
-				if gui and gui:IsA("ScreenGui") then
-					table.insert(conns, gui.Destroying:Connect(function()
-						triggerExit("unload", "windui_screengui_destroyed")
-					end))
+		local guis = FindScriptGuis()
+		for _, gui in ipairs(guis) do
+			table.insert(conns, gui.Destroying:Connect(function()
+				triggerExit("unload", "screengui_destroyed")
+			end))
 
-					for _, desc in ipairs(gui:GetDescendants()) do
-						if IsXButton(desc) then
-							table.insert(conns, desc.MouseButton1Click:Connect(function()
-								task.delay(0.1, function()
-									if Core.WatchToken == myToken and Core.SessionId == mySession then
-										triggerExit("x", "x_button_clicked")
-									end
-								end)
-							end))
-						end
-					end
+			table.insert(conns, gui.AncestryChanged:Connect(function(_, parent)
+				if not parent then
+					triggerExit("unload", "screengui_removed_from_parent")
+				end
+			end))
 
-					table.insert(conns, gui.DescendantAdded:Connect(function(desc)
-						if Core.WatchToken ~= myToken or Core.SessionId ~= mySession then return end
-						if IsXButton(desc) then
-							table.insert(conns, desc.MouseButton1Click:Connect(function()
-								task.delay(0.1, function()
-									if Core.WatchToken == myToken and Core.SessionId == mySession then
-										triggerExit("x", "x_button_clicked")
-									end
-								end)
-							end))
-						end
+			for _, desc in ipairs(gui:GetDescendants()) do
+				if IsXButton(desc) then
+					table.insert(conns, desc.MouseButton1Click:Connect(function()
+						task.delay(0.15, function()
+							if Core.WatchToken == myToken and Core.SessionId == mySession then
+								triggerExit("x", "x_button_clicked")
+							end
+						end)
 					end))
 				end
 			end
+
+			table.insert(conns, gui.DescendantAdded:Connect(function(desc)
+				if Core.WatchToken ~= myToken or Core.SessionId ~= mySession then return end
+				if IsXButton(desc) then
+					table.insert(conns, desc.MouseButton1Click:Connect(function()
+						task.delay(0.15, function()
+							if Core.WatchToken == myToken and Core.SessionId == mySession then
+								triggerExit("x", "x_button_clicked")
+							end
+						end)
+					end))
+				end
+			end))
 		end
 	end)
 end
 
--- Kompatybilność z wywołaniami Init / Start
 Scanner.Init = function(_, _, _)
 	return Scanner
 end
