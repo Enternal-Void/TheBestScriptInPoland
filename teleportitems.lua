@@ -180,7 +180,7 @@ local ITEM_GROUPS = {
 	{
 		Id = "meteors",
 		Title = "Bring Meteor Items",
-		Icon = "meteor",
+		Icon = "sparkles",
 		ButtonTitle = "Lista: Meteor Items",
 		Items = {
 			"Meteor Shard", "Gold Shard", "Raw Obsidiron Ore",
