@@ -145,6 +145,22 @@ local LANGUAGES = {
 	{ Label = "🇱🇹 Lietuvių", Code = "lt" },
 }
 
+local SYSTEM_GUI_NAMES = {
+	RobloxGui = true,
+	TopBar = true,
+	TopBarApp = true,
+	Chat = true,
+	BubbleChat = true,
+	Backpack = true,
+	PlayerList = true,
+	EmotesMenu = true,
+	PurchasePrompt = true,
+	DevConsoleMaster = true,
+	ThemeProvider = true,
+	Freecam = true,
+	Captures = true,
+}
+
 local LANGUAGE_VERSIONS = {}
 for _, lang in ipairs(LANGUAGES) do
 	local upperCode = string.upper(lang.Code)
@@ -400,7 +416,6 @@ local function loadInitialState()
 			base.YourSounds = saved.YourSounds
 		end
 	end
-	-- Na ustawieniach domyslnych wszystkie toggle zawsze wylaczone
 	base.AutoSave12s = false
 	base.MuteSound = false
 	base.YourSoundEnabled = false
@@ -572,43 +587,60 @@ local function Init(Window, WindUI)
 	local function updateThemeTables(guiColor, textColor)
 		local bgSurface = guiColor:Lerp(COLORS_MAP.Black, 0.35)
 
-		if type(WindUI) == "table" and type(WindUI.Themes) == "table" then
-			for _, themeData in pairs(WindUI.Themes) do
-				if type(themeData) == "table" then
-					pcall(function()
-						for k, v in pairs(themeData) do
-							if typeof(v) == "Color3" then
-								local lk = tostring(k):lower()
-								if lk:find("accent") or lk:find("primary") or lk:find("theme") or lk:find("stroke") or lk:find("outline") then
-									themeData[k] = guiColor
-								elseif lk:find("back") or lk:find("surface") or lk:find("panel") or lk:find("sec") or lk:find("card") then
-									themeData[k] = bgSurface
-								elseif lk:find("text") or lk:find("title") or lk:find("label") then
-									themeData[k] = textColor
-								end
-							end
-						end
-					end)
-				end
-			end
-		end
-
-		if type(Window) == "table" and type(Window.Theme) == "table" then
+		local function paintThemeTable(tbl)
+			if type(tbl) ~= "table" then return end
 			pcall(function()
-				for k, v in pairs(Window.Theme) do
+				for k, v in pairs(tbl) do
 					if typeof(v) == "Color3" then
 						local lk = tostring(k):lower()
-						if lk:find("accent") or lk:find("primary") or lk:find("theme") or lk:find("stroke") or lk:find("outline") then
-							Window.Theme[k] = guiColor
-						elseif lk:find("back") or lk:find("surface") or lk:find("panel") or lk:find("sec") or lk:find("card") then
-							Window.Theme[k] = bgSurface
-						elseif lk:find("text") or lk:find("title") or lk:find("label") then
-							Window.Theme[k] = textColor
+						if lk:find("accent") or lk:find("primary") or lk:find("theme") or lk:find("stroke") or lk:find("outline") or lk:find("highlight") then
+							tbl[k] = guiColor
+						elseif lk:find("back") or lk:find("surface") or lk:find("panel") or lk:find("sec") or lk:find("card") or lk:find("main") then
+							tbl[k] = bgSurface
+						elseif lk:find("text") or lk:find("title") or lk:find("label") or lk:find("desc") or lk:find("placeholder") then
+							tbl[k] = textColor
 						end
 					end
 				end
 			end)
 		end
+
+		if type(WindUI) == "table" and type(WindUI.Themes) == "table" then
+			for _, themeData in pairs(WindUI.Themes) do
+				paintThemeTable(themeData)
+			end
+		end
+
+		if type(Window) == "table" then
+			paintThemeTable(Window.Theme)
+			pcall(function()
+				if typeof(Window.SetTheme) == "function" then
+					Window:SetTheme("Dark")
+				elseif type(WindUI) == "table" and typeof(WindUI.SetTheme) == "function" then
+					WindUI:SetTheme("Dark")
+				end
+			end)
+		end
+	end
+
+	local function applyColorToGuiTree(root, guiColor, textColor, bgSurface, bgElement)
+		if not root or root == notifGui then return end
+		pcall(function()
+			for _, desc in ipairs(root:GetDescendants()) do
+				if desc:IsA("TextLabel") or desc:IsA("TextButton") or desc:IsA("TextBox") then
+					desc.TextColor3 = textColor
+					if desc:IsA("TextButton") and desc.BackgroundTransparency < 1 then
+						desc.BackgroundColor3 = bgElement
+					end
+				elseif desc:IsA("UIStroke") then
+					desc.Color = guiColor
+				elseif desc:IsA("Frame") or desc:IsA("ScrollingFrame") or desc:IsA("CanvasGroup") then
+					if desc.BackgroundTransparency < 1 and desc.Size ~= UDim2.fromScale(1, 1) then
+						desc.BackgroundColor3 = bgSurface
+					end
+				end
+			end
+		end)
 	end
 
 	local function applyColorToDescendants(guiColor, textColor)
@@ -616,27 +648,24 @@ local function Init(Window, WindUI)
 		local bgElement = guiColor:Lerp(COLORS_MAP.Black, 0.18)
 		local pg = LocalPlayer and LocalPlayer:FindFirstChildOfClass("PlayerGui")
 
+		if type(Window) == "table" then
+			for _, fieldName in ipairs({ "Gui", "ScreenGui", "Root", "MainFrame", "Frame", "Instance" }) do
+				local candidate = Window[fieldName]
+				if typeof(candidate) == "Instance" then
+					applyColorToGuiTree(candidate, guiColor, textColor, bgSurface, bgElement)
+				end
+			end
+		elseif typeof(Window) == "Instance" then
+			applyColorToGuiTree(Window, guiColor, textColor, bgSurface, bgElement)
+		end
+
 		for _, container in ipairs({ CoreGui, pg }) do
 			if container then
 				pcall(function()
 					for _, child in ipairs(container:GetChildren()) do
-						if child:IsA("LayerCollector") and child ~= notifGui then
-							local cname = tostring(child.Name)
-							if cname == "WindUI" or cname:find("WindUI") or cname:find("Enternal") then
-								for _, desc in ipairs(child:GetDescendants()) do
-									if desc:IsA("TextLabel") or desc:IsA("TextButton") or desc:IsA("TextBox") then
-										desc.TextColor3 = textColor
-										if desc:IsA("TextButton") and desc.BackgroundTransparency < 1 then
-											desc.BackgroundColor3 = bgElement
-										end
-									elseif desc:IsA("UIStroke") then
-										desc.Color = guiColor
-									elseif desc:IsA("Frame") or desc:IsA("ScrollingFrame") or desc:IsA("CanvasGroup") then
-										if desc.BackgroundTransparency < 1 and desc.Size ~= UDim2.fromScale(1, 1) then
-											desc.BackgroundColor3 = bgSurface
-										end
-									end
-								end
+						if child ~= notifGui and not SYSTEM_GUI_NAMES[child.Name] then
+							if child:IsA("ScreenGui") or child:IsA("LayerCollector") or child:IsA("GuiObject") then
+								applyColorToGuiTree(child, guiColor, textColor, bgSurface, bgElement)
 							end
 						end
 					end
