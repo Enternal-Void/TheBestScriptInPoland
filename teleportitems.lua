@@ -445,7 +445,7 @@ local function matchesExactOrCaseName(objName, selectedName)
 	return a:lower() == b:lower()
 end
 
--- Wyszukiwarka na żywo po prefiksie (np. "c" -> wszystkie na "c", "ca" -> zaczynające się na "ca", "ALL" -> wszystkie)
+-- Łapie WYŁĄCZNIE nazwy zaczynające się od wpisanych liter (od 1 litery wzwyż); ALL / puste -> wszystkie z listy
 local function filterGroupItems(items, query)
 	local q = trimStr(query)
 	if q == "" or q:upper() == "ALL" then
@@ -717,7 +717,7 @@ local function Init(Window, WindUI, SignalAPI)
 		return movedCount
 	end
 
-	local function openExpandableGroupPicker(groupDef, initialSelected, onConfirmSelection)
+	local function openExpandableGroupPicker(groupDef, initialSelected, onChangeMarks, onConfirmSelection)
 		closePickerPanel()
 
 		local sg = Instance.new("ScreenGui")
@@ -739,6 +739,18 @@ local function Init(Window, WindUI, SignalAPI)
 			end
 		end
 		local currentSearch = ""
+
+		local function syncMarks()
+			if type(onChangeMarks) == "function" then
+				local markedList = {}
+				for _, name in ipairs(groupDef.Items) do
+					if selectedSet[name] then
+						table.insert(markedList, name)
+					end
+				end
+				onChangeMarks(markedList)
+			end
+		end
 
 		local panel = Instance.new("Frame")
 		panel.Name = "PickerPanel"
@@ -859,6 +871,7 @@ local function Init(Window, WindUI, SignalAPI)
 					rowBtn.BackgroundColor3 = active and Color3.fromRGB(98, 18, 36) or Color3.fromRGB(64, 12, 24)
 					rowBtn.BackgroundTransparency = active and 0.15 or 0.72
 					rowBtn.Font = active and Enum.Font.GothamMedium or Enum.Font.Gotham
+					syncMarks()
 				end)
 			end
 		end
@@ -875,6 +888,7 @@ local function Init(Window, WindUI, SignalAPI)
 			for _, name in ipairs(filtered) do
 				selectedSet[name] = not allSelected
 			end
+			syncMarks()
 			rebuildRows()
 		end)
 
@@ -890,6 +904,7 @@ local function Init(Window, WindUI, SignalAPI)
 					table.insert(chosen, name)
 				end
 			end
+			syncMarks()
 			closePickerPanel()
 			if #chosen > 0 and type(onConfirmSelection) == "function" then
 				onConfirmSelection(chosen)
@@ -1062,13 +1077,23 @@ local function Init(Window, WindUI, SignalAPI)
 						table.insert(preselected, name)
 					end
 				end
-				openExpandableGroupPicker(groupDef, preselected, function(selectedNames)
-					table.clear(checkedItems)
-					for _, name in ipairs(selectedNames) do
-						checkedItems[name] = true
+				openExpandableGroupPicker(
+					groupDef,
+					preselected,
+					function(liveMarkedNames)
+						table.clear(checkedItems)
+						for _, name in ipairs(liveMarkedNames) do
+							checkedItems[name] = true
+						end
+					end,
+					function(selectedNames)
+						table.clear(checkedItems)
+						for _, name in ipairs(selectedNames) do
+							checkedItems[name] = true
+						end
+						runTeleportForNames(selectedNames)
 					end
-					runTeleportForNames(selectedNames)
-				end)
+				)
 			end,
 		})
 
