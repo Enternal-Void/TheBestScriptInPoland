@@ -2,6 +2,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
+local GuiService = game:GetService("GuiService")
 local CoreGui = game:GetService("CoreGui")
 
 local LocalPlayer = Players.LocalPlayer or Players.PlayerAdded:Wait()
@@ -2124,6 +2125,21 @@ local function Init(Window, WindUI, SignalAPI)
 		destroyStopGui()
 	end
 
+	local function isMobileDevice()
+		local ok, isTouchOnly = pcall(function()
+			return UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled and not UserInputService.MouseEnabled
+		end)
+		if ok and isTouchOnly then
+			return true
+		end
+		local cam = workspace.CurrentCamera
+		local vp = cam and cam.ViewportSize or Vector2.new(1280, 720)
+		if UserInputService.TouchEnabled and math.min(vp.X, vp.Y) <= 650 then
+			return true
+		end
+		return false
+	end
+
 	local function showStopGui()
 		destroyStopGui()
 		stopRequested = false
@@ -2163,6 +2179,27 @@ local function Init(Window, WindUI, SignalAPI)
 		stroke.Thickness = 1.2
 		stroke.Transparency = 0.25
 		stroke.Parent = btn
+
+		if not isMobileDevice() then
+			local dot = Instance.new("Frame")
+			dot.Name = "PcStopCircle"
+			dot.Size = UDim2.fromOffset(12, 12)
+			dot.Position = UDim2.new(1, -126, 0, 25)
+			dot.BackgroundColor3 = Color3.fromRGB(10, 10, 12)
+			dot.BackgroundTransparency = 0.05
+			dot.BorderSizePixel = 0
+			dot.Parent = sg
+
+			local dotCorner = Instance.new("UICorner")
+			dotCorner.CornerRadius = UDim.new(1, 0)
+			dotCorner.Parent = dot
+
+			local dotStroke = Instance.new("UIStroke")
+			dotStroke.Color = Color3.fromRGB(35, 35, 40)
+			dotStroke.Thickness = 1
+			dotStroke.Transparency = 0.2
+			dotStroke.Parent = dot
+		end
 
 		btn.MouseButton1Click:Connect(triggerStopTeleport)
 		btn.Activated:Connect(triggerStopTeleport)
