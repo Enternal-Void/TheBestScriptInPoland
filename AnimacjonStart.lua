@@ -14,21 +14,16 @@ local BOOT_LOGS = {
 	"7 script successfully downloaded\nhave fun playing and thank you for using our script :)",
 }
 
-local INFO_BANNER_TEXT = "to open the script, click the right shift on PC and laptops, and on the phone click the rectangle with rounded corners :|) (mobile button coming next)"
+local INFO_BANNER_TEXT = "to open the script, click the right shift on PC and laptops, and on the phone click the rectangle with rounded corners :|)"
 
 local function getGuiParent()
-	local ok, parent = pcall(function()
-		return CoreGui
+	local ok = pcall(function()
+		local f = Instance.new("Folder")
+		f.Parent = CoreGui
+		f:Destroy()
 	end)
-	if ok and parent then
-		local testFolder = Instance.new("Folder")
-		local canUseCore = pcall(function()
-			testFolder.Parent = CoreGui
-		end)
-		testFolder:Destroy()
-		if canUseCore then
-			return CoreGui
-		end
+	if ok then
+		return CoreGui
 	end
 	return LocalPlayer:WaitForChild("PlayerGui")
 end
@@ -36,7 +31,7 @@ end
 local function showOpenHintBanner(parentGui)
 	local banner = Instance.new("Frame")
 	banner.Name = "EV_OpenHintBanner"
-	banner.Size = UDim2.new(0, 560, 0, 52)
+	banner.Size = UDim2.new(0, 560, 0, 50)
 	banner.Position = UDim2.new(0.5, -280, 0.06, 0)
 	banner.BackgroundColor3 = Color3.fromRGB(16, 18, 22)
 	banner.BackgroundTransparency = 1
@@ -44,8 +39,8 @@ local function showOpenHintBanner(parentGui)
 	banner.Parent = parentGui
 
 	local constraint = Instance.new("UISizeConstraint")
-	constraint.MaxSize = Vector2.new(580, 74)
-	constraint.MinSize = Vector2.new(260, 44)
+	constraint.MaxSize = Vector2.new(580, 72)
+	constraint.MinSize = Vector2.new(260, 42)
 	constraint.Parent = banner
 
 	local corner = Instance.new("UICorner")
@@ -70,29 +65,17 @@ local function showOpenHintBanner(parentGui)
 	label.Text = INFO_BANNER_TEXT
 	label.Parent = banner
 
-	TweenService:Create(banner, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingOut), {
-		BackgroundTransparency = 0.12,
-	}):Play()
-	TweenService:Create(stroke, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingOut), {
-		Transparency = 0.25,
-	}):Play()
-	TweenService:Create(label, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingOut), {
-		TextTransparency = 0,
-	}):Play()
+	TweenService:Create(banner, TweenInfo.new(0.35), { BackgroundTransparency = 0.15 }):Play()
+	TweenService:Create(stroke, TweenInfo.new(0.35), { Transparency = 0.25 }):Play()
+	TweenService:Create(label, TweenInfo.new(0.35), { TextTransparency = 0 }):Play()
 
 	task.delay(7, function()
 		if not banner or not banner.Parent then return end
-		TweenService:Create(banner, TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingIn), {
-			BackgroundTransparency = 1,
-		}):Play()
-		TweenService:Create(stroke, TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingIn), {
-			Transparency = 1,
-		}):Play()
-		local outTween = TweenService:Create(label, TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingIn), {
-			TextTransparency = 1,
-		})
-		outTween:Play()
-		outTween.Completed:Connect(function()
+		TweenService:Create(banner, TweenInfo.new(0.45), { BackgroundTransparency = 1 }):Play()
+		TweenService:Create(stroke, TweenInfo.new(0.45), { Transparency = 1 }):Play()
+		local tOut = TweenService:Create(label, TweenInfo.new(0.45), { TextTransparency = 1 })
+		tOut:Play()
+		tOut.Completed:Connect(function()
 			if banner and banner.Parent then
 				banner:Destroy()
 			end
@@ -110,16 +93,15 @@ local function PlayStartupAnimation(onComplete)
 	screenGui.DisplayOrder = 1000000
 	screenGui.Parent = guiRoot
 
-	-- Tło ekranu
-	local backdrop = Instance.new("Frame")
-	backdrop.Name = "Backdrop"
-	backdrop.Size = UDim2.fromScale(1, 1)
-	backdrop.BackgroundColor3 = Color3.fromRGB(8, 9, 11)
-	backdrop.BackgroundTransparency = 0
-	backdrop.BorderSizePixel = 0
-	backdrop.Parent = screenGui
+	-- Brak czarnego tła: kontener w pełni przezroczysty
+	local stage = Instance.new("Frame")
+	stage.Name = "TransparentStage"
+	stage.Size = UDim2.fromScale(1, 1)
+	stage.BackgroundTransparency = 1
+	stage.BorderSizePixel = 0
+	stage.Parent = screenGui
 
-	-- Czerwone obramowanie całego ekranu (aktywowane gdy E i V spotkają się na środku)
+	-- Czerwone obramowanie ekranu
 	local borderFrame = Instance.new("Frame")
 	borderFrame.Name = "RedScreenBorder"
 	borderFrame.Size = UDim2.fromScale(1, 1)
@@ -135,9 +117,8 @@ local function PlayStartupAnimation(onComplete)
 	screenStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	screenStroke.Parent = borderFrame
 
-	-- Litery E i V wjeżdżające z lewej i prawej na środek
+	-- E z lewej i V z prawej
 	local letterE = Instance.new("TextLabel")
-	letterE.Name = "LetterE"
 	letterE.Size = UDim2.fromOffset(70, 84)
 	letterE.Position = UDim2.new(-0.15, 0, 0.34, -42)
 	letterE.BackgroundTransparency = 1
@@ -146,10 +127,9 @@ local function PlayStartupAnimation(onComplete)
 	letterE.TextColor3 = Color3.fromRGB(245, 248, 250)
 	letterE.Text = "E"
 	letterE.ZIndex = 5
-	letterE.Parent = backdrop
+	letterE.Parent = stage
 
 	local letterV = Instance.new("TextLabel")
-	letterV.Name = "LetterV"
 	letterV.Size = UDim2.fromOffset(70, 84)
 	letterV.Position = UDim2.new(1.15, 0, 0.34, -42)
 	letterV.BackgroundTransparency = 1
@@ -158,11 +138,10 @@ local function PlayStartupAnimation(onComplete)
 	letterV.TextColor3 = Color3.fromRGB(245, 248, 250)
 	letterV.Text = "V"
 	letterV.ZIndex = 5
-	letterV.Parent = backdrop
+	letterV.Parent = stage
 
-	-- Pełny napis rozwijający się z E i V
+	-- Napis Enternal-Void
 	local fullBrandLabel = Instance.new("TextLabel")
-	fullBrandLabel.Name = "FullBrandTitle"
 	fullBrandLabel.Size = UDim2.new(0, 620, 0, 74)
 	fullBrandLabel.Position = UDim2.new(0.5, -310, 0.34, -37)
 	fullBrandLabel.BackgroundTransparency = 1
@@ -172,57 +151,49 @@ local function PlayStartupAnimation(onComplete)
 	fullBrandLabel.Text = "Enternal-Void"
 	fullBrandLabel.TextTransparency = 1
 	fullBrandLabel.ZIndex = 6
-	fullBrandLabel.Parent = backdrop
+	fullBrandLabel.Parent = stage
 
 	local brandScale = Instance.new("UIScale")
 	brandScale.Scale = 0.65
 	brandScale.Parent = fullBrandLabel
 
-	-- Zielono-jasno-ciemny pasek ładowania
+	-- Pasek ładowania (ciemnozielony -> jasnozielony)
 	local barTrack = Instance.new("Frame")
-	barTrack.Name = "GreenProgressTrack"
 	barTrack.Size = UDim2.new(0, 440, 0, 22)
 	barTrack.Position = UDim2.new(0.5, -220, 0.45, 0)
-	barTrack.BackgroundColor3 = Color3.fromRGB(14, 38, 22) -- ciemnozielony
+	barTrack.BackgroundColor3 = Color3.fromRGB(14, 38, 22)
 	barTrack.BackgroundTransparency = 1
 	barTrack.BorderSizePixel = 0
 	barTrack.ZIndex = 6
-	barTrack.Parent = backdrop
+	barTrack.Parent = stage
 
-	local trackCorner = Instance.new("UICorner")
-	trackCorner.CornerRadius = UDim.new(1, 0)
-	trackCorner.Parent = barTrack
+	Instance.new("UICorner", barTrack).CornerRadius = UDim.new(1, 0)
 
 	local trackStroke = Instance.new("UIStroke")
-	trackStroke.Color = Color3.fromRGB(68, 224, 112) -- jasnozielony obrys
+	trackStroke.Color = Color3.fromRGB(68, 224, 112)
 	trackStroke.Thickness = 1.6
 	trackStroke.Transparency = 1
 	trackStroke.Parent = barTrack
 
 	local barFill = Instance.new("Frame")
-	barFill.Name = "GreenProgressFill"
 	barFill.Size = UDim2.new(0, 0, 1, 0)
-	barFill.Position = UDim2.fromScale(0, 0)
-	barFill.BackgroundColor3 = Color3.fromRGB(56, 214, 102) -- jasnozielony pasek
+	barFill.BackgroundColor3 = Color3.fromRGB(56, 214, 102)
 	barFill.BackgroundTransparency = 1
 	barFill.BorderSizePixel = 0
 	barFill.ZIndex = 7
 	barFill.Parent = barTrack
 
-	local fillCorner = Instance.new("UICorner")
-	fillCorner.CornerRadius = UDim.new(1, 0)
-	fillCorner.Parent = barFill
+	Instance.new("UICorner", barFill).CornerRadius = UDim.new(1, 0)
 
-	local fillGradient = Instance.new("UIGradient")
-	fillGradient.Color = ColorSequence.new({
-		ColorSequenceKeypoint.new(0, Color3.fromRGB(26, 120, 56)),   -- ciemnozielony
-		ColorSequenceKeypoint.new(0.55, Color3.fromRGB(64, 226, 110)), -- jasnozielony
-		ColorSequenceKeypoint.new(1, Color3.fromRGB(130, 250, 162)), -- bardzo jasny zielony akcent
+	local grad = Instance.new("UIGradient")
+	grad.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(26, 120, 56)),
+		ColorSequenceKeypoint.new(0.55, Color3.fromRGB(64, 226, 110)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(130, 250, 162)),
 	})
-	fillGradient.Parent = barFill
+	grad.Parent = barFill
 
 	local percentLabel = Instance.new("TextLabel")
-	percentLabel.Name = "PercentText"
 	percentLabel.Size = UDim2.new(0, 80, 0, 22)
 	percentLabel.Position = UDim2.new(1, 8, 0, 0)
 	percentLabel.BackgroundTransparency = 1
@@ -235,37 +206,32 @@ local function PlayStartupAnimation(onComplete)
 	percentLabel.ZIndex = 7
 	percentLabel.Parent = barTrack
 
-	-- Kontener przesuwających się napisów pod paskiem
 	local logContainer = Instance.new("Frame")
-	logContainer.Name = "BootLogContainer"
 	logContainer.Size = UDim2.new(0, 560, 0, 130)
 	logContainer.Position = UDim2.new(0.5, -280, 0.51, 0)
 	logContainer.BackgroundTransparency = 1
 	logContainer.ClipsDescendants = true
 	logContainer.ZIndex = 6
-	logContainer.Parent = backdrop
+	logContainer.Parent = stage
 
-	local activeLogRows = {}
+	local activeRows = {}
 
-	local function pushLogMessage(textStr, indexNum)
-		-- Przesuń istniejące wpisy w dół
-		for _, rowInfo in ipairs(activeLogRows) do
-			local targetPos = rowInfo.label.Position + UDim2.fromOffset(0, 28)
-			TweenService:Create(rowInfo.label, TweenInfo.new(0.28, Enum.EasingStyle.Quad, Enum.EasingOut), {
-				Position = targetPos,
+	local function pushLog(msg, idx)
+		for _, item in ipairs(activeRows) do
+			TweenService:Create(item.label, TweenInfo.new(0.28), {
+				Position = item.label.Position + UDim2.fromOffset(0, 28),
 			}):Play()
 		end
 
-		-- Gdy pojawia się 3. napis lub więcej, najstarszy wpis powoli zanika
-		if #activeLogRows >= 2 then
-			local oldest = table.remove(activeLogRows, 1)
+		if #activeRows >= 2 then
+			local oldest = table.remove(activeRows, 1)
 			if oldest and oldest.label and oldest.label.Parent then
-				local fadeTween = TweenService:Create(oldest.label, TweenInfo.new(0.55, Enum.EasingStyle.Quad, Enum.EasingInOut), {
+				local fade = TweenService:Create(oldest.label, TweenInfo.new(0.55), {
 					TextTransparency = 1,
 					Position = oldest.label.Position + UDim2.fromOffset(0, 12),
 				})
-				fadeTween:Play()
-				fadeTween.Completed:Connect(function()
+				fade:Play()
+				fade.Completed:Connect(function()
 					if oldest.label and oldest.label.Parent then
 						oldest.label:Destroy()
 					end
@@ -273,126 +239,70 @@ local function PlayStartupAnimation(onComplete)
 			end
 		end
 
-		local isLast = (indexNum == #BOOT_LOGS)
-		local row = Instance.new("TextLabel")
-		row.Name = "LogRow_" .. tostring(indexNum)
-		row.Size = UDim2.new(1, -16, 0, isLast and 44 or 24)
-		row.Position = UDim2.fromOffset(8, 0)
-		row.BackgroundTransparency = 1
-		row.Font = isLast and Enum.Font.GothamBold or Enum.Font.GothamMedium
-		row.TextSize = isLast and 13 or 13
-		row.TextWrapped = true
-		row.TextXAlignment = Enum.TextXAlignment.Center
-		row.TextColor3 = isLast and Color3.fromRGB(145, 255, 175) or Color3.fromRGB(220, 228, 224)
-		row.TextTransparency = 1
-		row.Text = textStr
-		row.ZIndex = 7
-		row.Parent = logContainer
+		local isLast = (idx == #BOOT_LOGS)
+		local lbl = Instance.new("TextLabel")
+		lbl.Size = UDim2.new(1, -16, 0, isLast and 44 or 24)
+		lbl.Position = UDim2.fromOffset(8, 0)
+		lbl.BackgroundTransparency = 1
+		lbl.Font = isLast and Enum.Font.GothamBold or Enum.Font.GothamMedium
+		lbl.TextSize = 13
+		lbl.TextWrapped = true
+		lbl.TextXAlignment = Enum.TextXAlignment.Center
+		lbl.TextColor3 = isLast and Color3.fromRGB(145, 255, 175) or Color3.fromRGB(235, 240, 238)
+		lbl.TextTransparency = 1
+		lbl.Text = msg
+		lbl.ZIndex = 7
+		lbl.Parent = logContainer
 
-		TweenService:Create(row, TweenInfo.new(0.28, Enum.EasingStyle.Quad, Enum.EasingOut), {
-			TextTransparency = 0,
-		}):Play()
-
-		table.insert(activeLogRows, { label = row })
+		TweenService:Create(lbl, TweenInfo.new(0.28), { TextTransparency = 0 }):Play()
+		table.insert(activeRows, { label = lbl })
 	end
 
 	task.spawn(function()
-		-- 1. E z lewej i V z prawej wjeżdżają na środek w tym samym momencie
-		local tweenE = TweenService:Create(letterE, TweenInfo.new(0.55, Enum.EasingStyle.Quint, Enum.EasingOut), {
+		local tE = TweenService:Create(letterE, TweenInfo.new(0.55, Enum.EasingStyle.Quint, Enum.EasingOut), {
 			Position = UDim2.new(0.5, -54, 0.34, -42),
 		})
-		local tweenV = TweenService:Create(letterV, TweenInfo.new(0.55, Enum.EasingStyle.Quint, Enum.EasingOut), {
+		local tV = TweenService:Create(letterV, TweenInfo.new(0.55, Enum.EasingStyle.Quint, Enum.EasingOut), {
 			Position = UDim2.new(0.5, -16, 0.34, -42),
 		})
+		tE:Play()
+		tV:Play()
+		tV.Completed:Wait()
 
-		tweenE:Play()
-		tweenV:Play()
-		tweenV.Completed:Wait()
-
-		-- 2. Czerwone obramowanie całego ekranu + rozwinięcie napisu Enternal-Void z E i V
-		TweenService:Create(screenStroke, TweenInfo.new(0.32, Enum.EasingStyle.Quad, Enum.EasingOut), {
-			Transparency = 0.05,
-		}):Play()
-
-		TweenService:Create(letterE, TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingOut), {
-			TextTransparency = 1,
-		}):Play()
-		TweenService:Create(letterV, TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingOut), {
-			TextTransparency = 1,
-		}):Play()
-
-		TweenService:Create(fullBrandLabel, TweenInfo.new(0.4, Enum.EasingStyle.Quint, Enum.EasingOut), {
-			TextTransparency = 0,
-		}):Play()
-		TweenService:Create(brandScale, TweenInfo.new(0.4, Enum.EasingStyle.Back, Enum.EasingOut), {
-			Scale = 1,
-		}):Play()
+		TweenService:Create(screenStroke, TweenInfo.new(0.32), { Transparency = 0.05 }):Play()
+		TweenService:Create(letterE, TweenInfo.new(0.22), { TextTransparency = 1 }):Play()
+		TweenService:Create(letterV, TweenInfo.new(0.22), { TextTransparency = 1 }):Play()
+		TweenService:Create(fullBrandLabel, TweenInfo.new(0.4, Enum.EasingStyle.Quint, Enum.EasingOut), { TextTransparency = 0 }):Play()
+		TweenService:Create(brandScale, TweenInfo.new(0.4, Enum.EasingStyle.Back, Enum.EasingOut), { Scale = 1 }):Play()
 
 		task.wait(0.25)
 
-		-- 3. Pokazanie zielonego paska ładowania
-		TweenService:Create(barTrack, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingOut), {
-			BackgroundTransparency = 0.15,
-		}):Play()
-		TweenService:Create(trackStroke, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingOut), {
-			Transparency = 0.1,
-		}):Play()
-		TweenService:Create(barFill, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingOut), {
-			BackgroundTransparency = 0,
-		}):Play()
-		TweenService:Create(percentLabel, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingOut), {
-			TextTransparency = 0,
-		}):Play()
+		TweenService:Create(barTrack, TweenInfo.new(0.3), { BackgroundTransparency = 0.15 }):Play()
+		TweenService:Create(trackStroke, TweenInfo.new(0.3), { Transparency = 0.1 }):Play()
+		TweenService:Create(barFill, TweenInfo.new(0.3), { BackgroundTransparency = 0 }):Play()
+		TweenService:Create(percentLabel, TweenInfo.new(0.3), { TextTransparency = 0 }):Play()
 
-		-- 4. Kolejne komunikaty + pasek dochodzący do 100%
 		for i, msg in ipairs(BOOT_LOGS) do
-			pushLogMessage(msg, i)
-			local targetPct = math.clamp(math.floor((i / #BOOT_LOGS) * 100), 0, 100)
-			if i == #BOOT_LOGS then
-				targetPct = 100
-			end
-			percentLabel.Text = tostring(targetPct) .. "%"
-			TweenService:Create(barFill, TweenInfo.new(0.38, Enum.EasingStyle.Quad, Enum.EasingOut), {
-				Size = UDim2.new(targetPct / 100, 0, 1, 0),
-			}):Play()
-
+			pushLog(msg, i)
+			local pct = (i == #BOOT_LOGS) and 100 or math.clamp(math.floor((i / #BOOT_LOGS) * 100), 0, 100)
+			percentLabel.Text = tostring(pct) .. "%"
+			TweenService:Create(barFill, TweenInfo.new(0.38), { Size = UDim2.new(pct / 100, 0, 1, 0) }):Play()
 			task.wait(i == #BOOT_LOGS and 0.65 or 0.48)
 		end
 
-		-- 5. Wszystko z animacji zanika, uruchamia się skrypt/GUI i wyświetla info
-		local fadeBackdrop = TweenService:Create(backdrop, TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingInOut), {
-			BackgroundTransparency = 1,
-		})
-		local fadeBorder = TweenService:Create(screenStroke, TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingInOut), {
-			Transparency = 1,
-		})
-		TweenService:Create(fullBrandLabel, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingInOut), {
-			TextTransparency = 1,
-		}):Play()
-		TweenService:Create(barTrack, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingInOut), {
-			BackgroundTransparency = 1,
-		}):Play()
-		TweenService:Create(trackStroke, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingInOut), {
-			Transparency = 1,
-		}):Play()
-		TweenService:Create(barFill, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingInOut), {
-			BackgroundTransparency = 1,
-		}):Play()
-		TweenService:Create(percentLabel, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingInOut), {
-			TextTransparency = 1,
-		}):Play()
-
-		for _, rowInfo in ipairs(activeLogRows) do
-			if rowInfo.label and rowInfo.label.Parent then
-				TweenService:Create(rowInfo.label, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingInOut), {
-					TextTransparency = 1,
-				}):Play()
+		local fadeOut = TweenService:Create(screenStroke, TweenInfo.new(0.4), { Transparency = 1 })
+		TweenService:Create(fullBrandLabel, TweenInfo.new(0.35), { TextTransparency = 1 }):Play()
+		TweenService:Create(barTrack, TweenInfo.new(0.35), { BackgroundTransparency = 1 }):Play()
+		TweenService:Create(trackStroke, TweenInfo.new(0.35), { Transparency = 1 }):Play()
+		TweenService:Create(barFill, TweenInfo.new(0.35), { BackgroundTransparency = 1 }):Play()
+		TweenService:Create(percentLabel, TweenInfo.new(0.35), { TextTransparency = 1 }):Play()
+		for _, item in ipairs(activeRows) do
+			if item.label and item.label.Parent then
+				TweenService:Create(item.label, TweenInfo.new(0.35), { TextTransparency = 1 }):Play()
 			end
 		end
-
-		fadeBackdrop:Play()
-		fadeBorder:Play()
-		fadeBackdrop.Completed:Wait()
+		fadeOut:Play()
+		fadeOut.Completed:Wait()
 
 		if screenGui and screenGui.Parent then
 			screenGui:Destroy()
