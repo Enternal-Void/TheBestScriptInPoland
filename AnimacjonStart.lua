@@ -4,6 +4,8 @@ local CoreGui = game:GetService("CoreGui")
 
 local LocalPlayer = Players.LocalPlayer or Players.PlayerAdded:Wait()
 
+local ANIMATION_RAW_URL = "https://raw.githubusercontent.com/Enternal-Void/TheBestScriptInPoland/refs/heads/Voidend/AnimacjonStart.lua"
+
 local BOOT_LOGS = {
 	"1 loading a script from the internet",
 	"2 downloading files from GitHub",
@@ -18,9 +20,9 @@ local INFO_BANNER_TEXT = "to open the script, click the right shift on PC and la
 
 local function getGuiParent()
 	local ok = pcall(function()
-		local f = Instance.new("Folder")
-		f.Parent = CoreGui
-		f:Destroy()
+		local probe = Instance.new("Folder")
+		probe.Parent = CoreGui
+		probe:Destroy()
 	end)
 	if ok then
 		return CoreGui
@@ -29,6 +31,8 @@ local function getGuiParent()
 end
 
 local function showOpenHintBanner(parentGui)
+	if not parentGui then return end
+
 	local banner = Instance.new("Frame")
 	banner.Name = "EV_OpenHintBanner"
 	banner.Size = UDim2.new(0, 560, 0, 50)
@@ -73,9 +77,9 @@ local function showOpenHintBanner(parentGui)
 		if not banner or not banner.Parent then return end
 		TweenService:Create(banner, TweenInfo.new(0.45), { BackgroundTransparency = 1 }):Play()
 		TweenService:Create(stroke, TweenInfo.new(0.45), { Transparency = 1 }):Play()
-		local tOut = TweenService:Create(label, TweenInfo.new(0.45), { TextTransparency = 1 })
-		tOut:Play()
-		tOut.Completed:Connect(function()
+		local outTween = TweenService:Create(label, TweenInfo.new(0.45), { TextTransparency = 1 })
+		outTween:Play()
+		outTween.Completed:Connect(function()
 			if banner and banner.Parent then
 				banner:Destroy()
 			end
@@ -83,7 +87,7 @@ local function showOpenHintBanner(parentGui)
 	end)
 end
 
-local function PlayStartupAnimation(onComplete)
+local function playBuiltInStartupAnimation(onComplete)
 	local guiRoot = getGuiParent()
 
 	local screenGui = Instance.new("ScreenGui")
@@ -93,7 +97,6 @@ local function PlayStartupAnimation(onComplete)
 	screenGui.DisplayOrder = 1000000
 	screenGui.Parent = guiRoot
 
-	-- Brak czarnego tła: kontener w pełni przezroczysty
 	local stage = Instance.new("Frame")
 	stage.Name = "TransparentStage"
 	stage.Size = UDim2.fromScale(1, 1)
@@ -101,7 +104,6 @@ local function PlayStartupAnimation(onComplete)
 	stage.BorderSizePixel = 0
 	stage.Parent = screenGui
 
-	-- Czerwone obramowanie ekranu
 	local borderFrame = Instance.new("Frame")
 	borderFrame.Name = "RedScreenBorder"
 	borderFrame.Size = UDim2.fromScale(1, 1)
@@ -117,7 +119,6 @@ local function PlayStartupAnimation(onComplete)
 	screenStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	screenStroke.Parent = borderFrame
 
-	-- E z lewej i V z prawej
 	local letterE = Instance.new("TextLabel")
 	letterE.Size = UDim2.fromOffset(70, 84)
 	letterE.Position = UDim2.new(-0.15, 0, 0.34, -42)
@@ -140,7 +141,6 @@ local function PlayStartupAnimation(onComplete)
 	letterV.ZIndex = 5
 	letterV.Parent = stage
 
-	-- Napis Enternal-Void
 	local fullBrandLabel = Instance.new("TextLabel")
 	fullBrandLabel.Size = UDim2.new(0, 620, 0, 74)
 	fullBrandLabel.Position = UDim2.new(0.5, -310, 0.34, -37)
@@ -157,7 +157,6 @@ local function PlayStartupAnimation(onComplete)
 	brandScale.Scale = 0.65
 	brandScale.Parent = fullBrandLabel
 
-	-- Pasek ładowania (ciemnozielony -> jasnozielony)
 	local barTrack = Instance.new("Frame")
 	barTrack.Size = UDim2.new(0, 440, 0, 22)
 	barTrack.Position = UDim2.new(0.5, -220, 0.45, 0)
@@ -316,7 +315,78 @@ local function PlayStartupAnimation(onComplete)
 	end)
 end
 
-return {
-	Play = PlayStartupAnimation,
-	Build = PlayStartupAnimation,
-}
+local function fetchRemoteRunner(url)
+	local fetchedMod = nil
+	local doneFetch = false
+
+	task.spawn(function()
+		local okHttp, src = pcall(function()
+			return game:HttpGet(url)
+		end)
+		if okHttp and type(src) == "string" and src ~= "" then
+			local fn = loadstring(src)
+			if type(fn) == "function" then
+				local okRun, res = pcall(fn)
+				if okRun then
+					fetchedMod = res
+				end
+			end
+		end
+		doneFetch = true
+	end)
+
+	local startClock = os.clock()
+	while not doneFetch and (os.clock() - startClock) < 2.5 do
+		task.wait(0.05)
+	end
+
+	if type(fetchedMod) == "function" then
+		return fetchedMod
+	elseif type(fetchedMod) == "table" then
+		for _, key in ipairs({ "Play", "Start", "Run", "Init", "Build", "Animate" }) do
+			if type(fetchedMod[key]) == "function" then
+				return fetchedMod[key]
+			end
+		end
+	end
+
+	return nil
+end
+
+local function startScriptWithAnimation(onReady)
+	local finished = false
+	local function finishOnce()
+		if finished then return end
+		finished = true
+		if type(onReady) == "function" then
+			task.defer(onReady)
+		end
+	end
+
+	local remoteRunner = fetchRemoteRunner(ANIMATION_RAW_URL)
+	if type(remoteRunner) == "function" then
+		task.spawn(function()
+			local ok = pcall(function()
+				remoteRunner(finishOnce)
+			end)
+			if not ok then
+				playBuiltInStartupAnimation(finishOnce)
+				return
+			end
+			local t0 = os.clock()
+			while not finished and (os.clock() - t0) < 8 do
+				task.wait(0.05)
+			end
+			if not finished then
+				playBuiltInStartupAnimation(finishOnce)
+			end
+		end)
+	else
+		playBuiltInStartupAnimation(finishOnce)
+	end
+end
+
+-- Uruchomienie: najpierw animacja bez czarnego tła, po niej GUI i funkcje
+startScriptWithAnimation(function()
+	-- Tutaj wpinasz swój kod ładujący WindUI / funkcje / teleportitems.lua
+end)
