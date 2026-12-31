@@ -2183,8 +2183,8 @@ local function Init(Window, WindUI, SignalAPI)
 		if not isMobileDevice() then
 			local dot = Instance.new("Frame")
 			dot.Name = "PcStopCircle"
-			dot.Size = UDim2.fromOffset(12, 12)
-			dot.Position = UDim2.new(1, -126, 0, 25)
+			dot.Size = UDim2.fromOffset(18, 18)
+			dot.Position = UDim2.new(1, -132, 0, 22)
 			dot.BackgroundColor3 = Color3.fromRGB(10, 10, 12)
 			dot.BackgroundTransparency = 0.05
 			dot.BorderSizePixel = 0
@@ -2195,10 +2195,20 @@ local function Init(Window, WindUI, SignalAPI)
 			dotCorner.Parent = dot
 
 			local dotStroke = Instance.new("UIStroke")
-			dotStroke.Color = Color3.fromRGB(35, 35, 40)
+			dotStroke.Color = Color3.fromRGB(45, 45, 52)
 			dotStroke.Thickness = 1
-			dotStroke.Transparency = 0.2
+			dotStroke.Transparency = 0.15
 			dotStroke.Parent = dot
+
+			local dotLabel = Instance.new("TextLabel")
+			dotLabel.Name = "KeybindLabel"
+			dotLabel.Size = UDim2.fromScale(1, 1)
+			dotLabel.BackgroundTransparency = 1
+			dotLabel.Font = Enum.Font.GothamBold
+			dotLabel.TextSize = 10
+			dotLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+			dotLabel.Text = "T"
+			dotLabel.Parent = dot
 		end
 
 		btn.MouseButton1Click:Connect(triggerStopTeleport)
@@ -2285,19 +2295,16 @@ local function Init(Window, WindUI, SignalAPI)
 	end
 	EV.OnLanguageChanged = langCallbackConn
 
-	local function collectMatchedAsync(nameList, requireDeadCultist, shouldCancel)
+	local function collectMatched(nameList, requireDeadCultist)
 		local char = LocalPlayer and LocalPlayer.Character
 		local matched = {}
 		local seen = {}
-		local descendants = workspace:GetDescendants()
-		local chunkSize = 180
 
-		for idx = 1, #descendants do
-			if not alive or (type(shouldCancel) == "function" and shouldCancel()) then
-				return matched
+		for _, obj in ipairs(workspace:GetDescendants()) do
+			if not alive or stopRequested then
+				break
 			end
 
-			local obj = descendants[idx]
 			if not seen[obj] and isCandidateItem(obj, char, requireDeadCultist == true) then
 				for _, targetName in ipairs(nameList) do
 					if matchesExactItemName(obj.Name, targetName) then
@@ -2331,10 +2338,6 @@ local function Init(Window, WindUI, SignalAPI)
 					end
 				end
 			end
-
-			if idx % chunkSize == 0 then
-				RunService.Heartbeat:Wait()
-			end
 		end
 
 		return matched
@@ -2349,7 +2352,6 @@ local function Init(Window, WindUI, SignalAPI)
 
 		if isTeleportRunning then
 			stopRequested = true
-			task.wait(0.05)
 		end
 
 		isTeleportRunning = true
@@ -2357,9 +2359,7 @@ local function Init(Window, WindUI, SignalAPI)
 		showStopGui()
 
 		boostSimulationRadius()
-		local matched = collectMatchedAsync(nameList, requireDeadCultist, function()
-			return stopRequested
-		end)
+		local matched = collectMatched(nameList, requireDeadCultist)
 
 		if not alive or stopRequested then
 			isTeleportRunning = false
@@ -2384,7 +2384,7 @@ local function Init(Window, WindUI, SignalAPI)
 		local movedCount = 0
 
 		if speedCfg.mode == "instant" then
-			local maxConcurrent = 32
+			local maxConcurrent = 48
 			local activeTasks = 0
 			for i = 1, maxCount do
 				if not alive or stopRequested then break end
