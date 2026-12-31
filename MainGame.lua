@@ -620,45 +620,48 @@ local function sendTreeChopPackets(treeInst, weaponInst, hitCounter, isTopChop)
 	local treePos = treeCf.Position
 	local hitId = tostring(hitCounter) .. "_11896119160"
 
-	local soundRef = treeInst
-	if isTopChop then
-		local repRef = ReplicatedStorage:FindFirstChild(treeInst.Name)
-		if repRef then
-			soundRef = repRef
-		end
-	end
-
 	local playHitSound = remotes:FindFirstChild("PlayEnemyHitSound")
+	local toolDamage = remotes:FindFirstChild("ToolDamageObject")
+	local reqSound = remotes:FindFirstChild("RequestReplicateSound")
+
+	-- 1. Pakiet uderzenia w drzewo z Foliage + WoodChop
 	if playHitSound and typeof(playHitSound.FireServer) == "function" then
 		pcall(function()
-			playHitSound:FireServer("FireAllClients", soundRef, weaponInst)
+			playHitSound:FireServer("FireAllClients", treeInst, weaponInst)
 		end)
 	end
 
-	local toolDamage = remotes:FindFirstChild("ToolDamageObject")
 	if toolDamage and typeof(toolDamage.InvokeServer) == "function" then
 		pcall(function()
-			if isTopChop then
-				local dummyModel = Instance.new("Model", nil)
-				toolDamage:InvokeServer(dummyModel, weaponInst, hitId, treeCf, true)
-				pcall(function() dummyModel:Destroy() end)
-			else
-				toolDamage:InvokeServer(treeInst, weaponInst, hitId, treeCf, false)
-			end
+			toolDamage:InvokeServer(treeInst, weaponInst, hitId, treeCf, false)
 		end)
 	end
 
-	if not isTopChop then
-		local reqSound = remotes:FindFirstChild("RequestReplicateSound")
-		if reqSound and typeof(reqSound.FireServer) == "function" then
-			pcall(function()
-				reqSound:FireServer("FireAllClients", "WoodChop", {
-					Instance = head,
-					Volume = 0.4,
-					FallbackPosition = vector.create(treePos.X, treePos.Y + 1.47, treePos.Z),
-				})
-			end)
-		end
+	if reqSound and typeof(reqSound.FireServer) == "function" then
+		pcall(function()
+			reqSound:FireServer("FireAllClients", "WoodChop", {
+				Instance = head,
+				Volume = 0.4,
+				FallbackPosition = vector.create(treePos.X, treePos.Y + 1.465, treePos.Z),
+			})
+		end)
+	end
+
+	-- 2. Pakiet po ścięciu / wykończeniu drzewa (ReplicatedStorage[treeName] + Model(nil) + true)
+	local repTreeRef = ReplicatedStorage:FindFirstChild(treeInst.Name)
+	if playHitSound and typeof(playHitSound.FireServer) == "function" then
+		pcall(function()
+			playHitSound:FireServer("FireAllClients", repTreeRef or treeInst, weaponInst)
+		end)
+	end
+
+	if toolDamage and typeof(toolDamage.InvokeServer) == "function" then
+		pcall(function()
+			local finishModel = Instance.new("Model", nil)
+			local finishHitId = tostring(hitCounter + 25) .. "_11896119160"
+			toolDamage:InvokeServer(finishModel, weaponInst, finishHitId, treeCf, true)
+			pcall(function() finishModel:Destroy() end)
+		end)
 	end
 end
 
@@ -932,7 +935,8 @@ local function Init(Window, WindUI, SignalAPI)
 
 		local count = #segments
 		local r = math.max(0.5, radius)
-		local yPos = root.Position.Y - 2.65
+		-- Tree-Aura jest o 0.5 studa wyżej niż Kill-Aura
+		local yPos = isKill and (root.Position.Y - 2.65) or (root.Position.Y - 2.15)
 		local centerX = root.Position.X
 		local centerZ = root.Position.Z
 
