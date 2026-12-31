@@ -95,6 +95,7 @@ local BLOCKED_NAME_KEYWORDS = {
 }
 
 local CULTIST_NAMES = {
+	"Cultist",
 	"Melee Cultist",
 	"Crossbow Cultist",
 	"Juggernaut",
@@ -234,6 +235,9 @@ local ALL_31_LANGUAGES = {
 	"ar", "hi", "zh", "id", "vi", "th", "el", "he", "bg", "hr", "lt",
 }
 
+local NOTIFY_TITLE = "Enternal-Void/powiadomienia"
+local NOT_FOUND_TEXT = "nie znaleziono zeczy na mapie :("
+
 local TRANSLATIONS = {
 	en = {
 		TabTitle = "Bring Stuff",
@@ -247,8 +251,9 @@ local TRANSLATIONS = {
 		TeleportMarked = "Teleport Selected",
 		SearchPlaceholder = "Search...",
 		AllLabel = "All",
-		NotifyTitle = "Item Teleport",
+		NotifyTitle = NOTIFY_TITLE,
 		NotifyMoved = "Teleported %d items to: %s",
+		NotifyNotFound = NOT_FOUND_TEXT,
 		Group_crafting = "Crafting",
 		Group_fuel = "Bring Fuel [BETA]",
 		Group_food = "Bring Food",
@@ -280,8 +285,9 @@ local TRANSLATIONS = {
 		TeleportMarked = "Teleportuj zaznaczone",
 		SearchPlaceholder = "Szukaj...",
 		AllLabel = "All",
-		NotifyTitle = "Teleportacja przedmiotów",
+		NotifyTitle = NOTIFY_TITLE,
 		NotifyMoved = "Przeniesiono %d przedmiotów do: %s",
+		NotifyNotFound = NOT_FOUND_TEXT,
 		Group_crafting = "Craftingu",
 		Group_fuel = "Przynieś paliwo [BETA]",
 		Group_food = "Bring Food",
@@ -313,8 +319,9 @@ local TRANSLATIONS = {
 		TeleportMarked = "Ausgewählte teleportieren",
 		SearchPlaceholder = "Suchen...",
 		AllLabel = "Alle",
-		NotifyTitle = "Gegenstand-Teleport",
+		NotifyTitle = NOTIFY_TITLE,
 		NotifyMoved = "%d Gegenstände teleportiert nach: %s",
+		NotifyNotFound = NOT_FOUND_TEXT,
 		Group_crafting = "Crafting",
 		Group_fuel = "Brennstoff bringen [BETA]",
 		Group_food = "Essen bringen",
@@ -346,8 +353,9 @@ local TRANSLATIONS = {
 		TeleportMarked = "Teletransportar seleccionados",
 		SearchPlaceholder = "Buscar...",
 		AllLabel = "Todos",
-		NotifyTitle = "Teletransporte de objetos",
+		NotifyTitle = NOTIFY_TITLE,
 		NotifyMoved = "Se teletransportaron %d objetos a: %s",
+		NotifyNotFound = NOT_FOUND_TEXT,
 		Group_crafting = "Creación",
 		Group_fuel = "Traer combustible [BETA]",
 		Group_food = "Traer comida",
@@ -379,8 +387,9 @@ local TRANSLATIONS = {
 		TeleportMarked = "Téléporter la sélection",
 		SearchPlaceholder = "Rechercher...",
 		AllLabel = "Tout",
-		NotifyTitle = "Téléportation d'objets",
+		NotifyTitle = NOTIFY_TITLE,
 		NotifyMoved = "%d objets téléportés vers : %s",
+		NotifyNotFound = NOT_FOUND_TEXT,
 		Group_crafting = "Fabrication",
 		Group_fuel = "Apporter du carburant [BETA]",
 		Group_food = "Apporter de la nourriture",
@@ -412,8 +421,9 @@ local TRANSLATIONS = {
 		TeleportMarked = "Teletrasporta selezionati",
 		SearchPlaceholder = "Cerca...",
 		AllLabel = "Tutti",
-		NotifyTitle = "Teletrasporto oggetti",
+		NotifyTitle = NOTIFY_TITLE,
 		NotifyMoved = "Teletrasportati %d oggetti in: %s",
+		NotifyNotFound = NOT_FOUND_TEXT,
 		Group_crafting = "Creazione",
 		Group_fuel = "Porta carburante [BETA]",
 		Group_food = "Porta cibo",
@@ -445,8 +455,9 @@ local TRANSLATIONS = {
 		TeleportMarked = "Teleportar selecionados",
 		SearchPlaceholder = "Pesquisar...",
 		AllLabel = "Todos",
-		NotifyTitle = "Teletransporte de itens",
+		NotifyTitle = NOTIFY_TITLE,
 		NotifyMoved = "%d itens teleportados para: %s",
+		NotifyNotFound = NOT_FOUND_TEXT,
 		Group_crafting = "Criação",
 		Group_fuel = "Trazer combustível [BETA]",
 		Group_food = "Trazer comida",
@@ -478,8 +489,9 @@ local TRANSLATIONS = {
 		TeleportMarked = "Телепортувати вибрані",
 		SearchPlaceholder = "Пошук...",
 		AllLabel = "Усі",
-		NotifyTitle = "Телепортація предметів",
+		NotifyTitle = NOTIFY_TITLE,
 		NotifyMoved = "Переміщено %d предметів до: %s",
+		NotifyNotFound = NOT_FOUND_TEXT,
 		Group_crafting = "Крафт",
 		Group_fuel = "Принести паливо [BETA]",
 		Group_food = "Принести їжу",
@@ -511,8 +523,9 @@ local TRANSLATIONS = {
 		TeleportMarked = "Teleportovat označené",
 		SearchPlaceholder = "Hledat...",
 		AllLabel = "Vše",
-		NotifyTitle = "Teleportace předmětů",
+		NotifyTitle = NOTIFY_TITLE,
 		NotifyMoved = "Přeneseno %d předmětů do: %s",
+		NotifyNotFound = NOT_FOUND_TEXT,
 		Group_crafting = "Výroba",
 		Group_fuel = "Přinést palivo [BETA]",
 		Group_food = "Přinést jídlo",
@@ -544,8 +557,9 @@ local TRANSLATIONS = {
 		TeleportMarked = "Teleportovať označené",
 		SearchPlaceholder = "Hľadať...",
 		AllLabel = "Všetko",
-		NotifyTitle = "Teleportácia predmetov",
+		NotifyTitle = NOTIFY_TITLE,
 		NotifyMoved = "Prenesených %d predmetov do: %s",
+		NotifyNotFound = NOT_FOUND_TEXT,
 		Group_crafting = "Výroba",
 		Group_fuel = "Priniesť palivo [BETA]",
 		Group_food = "Priniesť jedlo",
@@ -577,8 +591,9 @@ local TRANSLATIONS = {
 		TeleportMarked = "選択した項目をテレポート",
 		SearchPlaceholder = "検索...",
 		AllLabel = "すべて",
-		NotifyTitle = "アイテムテレポート",
+		NotifyTitle = NOTIFY_TITLE,
 		NotifyMoved = "%d 個のアイテムを %s にテレポートしました",
+		NotifyNotFound = NOT_FOUND_TEXT,
 		Group_crafting = "クラフト",
 		Group_fuel = "燃料を持ってくる [BETA]",
 		Group_food = "食料を持ってくる",
@@ -610,8 +625,9 @@ local TRANSLATIONS = {
 		TeleportMarked = "선택 항목 텔레포트",
 		SearchPlaceholder = "검색...",
 		AllLabel = "전체",
-		NotifyTitle = "아이템 텔레포트",
+		NotifyTitle = NOTIFY_TITLE,
 		NotifyMoved = "%d개 아이템을 %s(으)로 이동했습니다",
+		NotifyNotFound = NOT_FOUND_TEXT,
 		Group_crafting = "제작",
 		Group_fuel = "연료 가져오기 [BETA]",
 		Group_food = "음식 가져오기",
@@ -643,8 +659,9 @@ local TRANSLATIONS = {
 		TeleportMarked = "Geselecteerde teleporteren",
 		SearchPlaceholder = "Zoeken...",
 		AllLabel = "Alles",
-		NotifyTitle = "Item teleport",
+		NotifyTitle = NOTIFY_TITLE,
 		NotifyMoved = "%d items geteleporteerd naar: %s",
+		NotifyNotFound = NOT_FOUND_TEXT,
 		Group_crafting = "Craften",
 		Group_fuel = "Brandstof brengen [BETA]",
 		Group_food = "Eten brengen",
@@ -676,8 +693,9 @@ local TRANSLATIONS = {
 		TeleportMarked = "Teleportera markerade",
 		SearchPlaceholder = "Sök...",
 		AllLabel = "Alla",
-		NotifyTitle = "Föremålsteleport",
+		NotifyTitle = NOTIFY_TITLE,
 		NotifyMoved = "Teleporterade %d föremål till: %s",
+		NotifyNotFound = NOT_FOUND_TEXT,
 		Group_crafting = "Tillverkning",
 		Group_fuel = "Hämta bränsle [BETA]",
 		Group_food = "Hämta mat",
@@ -709,8 +727,9 @@ local TRANSLATIONS = {
 		TeleportMarked = "Teleporter valgte",
 		SearchPlaceholder = "Søk...",
 		AllLabel = "Alle",
-		NotifyTitle = "Gjenstandsteleport",
+		NotifyTitle = NOTIFY_TITLE,
 		NotifyMoved = "Teleporterte %d gjenstander til: %s",
+		NotifyNotFound = NOT_FOUND_TEXT,
 		Group_crafting = "Laging",
 		Group_fuel = "Hent drivstoff [BETA]",
 		Group_food = "Hent mat",
@@ -742,8 +761,9 @@ local TRANSLATIONS = {
 		TeleportMarked = "Teleporter valgte",
 		SearchPlaceholder = "Søg...",
 		AllLabel = "Alle",
-		NotifyTitle = "Genstandsteleport",
+		NotifyTitle = NOTIFY_TITLE,
 		NotifyMoved = "Teleporterede %d genstande til: %s",
+		NotifyNotFound = NOT_FOUND_TEXT,
 		Group_crafting = "Håndværk",
 		Group_fuel = "Hent brændstof [BETA]",
 		Group_food = "Hent mad",
@@ -775,8 +795,9 @@ local TRANSLATIONS = {
 		TeleportMarked = "Teleporttaa valitut",
 		SearchPlaceholder = "Hae...",
 		AllLabel = "Kaikki",
-		NotifyTitle = "Esineiden teleporttaus",
+		NotifyTitle = NOTIFY_TITLE,
 		NotifyMoved = "Teleportattiin %d esinettä kohteeseen: %s",
+		NotifyNotFound = NOT_FOUND_TEXT,
 		Group_crafting = "Askartelu",
 		Group_fuel = "Tuo polttoainetta [BETA]",
 		Group_food = "Tuo ruokaa",
@@ -808,8 +829,9 @@ local TRANSLATIONS = {
 		TeleportMarked = "Teleportă selectatele",
 		SearchPlaceholder = "Caută...",
 		AllLabel = "Toate",
-		NotifyTitle = "Teleportare obiecte",
+		NotifyTitle = NOTIFY_TITLE,
 		NotifyMoved = "S-au teleportat %d obiecte către: %s",
+		NotifyNotFound = NOT_FOUND_TEXT,
 		Group_crafting = "Meșteșug",
 		Group_fuel = "Adu combustibil [BETA]",
 		Group_food = "Adu mâncare",
@@ -841,8 +863,9 @@ local TRANSLATIONS = {
 		TeleportMarked = "Kijelöltek teleportálása",
 		SearchPlaceholder = "Keresés...",
 		AllLabel = "Összes",
-		NotifyTitle = "Tárgyteleportálás",
+		NotifyTitle = NOTIFY_TITLE,
 		NotifyMoved = "%d tárgy teleportálva ide: %s",
+		NotifyNotFound = NOT_FOUND_TEXT,
 		Group_crafting = "Kézműves",
 		Group_fuel = "Üzemanyag hozása [BETA]",
 		Group_food = "Étel hozása",
@@ -874,8 +897,9 @@ local TRANSLATIONS = {
 		TeleportMarked = "Seçilenleri ışınla",
 		SearchPlaceholder = "Ara...",
 		AllLabel = "Tümü",
-		NotifyTitle = "Eşya ışınlama",
+		NotifyTitle = NOTIFY_TITLE,
 		NotifyMoved = "%d eşya şuraya ışınlandı: %s",
+		NotifyNotFound = NOT_FOUND_TEXT,
 		Group_crafting = "Üretim",
 		Group_fuel = "Yakıt getir [BETA]",
 		Group_food = "Yiyecek getir",
@@ -907,8 +931,9 @@ local TRANSLATIONS = {
 		TeleportMarked = "نقل المحدد",
 		SearchPlaceholder = "بحث...",
 		AllLabel = "الكل",
-		NotifyTitle = "نقل العناصر",
+		NotifyTitle = NOTIFY_TITLE,
 		NotifyMoved = "تم نقل %d عناصر إلى: %s",
+		NotifyNotFound = NOT_FOUND_TEXT,
 		Group_crafting = "الصناعة",
 		Group_fuel = "جلب الوقود [BETA]",
 		Group_food = "جلب الطعام",
@@ -940,8 +965,9 @@ local TRANSLATIONS = {
 		TeleportMarked = "चयनित टेलीपोर्ट करें",
 		SearchPlaceholder = "खोजें...",
 		AllLabel = "सभी",
-		NotifyTitle = "आइटम टेलीपोर्ट",
+		NotifyTitle = NOTIFY_TITLE,
 		NotifyMoved = "%d आइटम यहाँ टेलीपोर्ट किए गए: %s",
+		NotifyNotFound = NOT_FOUND_TEXT,
 		Group_crafting = "क्राफ्टिंग",
 		Group_fuel = "ईंधन लाएं [BETA]",
 		Group_food = "खाना लाएं",
@@ -973,8 +999,9 @@ local TRANSLATIONS = {
 		TeleportMarked = "传送所选项目",
 		SearchPlaceholder = "搜索...",
 		AllLabel = "全部",
-		NotifyTitle = "物品传送",
+		NotifyTitle = NOTIFY_TITLE,
 		NotifyMoved = "已将 %d 个物品传送至: %s",
+		NotifyNotFound = NOT_FOUND_TEXT,
 		Group_crafting = "制作",
 		Group_fuel = "带来燃料 [BETA]",
 		Group_food = "带来食物",
@@ -1006,8 +1033,9 @@ local TRANSLATIONS = {
 		TeleportMarked = "Teleport yang dipilih",
 		SearchPlaceholder = "Cari...",
 		AllLabel = "Semua",
-		NotifyTitle = "Teleport item",
+		NotifyTitle = NOTIFY_TITLE,
 		NotifyMoved = "Memindahkan %d item ke: %s",
+		NotifyNotFound = NOT_FOUND_TEXT,
 		Group_crafting = "Kerajinan",
 		Group_fuel = "Bawa bahan bakar [BETA]",
 		Group_food = "Bawa makanan",
@@ -1039,8 +1067,9 @@ local TRANSLATIONS = {
 		TeleportMarked = "Dịch chuyển mục đã chọn",
 		SearchPlaceholder = "Tìm kiếm...",
 		AllLabel = "Tất cả",
-		NotifyTitle = "Dịch chuyển vật phẩm",
+		NotifyTitle = NOTIFY_TITLE,
 		NotifyMoved = "Đã dịch chuyển %d vật phẩm tới: %s",
+		NotifyNotFound = NOT_FOUND_TEXT,
 		Group_crafting = "Chế tạo",
 		Group_fuel = "Mang nhiên liệu [BETA]",
 		Group_food = "Mang thức ăn",
@@ -1072,8 +1101,9 @@ local TRANSLATIONS = {
 		TeleportMarked = "วาร์ปรายการที่เลือก",
 		SearchPlaceholder = "ค้นหา...",
 		AllLabel = "ทั้งหมด",
-		NotifyTitle = "การวาร์ปไอเทม",
+		NotifyTitle = NOTIFY_TITLE,
 		NotifyMoved = "วาร์ป %d ไอเทมไปยัง: %s",
+		NotifyNotFound = NOT_FOUND_TEXT,
 		Group_crafting = "คราฟต์",
 		Group_fuel = "นำเชื้อเพลิงมา [BETA]",
 		Group_food = "นำอาหารมา",
@@ -1105,8 +1135,9 @@ local TRANSLATIONS = {
 		TeleportMarked = "Τηλεμεταφορά επιλεγμένων",
 		SearchPlaceholder = "Αναζήτηση...",
 		AllLabel = "Όλα",
-		NotifyTitle = "Τηλεμεταφορά αντικειμένων",
+		NotifyTitle = NOTIFY_TITLE,
 		NotifyMoved = "Μεταφέρθηκαν %d αντικείμενα στο: %s",
+		NotifyNotFound = NOT_FOUND_TEXT,
 		Group_crafting = "Κατασκευή",
 		Group_fuel = "Φέρε καύσιμα [BETA]",
 		Group_food = "Φέρε φαγητό",
@@ -1138,8 +1169,9 @@ local TRANSLATIONS = {
 		TeleportMarked = "שגר נבחרים",
 		SearchPlaceholder = "חיפוש...",
 		AllLabel = "הכל",
-		NotifyTitle = "טלפורטציית פריטים",
+		NotifyTitle = NOTIFY_TITLE,
 		NotifyMoved = "הועברו %d פריטים אל: %s",
+		NotifyNotFound = NOT_FOUND_TEXT,
 		Group_crafting = "יצירה",
 		Group_fuel = "הבא דלק [BETA]",
 		Group_food = "הבא אוכל",
@@ -1171,8 +1203,9 @@ local TRANSLATIONS = {
 		TeleportMarked = "Телепортирай избраните",
 		SearchPlaceholder = "Търсене...",
 		AllLabel = "Всички",
-		NotifyTitle = "Телепорт на предмети",
+		NotifyTitle = NOTIFY_TITLE,
 		NotifyMoved = "Преместени %d предмета към: %s",
+		NotifyNotFound = NOT_FOUND_TEXT,
 		Group_crafting = "Крафт",
 		Group_fuel = "Донеси гориво [BETA]",
 		Group_food = "Донеси храна",
@@ -1204,8 +1237,9 @@ local TRANSLATIONS = {
 		TeleportMarked = "Teleportiraj označeno",
 		SearchPlaceholder = "Pretraži...",
 		AllLabel = "Sve",
-		NotifyTitle = "Teleportacija predmeta",
+		NotifyTitle = NOTIFY_TITLE,
 		NotifyMoved = "Prebačeno %d predmeta na: %s",
+		NotifyNotFound = NOT_FOUND_TEXT,
 		Group_crafting = "Izrada",
 		Group_fuel = "Donesi gorivo [BETA]",
 		Group_food = "Donesi hranu",
@@ -1237,8 +1271,9 @@ local TRANSLATIONS = {
 		TeleportMarked = "Teleportuoti pažymėtus",
 		SearchPlaceholder = "Ieškoti...",
 		AllLabel = "Visi",
-		NotifyTitle = "Daiktų teleportavimas",
+		NotifyTitle = NOTIFY_TITLE,
 		NotifyMoved = "Perkelta %d daiktų į: %s",
+		NotifyNotFound = NOT_FOUND_TEXT,
 		Group_crafting = "Kūrimas",
 		Group_fuel = "Atnešti kuro [BETA]",
 		Group_food = "Atnešti maisto",
@@ -1249,7 +1284,7 @@ local TRANSLATIONS = {
 		Group_kids_items = "Vaikiški daiktai",
 		Group_meteors = "Atnešti meteorito daiktus",
 		ListBtn_crafting = "Sąrašas: Kūrimas",
-		ListBtn_fuel = "Sąrašas: Kuras",
+		ListBtn_fuel = "Sąrašas: Kurą",
 		ListBtn_food = "Sąrašas: Maistas",
 		ListBtn_bandages_medkits = "Sąrašas: Gydymas",
 		ListBtn_equipment = "Sąrašas: Įranga",
@@ -1679,17 +1714,15 @@ local function isOversizedStructure(obj)
 			return true
 		end
 	elseif obj:IsA("Model") then
-		local ok, _, sz = pcall(function() return obj:GetBoundingBox() end)
-		if ok and typeof(sz) == "Vector3" then
-			if sz.Magnitude > 28 or math.max(sz.X, sz.Y, sz.Z) > 14 then
-				return true
-			end
-		end
 		local partCount = 0
 		for _, d in ipairs(obj:GetDescendants()) do
 			if d:IsA("BasePart") then
 				partCount += 1
 				if partCount > 65 then
+					return true
+				end
+				local sz = d.Size
+				if math.max(sz.X, sz.Y, sz.Z) > 14 then
 					return true
 				end
 			end
@@ -1813,10 +1846,15 @@ local function getGuiAccentColor(Window, WindUI)
 	return Color3.fromRGB(165, 45, 70)
 end
 
-local function sendTeleportNotification(WindUI, count, destName, dict)
+local function sendTeleportNotification(WindUI, count, destName, dict, notFound)
 	local d = dict or TRANSLATIONS.en
-	local msg = (d.NotifyMoved or TRANSLATIONS.en.NotifyMoved):format(tonumber(count) or 0, tostring(destName or "Player"))
-	local title = d.NotifyTitle or TRANSLATIONS.en.NotifyTitle
+	local msg
+	if notFound or (tonumber(count) or 0) <= 0 then
+		msg = d.NotifyNotFound or NOT_FOUND_TEXT
+	else
+		msg = (d.NotifyMoved or TRANSLATIONS.en.NotifyMoved):format(tonumber(count) or 0, tostring(destName or "Player"))
+	end
+	local title = NOTIFY_TITLE
 	local notified = false
 	pcall(function()
 		if type(WindUI) == "table" and typeof(WindUI.Notify) == "function" then
@@ -1840,8 +1878,8 @@ local function sendTeleportNotification(WindUI, count, destName, dict)
 				if pg then sg.Parent = pg end
 			end
 			local frame = Instance.new("Frame")
-			frame.Size = UDim2.fromOffset(310, 44)
-			frame.Position = UDim2.new(0.5, -155, 0.12, 0)
+			frame.Size = UDim2.fromOffset(330, 52)
+			frame.Position = UDim2.new(0.5, -165, 0.12, 0)
 			frame.BackgroundColor3 = Color3.fromRGB(32, 8, 16)
 			frame.BackgroundTransparency = 0.1
 			frame.BorderSizePixel = 0
@@ -1856,7 +1894,7 @@ local function sendTeleportNotification(WindUI, count, destName, dict)
 			lbl.Font = Enum.Font.GothamBold
 			lbl.TextSize = 13
 			lbl.TextColor3 = Color3.fromRGB(250, 242, 245)
-			lbl.Text = msg
+			lbl.Text = title .. "\n" .. msg
 			lbl.Parent = frame
 			task.delay(3.5, function()
 				pcall(function() sg:Destroy() end)
@@ -1935,7 +1973,12 @@ local function computeListPositionNearAnchor(anchorBtn, boxW, boxH)
 
 	if anchorBtn and anchorBtn:IsA("GuiObject") then
 		local pos = anchorBtn.AbsolutePosition
-		local x = math.clamp(pos.X, margin, math.max(margin, vp.X - boxW - margin))
+		local size = anchorBtn.AbsoluteSize
+		local x = pos.X + size.X + 12
+		if x + boxW + margin > vp.X then
+			x = math.max(margin, vp.X - boxW - margin)
+		end
+		x = math.clamp(x, margin, math.max(margin, vp.X - boxW - margin))
 		local y = math.clamp(pos.Y, margin, math.max(margin, vp.Y - boxH - margin))
 		return UDim2.fromOffset(x, y)
 	end
@@ -2050,6 +2093,10 @@ local function Init(Window, WindUI, SignalAPI)
 	local outsideClickConn = nil
 	local syncConn = nil
 	local langCallbackConn = nil
+	local stopKeyConn = nil
+	local stopGui = nil
+	local stopRequested = false
+	local isTeleportRunning = false
 	local activeLangCode = detectCurrentLanguage(Window, WindUI)
 
 	local uiRefs = {
@@ -2062,6 +2109,71 @@ local function Init(Window, WindUI, SignalAPI)
 		BringHeightControl = nil,
 		Groups = {},
 	}
+
+	local function destroyStopGui()
+		if stopGui and stopGui.Parent then
+			pcall(function() stopGui:Destroy() end)
+		end
+		stopGui = nil
+	end
+
+	local function triggerStopTeleport()
+		if isTeleportRunning then
+			stopRequested = true
+		end
+		destroyStopGui()
+	end
+
+	local function showStopGui()
+		destroyStopGui()
+		stopRequested = false
+
+		local sg = Instance.new("ScreenGui")
+		sg.Name = "EV_TeleportStopOverlay"
+		sg.ResetOnSpawn = false
+		sg.DisplayOrder = 999998
+		sg.IgnoreGuiInset = true
+		local okP = pcall(function() sg.Parent = CoreGui end)
+		if not okP then
+			local pg = LocalPlayer:FindFirstChildOfClass("PlayerGui")
+			if pg then sg.Parent = pg end
+		end
+		stopGui = sg
+
+		local btn = Instance.new("TextButton")
+		btn.Name = "StopButton"
+		btn.Size = UDim2.fromOffset(96, 38)
+		btn.Position = UDim2.new(1, -108, 0, 12)
+		btn.BackgroundColor3 = Color3.fromRGB(205, 32, 48)
+		btn.BackgroundTransparency = 0.05
+		btn.BorderSizePixel = 0
+		btn.AutoButtonColor = true
+		btn.Font = Enum.Font.GothamBold
+		btn.TextSize = 14
+		btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+		btn.Text = "Stop"
+		btn.Parent = sg
+
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(0, 8)
+		corner.Parent = btn
+
+		local stroke = Instance.new("UIStroke")
+		stroke.Color = Color3.fromRGB(255, 120, 130)
+		stroke.Thickness = 1.2
+		stroke.Transparency = 0.25
+		stroke.Parent = btn
+
+		btn.MouseButton1Click:Connect(triggerStopTeleport)
+		btn.Activated:Connect(triggerStopTeleport)
+	end
+
+	stopKeyConn = UserInputService.InputBegan:Connect(function(input, gameProcessed)
+		if not alive or gameProcessed then return end
+		if input.KeyCode == Enum.KeyCode.T and isTeleportRunning then
+			triggerStopTeleport()
+		end
+	end)
 
 	local function closeSecondList()
 		activeGroupId = nil
@@ -2078,7 +2190,14 @@ local function Init(Window, WindUI, SignalAPI)
 	local function cleanup()
 		if not alive then return end
 		alive = false
+		stopRequested = true
+		isTeleportRunning = false
+		destroyStopGui()
 		closeSecondList()
+		if stopKeyConn then
+			pcall(function() stopKeyConn:Disconnect() end)
+			stopKeyConn = nil
+		end
 		if syncConn then
 			pcall(function() syncConn:Disconnect() end)
 			syncConn = nil
@@ -2129,12 +2248,19 @@ local function Init(Window, WindUI, SignalAPI)
 	end
 	EV.OnLanguageChanged = langCallbackConn
 
-	local function collectMatched(nameList, requireDeadCultist)
+	local function collectMatchedAsync(nameList, requireDeadCultist, shouldCancel)
 		local char = LocalPlayer and LocalPlayer.Character
 		local matched = {}
 		local seen = {}
+		local descendants = workspace:GetDescendants()
+		local chunkSize = 180
 
-		for _, obj in ipairs(workspace:GetDescendants()) do
+		for idx = 1, #descendants do
+			if not alive or (type(shouldCancel) == "function" and shouldCancel()) then
+				return matched
+			end
+
+			local obj = descendants[idx]
 			if not seen[obj] and isCandidateItem(obj, char, requireDeadCultist == true) then
 				for _, targetName in ipairs(nameList) do
 					if matchesExactItemName(obj.Name, targetName) then
@@ -2168,7 +2294,12 @@ local function Init(Window, WindUI, SignalAPI)
 					end
 				end
 			end
+
+			if idx % chunkSize == 0 then
+				RunService.Heartbeat:Wait()
+			end
 		end
+
 		return matched
 	end
 
@@ -2176,59 +2307,92 @@ local function Init(Window, WindUI, SignalAPI)
 		closeSecondList()
 		local dict = getDict(Window, WindUI)
 		if not alive or type(nameList) ~= "table" or #nameList == 0 then
-			sendTeleportNotification(WindUI, 0, selectedDestination, dict)
 			return 0
 		end
 
+		if isTeleportRunning then
+			stopRequested = true
+			task.wait(0.05)
+		end
+
+		isTeleportRunning = true
+		stopRequested = false
+		showStopGui()
+
 		boostSimulationRadius()
-		local matched = collectMatched(nameList, requireDeadCultist)
+		local matched = collectMatchedAsync(nameList, requireDeadCultist, function()
+			return stopRequested
+		end)
+
+		if not alive or stopRequested then
+			isTeleportRunning = false
+			stopRequested = false
+			destroyStopGui()
+			return 0
+		end
+
 		local maxCount = removeLimitEnabled and #matched or math.min(#matched, bringLimit)
+
+		if maxCount == 0 then
+			isTeleportRunning = false
+			stopRequested = false
+			destroyStopGui()
+			if alive then
+				sendTeleportNotification(WindUI, 0, selectedDestination, dict, true)
+			end
+			return 0
+		end
+
 		local speedCfg = getSpeedConfig(selectedSpeedKey)
 		local movedCount = 0
 
-		if maxCount == 0 then
-			sendTeleportNotification(WindUI, 0, selectedDestination, dict)
-			return 0
-		end
-
 		if speedCfg.mode == "instant" then
-			local doneSignal = Instance.new("BindableEvent")
-			local finished = 0
+			local maxConcurrent = 32
+			local activeTasks = 0
 			for i = 1, maxCount do
-				if not alive then break end
+				if not alive or stopRequested then break end
 				local inst = matched[i]
-				task.spawn(function()
-					if alive and inst and inst.Parent then
-						if teleportItemToDestination(inst, selectedDestination, heightSliderY) then
-							movedCount += 1
+				if inst and inst.Parent then
+					activeTasks += 1
+					task.spawn(function()
+						if alive and not stopRequested and inst and inst.Parent then
+							if teleportItemToDestination(inst, selectedDestination, heightSliderY) then
+								movedCount += 1
+							end
 						end
+						activeTasks -= 1
+					end)
+					while activeTasks >= maxConcurrent and alive and not stopRequested do
+						RunService.Heartbeat:Wait()
 					end
-					finished += 1
-					if finished >= maxCount then
-						doneSignal:Fire()
+				end
+			end
+			while activeTasks > 0 and alive do
+				RunService.Heartbeat:Wait()
+			end
+		else
+			for i = 1, maxCount do
+				if not alive or stopRequested then break end
+				local inst = matched[i]
+				if inst and teleportItemToDestination(inst, selectedDestination, heightSliderY) then
+					movedCount += 1
+				end
+				if i < maxCount and speedCfg.delay > 0 then
+					local elapsed = 0
+					while elapsed < speedCfg.delay and alive and not stopRequested do
+						elapsed += RunService.Heartbeat:Wait()
 					end
-				end)
+				end
 			end
-			if finished < maxCount then
-				doneSignal.Event:Wait()
-			end
-			doneSignal:Destroy()
-			sendTeleportNotification(WindUI, movedCount, selectedDestination, dict)
-			return movedCount
 		end
 
-		for i = 1, maxCount do
-			if not alive then break end
-			local inst = matched[i]
-			if inst and teleportItemToDestination(inst, selectedDestination, heightSliderY) then
-				movedCount += 1
-			end
-			if i < maxCount and speedCfg.delay > 0 then
-				task.wait(speedCfg.delay)
-			end
-		end
+		isTeleportRunning = false
+		stopRequested = false
+		destroyStopGui()
 
-		sendTeleportNotification(WindUI, movedCount, selectedDestination, dict)
+		if alive then
+			sendTeleportNotification(WindUI, movedCount, selectedDestination, dict, movedCount == 0)
+		end
 		return movedCount
 	end
 
@@ -2487,13 +2651,10 @@ local function Init(Window, WindUI, SignalAPI)
 		tpBtn.MouseButton1Click:Connect(function()
 			if not alive then return end
 			local marked = getMarkedList()
-			local q = type(getQuery) == "function" and getQuery() or ""
 			local reqDead = groupDef.RequireDeadCultist == true
 			closeSecondList()
 			if #marked > 0 then
 				runTeleport(marked, reqDead)
-			else
-				runTeleport(filterGroupItemsByPrefix(groupDef.Items, q), reqDead)
 			end
 		end)
 
@@ -2649,8 +2810,6 @@ local function Init(Window, WindUI, SignalAPI)
 				local reqDead = groupDef.RequireDeadCultist == true
 				if #marked > 0 then
 					runTeleport(marked, reqDead)
-				else
-					runTeleport(filterGroupItemsByPrefix(groupDef.Items, currentQuery), reqDead)
 				end
 			end,
 		})
@@ -2719,6 +2878,7 @@ local function Init(Window, WindUI, SignalAPI)
 			end)
 		end,
 		TeleportItems = runTeleport,
+		StopTeleport = triggerStopTeleport,
 		Unload = cleanup,
 	}
 
