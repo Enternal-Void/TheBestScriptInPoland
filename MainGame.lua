@@ -29,6 +29,7 @@ local DEFAULT_NPC_LIST = {
 	"Alpha Wolf",
 	"Acorn Wolf",
 	"Corrupted Wolf",
+	"Mossy Wolf",
 	"Bear",
 	"Arctic Fox",
 	"Polar Bear",
@@ -67,6 +68,20 @@ local DEFAULT_NPC_LIST = {
 	"Reindeer",
 }
 
+local CIRCLE_COLOR_OPTIONS = {
+	{ Name = "Yellow", Color = Color3.fromRGB(250, 232, 45) },
+	{ Name = "Red", Color = Color3.fromRGB(235, 45, 65) },
+	{ Name = "Green", Color = Color3.fromRGB(38, 175, 82) },
+	{ Name = "Lime", Color = Color3.fromRGB(95, 235, 115) },
+	{ Name = "Cyan", Color = Color3.fromRGB(45, 215, 235) },
+	{ Name = "Blue", Color = Color3.fromRGB(55, 125, 245) },
+	{ Name = "Purple", Color = Color3.fromRGB(165, 75, 245) },
+	{ Name = "Pink", Color = Color3.fromRGB(245, 85, 175) },
+	{ Name = "Orange", Color = Color3.fromRGB(245, 135, 40) },
+	{ Name = "White", Color = Color3.fromRGB(245, 248, 252) },
+	{ Name = "Dark Slate", Color = Color3.fromRGB(36, 40, 48) },
+}
+
 local KILL_AURA_WEAPONS = {
 	"Old Axe",
 	"Good Axe",
@@ -99,12 +114,13 @@ local I18N = {
 		sectionTitle = "Walka i Aury",
 		killAuraToggle = "Kill-Aura",
 		npcListButton = "Lista NPC",
-		searchPlaceholder = "Szukaj NPC...",
+		searchPlaceholder = "Szukaj...",
 		selectAll = "Zaznacz wszystko",
 		clearAll = "Odznacz",
-		rangeSlider = "Zasięg Kill-Aura / Aura lodu (1 - 2222)",
+		rangeSlider = "Zasięg Kill-Aura / Aura lodu (1 - 100)",
 		iceAuraToggle = "Aura lodu",
-		rangeCircleToggle = "Okrąg zasięgu Kill-Aura",
+		visualEffectToggle = "Wizualny efekt Kill-Aura",
+		circleColorButton = "Lista kolorów okręgu",
 		meleeWarningTitle = "Kill-Aura",
 		meleeWarningDesc = "Upewnij się, że masz narzędzie do walki wręcz oraz trzymasz je w ręce.",
 		noWeaponTitle = "Kill-Aura",
@@ -115,12 +131,13 @@ local I18N = {
 		sectionTitle = "Combat & Auras",
 		killAuraToggle = "Kill-Aura",
 		npcListButton = "NPC List",
-		searchPlaceholder = "Search NPC...",
+		searchPlaceholder = "Search...",
 		selectAll = "Select All",
 		clearAll = "Clear",
-		rangeSlider = "Kill-Aura / Ice Aura Range (1 - 2222)",
+		rangeSlider = "Kill-Aura / Ice Aura Range (1 - 100)",
 		iceAuraToggle = "Ice Aura",
-		rangeCircleToggle = "Kill-Aura Range Circle",
+		visualEffectToggle = "Visual Effect Kill-Aura",
+		circleColorButton = "Circle Color List",
 		meleeWarningTitle = "Kill-Aura",
 		meleeWarningDesc = "Make sure you have a melee weapon and are holding it in your hand.",
 		noWeaponTitle = "Kill-Aura",
@@ -131,12 +148,13 @@ local I18N = {
 		sectionTitle = "Combate y Auras",
 		killAuraToggle = "Kill-Aura",
 		npcListButton = "Lista de NPC",
-		searchPlaceholder = "Buscar NPC...",
+		searchPlaceholder = "Buscar...",
 		selectAll = "Seleccionar todo",
 		clearAll = "Limpiar",
-		rangeSlider = "Rango de Kill-Aura / Aura de hielo (1 - 2222)",
+		rangeSlider = "Rango de Kill-Aura / Aura de hielo (1 - 100)",
 		iceAuraToggle = "Aura de hielo",
-		rangeCircleToggle = "Círculo de rango Kill-Aura",
+		visualEffectToggle = "Efecto visual Kill-Aura",
+		circleColorButton = "Lista de colores del círculo",
 		meleeWarningTitle = "Kill-Aura",
 		meleeWarningDesc = "Asegúrate de tener un arma cuerpo a cuerpo y sostenerla en la mano.",
 		noWeaponTitle = "Kill-Aura",
@@ -147,12 +165,13 @@ local I18N = {
 		sectionTitle = "Kampf & Auren",
 		killAuraToggle = "Kill-Aura",
 		npcListButton = "NPC-Liste",
-		searchPlaceholder = "NPC suchen...",
+		searchPlaceholder = "Suchen...",
 		selectAll = "Alle wählen",
 		clearAll = "Leeren",
-		rangeSlider = "Kill-Aura / Eis-Aura Reichweite (1 - 2222)",
+		rangeSlider = "Kill-Aura / Eis-Aura Reichweite (1 - 100)",
 		iceAuraToggle = "Eis-Aura",
-		rangeCircleToggle = "Kill-Aura Reichweitenkreis",
+		visualEffectToggle = "Visueller Effekt Kill-Aura",
+		circleColorButton = "Kreisfarben-Liste",
 		meleeWarningTitle = "Kill-Aura",
 		meleeWarningDesc = "Stelle sicher, dass du eine Nahkampfwaffe hast und sie in der Hand hältst.",
 		noWeaponTitle = "Kill-Aura",
@@ -163,12 +182,13 @@ local I18N = {
 		sectionTitle = "Combat et Auras",
 		killAuraToggle = "Kill-Aura",
 		npcListButton = "Liste des PNJ",
-		searchPlaceholder = "Rechercher un PNJ...",
+		searchPlaceholder = "Rechercher...",
 		selectAll = "Tout cocher",
 		clearAll = "Effacer",
-		rangeSlider = "Portée Kill-Aura / Aura de glace (1 - 2222)",
+		rangeSlider = "Portée Kill-Aura / Aura de glace (1 - 100)",
 		iceAuraToggle = "Aura de glace",
-		rangeCircleToggle = "Cercle de portée Kill-Aura",
+		visualEffectToggle = "Effet visuel Kill-Aura",
+		circleColorButton = "Liste des couleurs du cercle",
 		meleeWarningTitle = "Kill-Aura",
 		meleeWarningDesc = "Assurez-vous d'avoir une arme de mêlée et de la tenir en main.",
 		noWeaponTitle = "Kill-Aura",
@@ -179,12 +199,13 @@ local I18N = {
 		sectionTitle = "Combate e Auras",
 		killAuraToggle = "Kill-Aura",
 		npcListButton = "Lista de NPCs",
-		searchPlaceholder = "Buscar NPC...",
+		searchPlaceholder = "Buscar...",
 		selectAll = "Marcar tudo",
 		clearAll = "Limpar",
-		rangeSlider = "Alcance Kill-Aura / Aura de gelo (1 - 2222)",
+		rangeSlider = "Alcance Kill-Aura / Aura de gelo (1 - 100)",
 		iceAuraToggle = "Aura de gelo",
-		rangeCircleToggle = "Círculo de alcance Kill-Aura",
+		visualEffectToggle = "Efeito visual Kill-Aura",
+		circleColorButton = "Lista de cores do círculo",
 		meleeWarningTitle = "Kill-Aura",
 		meleeWarningDesc = "Certifique-se de ter uma arma corpo a corpo e segurá-la na mão.",
 		noWeaponTitle = "Kill-Aura",
@@ -195,12 +216,13 @@ local I18N = {
 		sectionTitle = "Бой и Ауры",
 		killAuraToggle = "Kill-Aura",
 		npcListButton = "Список NPC",
-		searchPlaceholder = "Поиск NPC...",
+		searchPlaceholder = "Поиск...",
 		selectAll = "Выбрать все",
 		clearAll = "Сбросить",
-		rangeSlider = "Дистанция Kill-Aura / Аура льда (1 - 2222)",
+		rangeSlider = "Дистанция Kill-Aura / Аура льда (1 - 100)",
 		iceAuraToggle = "Аура льда",
-		rangeCircleToggle = "Круг дистанции Kill-Aura",
+		visualEffectToggle = "Визуальный эффект Kill-Aura",
+		circleColorButton = "Список цветов круга",
 		meleeWarningTitle = "Kill-Aura",
 		meleeWarningDesc = "Убедитесь, что у вас есть оружие ближнего боя и вы держите его в руке.",
 		noWeaponTitle = "Kill-Aura",
@@ -211,12 +233,13 @@ local I18N = {
 		sectionTitle = "Combattimento e Aure",
 		killAuraToggle = "Kill-Aura",
 		npcListButton = "Lista NPC",
-		searchPlaceholder = "Cerca NPC...",
+		searchPlaceholder = "Cerca...",
 		selectAll = "Seleziona tutto",
 		clearAll = "Pulisci",
-		rangeSlider = "Raggio Kill-Aura / Aura ghiaccio (1 - 2222)",
+		rangeSlider = "Raggio Kill-Aura / Aura ghiaccio (1 - 100)",
 		iceAuraToggle = "Aura ghiaccio",
-		rangeCircleToggle = "Cerchio raggio Kill-Aura",
+		visualEffectToggle = "Effetto visivo Kill-Aura",
+		circleColorButton = "Lista colori cerchio",
 		meleeWarningTitle = "Kill-Aura",
 		meleeWarningDesc = "Assicurati di avere un'arma da mischia e di tenerla in mano.",
 		noWeaponTitle = "Kill-Aura",
@@ -278,23 +301,33 @@ local function safeUiCall(parent, fnName, opts)
 	return ok and res or nil
 end
 
-local function addSliderSafe(sec, opts)
-	if type(sec) == "table" and typeof(sec.Slider) == "function" then
-		local sl = safeUiCall(sec, "Slider", opts)
-		if sl then return sl end
-	end
-	return safeUiCall(sec, "Input", {
+local function addRangeSliderOnly(sec, opts)
+	if type(sec) ~= "table" then return nil end
+	local sliderOpts = {
 		Title = opts.Title,
 		Icon = opts.Icon,
-		Placeholder = tostring(opts.Default or opts.Min or 1),
-		Value = tostring(opts.Default or opts.Min or 1),
-		Callback = function(txt)
-			local num = tonumber(tostring(txt or ""):match("%-?%d+"))
-			if num and type(opts.Callback) == "function" then
-				opts.Callback(math.clamp(num, opts.Min or 1, opts.Max or 2222))
+		Min = opts.Min or 1,
+		Max = opts.Max or 100,
+		Step = 1,
+		Default = opts.Default or 35,
+		Value = {
+			Min = opts.Min or 1,
+			Max = opts.Max or 100,
+			Default = opts.Default or 35,
+		},
+		Callback = opts.Callback,
+	}
+
+	for _, methodName in ipairs({ "Slider", "AddSlider", "CreateSlider" }) do
+		if typeof(sec[methodName]) == "function" then
+			local sl = safeUiCall(sec, methodName, sliderOpts)
+			if sl then
+				return sl
 			end
-		end,
-	})
+		end
+	end
+
+	return nil
 end
 
 local function findButtonByTitle(titleText)
@@ -640,8 +673,10 @@ local function Init(Window, WindUI, SignalAPI)
 	local alive = true
 	local killAuraEnabled = false
 	local iceAuraEnabled = false
-	local rangeCircleEnabled = false
-	local auraRange = 35
+	local visualEffectEnabled = false
+	local sliderValue = 35
+	local selectedCircleColor = CIRCLE_COLOR_OPTIONS[1].Color
+	local selectedCircleColorName = CIRCLE_COLOR_OPTIONS[1].Name
 	local hitCounter = 1
 
 	local langCode = detectLang(Window, WindUI)
@@ -653,13 +688,17 @@ local function Init(Window, WindUI, SignalAPI)
 	end
 	local selectedNpcs = {}
 
-	local listGui = nil
+	local activePopupGui = nil
 	local outsideClickConn = nil
 	local combatConn = nil
-	local circleConn = nil
-	local circleFolder = nil
-	local circlePart = nil
+	local ringConn = nil
+	local ringFolder = nil
+	local ringSegments = {}
 	local lastCombatTick = 0
+
+	local function getEffectiveRange()
+		return (math.clamp(sliderValue, 1, 100) / 100) * 90
+	end
 
 	local function notifyUser(titleText, descText)
 		if type(WindUI) == "table" and typeof(WindUI.Notify) == "function" then
@@ -683,173 +722,107 @@ local function Init(Window, WindUI, SignalAPI)
 		return set
 	end
 
-	local function closeNpcListGui()
+	local function closePopupGui()
 		if outsideClickConn then
 			pcall(function() outsideClickConn:Disconnect() end)
 			outsideClickConn = nil
 		end
-		if listGui and listGui.Parent then
-			pcall(function() listGui:Destroy() end)
+		if activePopupGui and activePopupGui.Parent then
+			pcall(function() activePopupGui:Destroy() end)
 		end
-		listGui = nil
+		activePopupGui = nil
 	end
 
-	local function destroyRangeCircle()
-		if circleConn then
-			pcall(function() circleConn:Disconnect() end)
-			circleConn = nil
+	local function destroyVisualRing()
+		if ringConn then
+			pcall(function() ringConn:Disconnect() end)
+			ringConn = nil
 		end
-		if circleFolder and circleFolder.Parent then
-			pcall(function() circleFolder:Destroy() end)
+		table.clear(ringSegments)
+		if ringFolder and ringFolder.Parent then
+			pcall(function() ringFolder:Destroy() end)
 		end
-		circleFolder = nil
-		circlePart = nil
+		ringFolder = nil
 	end
 
-	local function updateRangeCircleTransform()
-		if not rangeCircleEnabled or not alive then return end
-		if not circlePart or not circlePart.Parent then return end
+	local function applyRingStyleAndPosition()
+		if not visualEffectEnabled or not alive then return end
+		if not ringFolder or #ringSegments == 0 then return end
 		local _, root = getCharacterAndRoot()
 		if not root then return end
 
-		local diameter = math.max(0.2, auraRange * 2)
-		circlePart.Size = Vector3.new(0.25, diameter, diameter)
-		circlePart.CFrame = CFrame.new(root.Position.X, root.Position.Y - 2.6, root.Position.Z)
-			* CFrame.Angles(0, 0, math.rad(90))
+		local count = #ringSegments
+		local r = math.max(0.5, getEffectiveRange())
+		local yPos = root.Position.Y - 2.65
+		local centerX = root.Position.X
+		local centerZ = root.Position.Z
+
+		local arcLen = (2 * math.pi * r) / count
+		local segLen = math.clamp(arcLen * 1.12, 0.25, 18)
+		local segThick = math.clamp(r * 0.012, 0.14, 0.55)
+
+		for idx, seg in ipairs(ringSegments) do
+			if seg and seg.Parent then
+				local theta = ((idx - 1) / count) * (2 * math.pi)
+				local px = centerX + math.cos(theta) * r
+				local pz = centerZ + math.sin(theta) * r
+				local tangentAngle = -theta
+				seg.Size = Vector3.new(segThick, segThick, segLen)
+				seg.Color = selectedCircleColor
+				seg.CFrame = CFrame.new(px, yPos, pz) * CFrame.Angles(0, tangentAngle, 0)
+			end
+		end
 	end
 
-	local function setRangeCircleEnabled(enabled)
-		rangeCircleEnabled = enabled == true
-		if not rangeCircleEnabled then
-			destroyRangeCircle()
+	local function setVisualEffectEnabled(enabled)
+		visualEffectEnabled = enabled == true
+		if not visualEffectEnabled then
+			destroyVisualRing()
 			return
 		end
 
-		destroyRangeCircle()
+		destroyVisualRing()
 		local folder = Instance.new("Folder")
-		folder.Name = "EV_KillAuraRangeCircle"
+		folder.Name = "EV_KillAuraVisualRing"
 		folder.Parent = workspace
-		circleFolder = folder
+		ringFolder = folder
 
-		local part = Instance.new("Part")
-		part.Name = "RangeRing"
-		part.Shape = Enum.PartType.Cylinder
-		part.Material = Enum.Material.Neon
-		part.Color = Color3.fromRGB(235, 45, 65)
-		part.Transparency = 0.45
-		part.Anchored = true
-		part.CanCollide = false
-		part.CanTouch = false
-		part.CanQuery = false
-		part.CastShadow = false
-		part.Parent = folder
-		circlePart = part
+		local segmentCount = 72
+		for i = 1, segmentCount do
+			local seg = Instance.new("Part")
+			seg.Name = "RingSeg_" .. tostring(i)
+			seg.Material = Enum.Material.Neon
+			seg.Color = selectedCircleColor
+			seg.Transparency = 0.08
+			seg.Anchored = true
+			seg.CanCollide = false
+			seg.CanTouch = false
+			seg.CanQuery = false
+			seg.CastShadow = false
+			seg.TopSurface = Enum.SurfaceType.Smooth
+			seg.BottomSurface = Enum.SurfaceType.Smooth
+			seg.Parent = folder
+			table.insert(ringSegments, seg)
+		end
 
-		updateRangeCircleTransform()
+		applyRingStyleAndPosition()
 
-		circleConn = RunService.RenderStepped:Connect(function()
-			if not alive or not rangeCircleEnabled then return end
-			updateRangeCircleTransform()
+		ringConn = RunService.RenderStepped:Connect(function()
+			if not alive or not visualEffectEnabled then return end
+			applyRingStyleAndPosition()
 		end)
 	end
 
-	local function collectSelectedNpcsInRange(rootPos, maxRange, markedLowerSet)
-		local matches = {}
-		local charsFolder = workspace:FindFirstChild("Characters")
-		if not charsFolder then return matches end
-
-		for _, child in ipairs(charsFolder:GetChildren()) do
-			if markedLowerSet[child.Name:lower()] then
-				local hum = child:FindFirstChildOfClass("Humanoid")
-				if not hum or hum.Health > 0 then
-					local pos = getModelOrPartPosition(child)
-					if pos and (pos - rootPos).Magnitude <= maxRange then
-						table.insert(matches, child)
-					end
-				end
+	local function openPopupList(anchorBtn, mode)
+		if activePopupGui and activePopupGui.Parent then
+			local sameMode = activePopupGui:GetAttribute("PopupMode") == mode
+			closePopupGui()
+			if sameMode then
+				return
 			end
 		end
-		return matches
-	end
 
-	local function runKillAuraStep()
-		local _, root = getCharacterAndRoot()
-		if not root then return end
-
-		local markedLowerSet = getMarkedNpcSet()
-		local hasAnyMarked = false
-		for _, isSel in pairs(selectedNpcs) do
-			if isSel then
-				hasAnyMarked = true
-				break
-			end
-		end
-		if not hasAnyMarked then return end
-
-		local targets = collectSelectedNpcsInRange(root.Position, auraRange, markedLowerSet)
-		if #targets == 0 then return end
-
-		local weaponName, weaponInst = resolveKillAuraWeapon()
-		if not weaponName or not weaponInst then return end
-
-		for _, targetNpc in ipairs(targets) do
-			if not alive or not killAuraEnabled then break end
-			hitCounter += 1
-			sendNpcDamagePackets(targetNpc, weaponInst, weaponName, hitCounter)
-		end
-	end
-
-	local function runIceAuraStep()
-		local _, root = getCharacterAndRoot()
-		if not root then return end
-
-		local weaponName, weaponInst = resolveIceAuraWeapon()
-		if not weaponName or not weaponInst then return end
-
-		local iceTargets = collectIceTargetsInRange(root.Position, auraRange)
-		if #iceTargets == 0 then return end
-
-		for _, iceObj in ipairs(iceTargets) do
-			if not alive or not iceAuraEnabled then break end
-			hitCounter += 1
-			sendIceBreakPackets(iceObj, weaponInst, hitCounter)
-		end
-	end
-
-	local function ensureCombatLoop()
-		if not killAuraEnabled and not iceAuraEnabled then
-			if combatConn then
-				pcall(function() combatConn:Disconnect() end)
-				combatConn = nil
-			end
-			return
-		end
-
-		if combatConn then return end
-		combatConn = RunService.Heartbeat:Connect(function(dt)
-			if not alive then return end
-			if not killAuraEnabled and not iceAuraEnabled then return end
-
-			lastCombatTick += dt
-			if lastCombatTick >= 0.09 then
-				lastCombatTick = 0
-				if killAuraEnabled then
-					runKillAuraStep()
-				end
-				if iceAuraEnabled then
-					runIceAuraStep()
-				end
-			end
-		end)
-	end
-
-	local function openNpcSelectionList(anchorBtn)
-		if listGui and listGui.Parent then
-			closeNpcListGui()
-			return
-		end
-
-		closeNpcListGui()
+		closePopupGui()
 		local parentGui = nil
 		local okCore = pcall(function()
 			local f = Instance.new("Folder")
@@ -860,12 +833,13 @@ local function Init(Window, WindUI, SignalAPI)
 		if not parentGui then return end
 
 		local sg = Instance.new("ScreenGui")
-		sg.Name = "EV_MainGameNpcList"
+		sg.Name = "EV_MainGamePopupList"
 		sg.ResetOnSpawn = false
 		sg.IgnoreGuiInset = true
 		sg.DisplayOrder = 999992
+		sg:SetAttribute("PopupMode", mode)
 		sg.Parent = parentGui
-		listGui = sg
+		activePopupGui = sg
 
 		local boxW, boxH = 250, 350
 		local cam = workspace.CurrentCamera
@@ -908,33 +882,40 @@ local function Init(Window, WindUI, SignalAPI)
 		searchBox.Parent = box
 		Instance.new("UICorner", searchBox).CornerRadius = UDim.new(0, 7)
 
-		local btnAll = Instance.new("TextButton")
-		btnAll.Size = UDim2.new(0.5, -10, 0, 24)
-		btnAll.Position = UDim2.fromOffset(8, 43)
-		btnAll.BackgroundColor3 = Color3.fromRGB(36, 40, 48)
-		btnAll.BorderSizePixel = 0
-		btnAll.Font = Enum.Font.GothamMedium
-		btnAll.TextSize = 11
-		btnAll.TextColor3 = Color3.fromRGB(235, 240, 238)
-		btnAll.Text = txt.selectAll
-		btnAll.Parent = box
-		Instance.new("UICorner", btnAll).CornerRadius = UDim.new(0, 6)
+		local isNpcMode = (mode == "npc")
+		local scrollTop = isNpcMode and 72 or 44
+		local scrollH = isNpcMode and -78 or -52
 
-		local btnClear = Instance.new("TextButton")
-		btnClear.Size = UDim2.new(0.5, -10, 0, 24)
-		btnClear.Position = UDim2.new(0.5, 2, 0, 43)
-		btnClear.BackgroundColor3 = Color3.fromRGB(36, 40, 48)
-		btnClear.BorderSizePixel = 0
-		btnClear.Font = Enum.Font.GothamMedium
-		btnClear.TextSize = 11
-		btnClear.TextColor3 = Color3.fromRGB(235, 240, 238)
-		btnClear.Text = txt.clearAll
-		btnClear.Parent = box
-		Instance.new("UICorner", btnClear).CornerRadius = UDim.new(0, 6)
+		local btnAll, btnClear
+		if isNpcMode then
+			btnAll = Instance.new("TextButton")
+			btnAll.Size = UDim2.new(0.5, -10, 0, 24)
+			btnAll.Position = UDim2.fromOffset(8, 43)
+			btnAll.BackgroundColor3 = Color3.fromRGB(36, 40, 48)
+			btnAll.BorderSizePixel = 0
+			btnAll.Font = Enum.Font.GothamMedium
+			btnAll.TextSize = 11
+			btnAll.TextColor3 = Color3.fromRGB(235, 240, 238)
+			btnAll.Text = txt.selectAll
+			btnAll.Parent = box
+			Instance.new("UICorner", btnAll).CornerRadius = UDim.new(0, 6)
+
+			btnClear = Instance.new("TextButton")
+			btnClear.Size = UDim2.new(0.5, -10, 0, 24)
+			btnClear.Position = UDim2.new(0.5, 2, 0, 43)
+			btnClear.BackgroundColor3 = Color3.fromRGB(36, 40, 48)
+			btnClear.BorderSizePixel = 0
+			btnClear.Font = Enum.Font.GothamMedium
+			btnClear.TextSize = 11
+			btnClear.TextColor3 = Color3.fromRGB(235, 240, 238)
+			btnClear.Text = txt.clearAll
+			btnClear.Parent = box
+			Instance.new("UICorner", btnClear).CornerRadius = UDim.new(0, 6)
+		end
 
 		local scroll = Instance.new("ScrollingFrame")
-		scroll.Size = UDim2.new(1, -16, 1, -78)
-		scroll.Position = UDim2.fromOffset(8, 72)
+		scroll.Size = UDim2.new(1, -16, 1, scrollH)
+		scroll.Position = UDim2.fromOffset(8, scrollTop)
 		scroll.BackgroundTransparency = 1
 		scroll.ScrollBarThickness = 3
 		scroll.CanvasSize = UDim2.fromOffset(0, 0)
@@ -952,54 +933,186 @@ local function Init(Window, WindUI, SignalAPI)
 				end
 			end
 			local q = trimStr(searchBox.Text):lower()
-			for _, npcName in ipairs(npcList) do
-				if q == "" or tostring(npcName):lower():find(q, 1, true) then
-					local isChecked = selectedNpcs[npcName] == true
-					local row = Instance.new("TextButton")
-					row.Size = UDim2.new(1, 0, 0, 28)
-					row.BackgroundColor3 = isChecked and Color3.fromRGB(140, 32, 46) or Color3.fromRGB(32, 35, 42)
-					row.BackgroundTransparency = isChecked and 0.15 or 0.35
-					row.BorderSizePixel = 0
-					row.Font = isChecked and Enum.Font.GothamBold or Enum.Font.Gotham
-					row.TextSize = 13
-					row.TextXAlignment = Enum.TextXAlignment.Left
-					row.TextColor3 = Color3.fromRGB(248, 248, 250)
-					row.Text = (isChecked and "  ✓  " or "     ") .. tostring(npcName)
-					row.Parent = scroll
-					Instance.new("UICorner", row).CornerRadius = UDim.new(0, 6)
 
-					row.MouseButton1Click:Connect(function()
-						selectedNpcs[npcName] = not selectedNpcs[npcName]
-						rebuild()
-					end)
+			if isNpcMode then
+				for _, npcName in ipairs(npcList) do
+					if q == "" or tostring(npcName):lower():find(q, 1, true) then
+						local isChecked = selectedNpcs[npcName] == true
+						local row = Instance.new("TextButton")
+						row.Size = UDim2.new(1, 0, 0, 28)
+						row.BackgroundColor3 = isChecked and Color3.fromRGB(140, 32, 46) or Color3.fromRGB(32, 35, 42)
+						row.BackgroundTransparency = isChecked and 0.15 or 0.35
+						row.BorderSizePixel = 0
+						row.Font = isChecked and Enum.Font.GothamBold or Enum.Font.Gotham
+						row.TextSize = 13
+						row.TextXAlignment = Enum.TextXAlignment.Left
+						row.TextColor3 = Color3.fromRGB(248, 248, 250)
+						row.Text = (isChecked and "  ✓  " or "     ") .. tostring(npcName)
+						row.Parent = scroll
+						Instance.new("UICorner", row).CornerRadius = UDim.new(0, 6)
+
+						row.MouseButton1Click:Connect(function()
+							selectedNpcs[npcName] = not selectedNpcs[npcName]
+							rebuild()
+						end)
+					end
+				end
+			else
+				for _, opt in ipairs(CIRCLE_COLOR_OPTIONS) do
+					if q == "" or opt.Name:lower():find(q, 1, true) then
+						local isCurrent = (selectedCircleColorName == opt.Name)
+						local row = Instance.new("TextButton")
+						row.Size = UDim2.new(1, 0, 0, 28)
+						row.BackgroundColor3 = isCurrent and Color3.fromRGB(48, 54, 66) or Color3.fromRGB(32, 35, 42)
+						row.BackgroundTransparency = isCurrent and 0.12 or 0.35
+						row.BorderSizePixel = 0
+						row.Font = isCurrent and Enum.Font.GothamBold or Enum.Font.Gotham
+						row.TextSize = 13
+						row.TextXAlignment = Enum.TextXAlignment.Left
+						row.TextColor3 = Color3.fromRGB(248, 248, 250)
+						row.Text = (isCurrent and "  ●  " or "     ") .. opt.Name
+						row.Parent = scroll
+						Instance.new("UICorner", row).CornerRadius = UDim.new(0, 6)
+
+						local swatch = Instance.new("Frame")
+						swatch.Size = UDim2.fromOffset(14, 14)
+						swatch.Position = UDim2.new(1, -22, 0.5, -7)
+						swatch.BackgroundColor3 = opt.Color
+						swatch.BorderSizePixel = 0
+						swatch.Parent = row
+						Instance.new("UICorner", swatch).CornerRadius = UDim.new(1, 0)
+
+						row.MouseButton1Click:Connect(function()
+							selectedCircleColor = opt.Color
+							selectedCircleColorName = opt.Name
+							applyRingStyleAndPosition()
+							rebuild()
+						end)
+					end
 				end
 			end
 		end
 
-		btnAll.MouseButton1Click:Connect(function()
-			for _, npcName in ipairs(npcList) do
-				selectedNpcs[npcName] = true
-			end
-			rebuild()
-		end)
+		if btnAll then
+			btnAll.MouseButton1Click:Connect(function()
+				for _, npcName in ipairs(npcList) do
+					selectedNpcs[npcName] = true
+				end
+				rebuild()
+			end)
+		end
 
-		btnClear.MouseButton1Click:Connect(function()
-			table.clear(selectedNpcs)
-			rebuild()
-		end)
+		if btnClear then
+			btnClear.MouseButton1Click:Connect(function()
+				table.clear(selectedNpcs)
+				rebuild()
+			end)
+		end
 
 		searchBox:GetPropertyChangedSignal("Text"):Connect(rebuild)
 		outsideClickConn = UserInputService.InputBegan:Connect(function(input, gp)
-			if not alive or not listGui then return end
+			if not alive or not activePopupGui then return end
 			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 				local p2 = Vector2.new(input.Position.X, input.Position.Y)
 				if not isPointInsideGui(box, p2) and not (anchorBtn and isPointInsideGui(anchorBtn, p2)) then
-					closeNpcListGui()
+					closePopupGui()
 				end
 			end
 		end)
 
 		rebuild()
+	end
+
+	local function collectSelectedNpcsInRange(rootPos, maxRange, markedLowerSet)
+		local matches = {}
+		local charsFolder = workspace:FindFirstChild("Characters")
+		if not charsFolder then return matches end
+
+		for _, child in ipairs(charsFolder:GetChildren()) do
+			if markedLowerSet[child.Name:lower()] then
+				local hum = child:FindFirstChildOfClass("Humanoid")
+				if not hum or hum.Health > 0 then
+					local pos = getModelOrPartPosition(child)
+					if pos and (pos - rootPos).Magnitude <= maxRange then
+						table.insert(matches, child)
+					end
+				end
+			end
+		end
+		return matches
+	end
+
+	local function runKillAuraStep()
+		local _, root = getCharacterAndRoot()
+		if not root then return end
+
+		local markedLowerSet = getMarkedNpcSet()
+		local hasAnyMarked = false
+		for _, isSel in pairs(selectedNpcs) do
+			if isSel then
+				hasAnyMarked = true
+				break
+			end
+		end
+		if not hasAnyMarked then return end
+
+		local maxRange = getEffectiveRange()
+		local targets = collectSelectedNpcsInRange(root.Position, maxRange, markedLowerSet)
+		if #targets == 0 then return end
+
+		local weaponName, weaponInst = resolveKillAuraWeapon()
+		if not weaponName or not weaponInst then return end
+
+		for _, targetNpc in ipairs(targets) do
+			if not alive or not killAuraEnabled then break end
+			hitCounter += 1
+			sendNpcDamagePackets(targetNpc, weaponInst, weaponName, hitCounter)
+		end
+	end
+
+	local function runIceAuraStep()
+		local _, root = getCharacterAndRoot()
+		if not root then return end
+
+		local weaponName, weaponInst = resolveIceAuraWeapon()
+		if not weaponName or not weaponInst then return end
+
+		local maxRange = getEffectiveRange()
+		local iceTargets = collectIceTargetsInRange(root.Position, maxRange)
+		if #iceTargets == 0 then return end
+
+		for _, iceObj in ipairs(iceTargets) do
+			if not alive or not iceAuraEnabled then break end
+			hitCounter += 1
+			sendIceBreakPackets(iceObj, weaponInst, hitCounter)
+		end
+	end
+
+	local function ensureCombatLoop()
+		if not killAuraEnabled and not iceAuraEnabled then
+			if combatConn then
+				pcall(function() combatConn:Disconnect() end)
+				combatConn = nil
+			end
+			return
+		end
+
+		if combatConn then return end
+		combatConn = RunService.Heartbeat:Connect(function(dt)
+			if not alive then return end
+			if not killAuraEnabled and not iceAuraEnabled then return end
+
+			lastCombatTick += dt
+			if lastCombatTick >= 0.09 then
+				lastCombatTick = 0
+				if killAuraEnabled then
+					runKillAuraStep()
+				end
+				if iceAuraEnabled then
+					runIceAuraStep()
+				end
+			end
+		end)
 	end
 
 	local Tab = resolveTab(Window, txt.tabTitle)
@@ -1039,24 +1152,23 @@ local function Init(Window, WindUI, SignalAPI)
 		Callback = function()
 			if not alive then return end
 			local anchor = findButtonByTitle(txt.npcListButton)
-			openNpcSelectionList(anchor)
+			openPopupList(anchor, "npc")
 		end,
 	})
 
-	-- Suwak zasięgu Kill-Aura / Aura lodu (1 - 2222)
-	addSliderSafe(secMain, {
+	-- Suwak zasięgu Kill-Aura / Aura lodu (wyłącznie suwak 1 - 100; 100 = 90)
+	addRangeSliderOnly(secMain, {
 		Title = txt.rangeSlider,
 		Icon = "ruler",
 		Min = 1,
-		Max = 2222,
-		Default = auraRange,
-		Value = auraRange,
+		Max = 100,
+		Default = sliderValue,
 		Callback = function(val)
 			if not alive then return end
 			local num = type(val) == "table" and tonumber(val[1]) or tonumber(val)
 			if num then
-				auraRange = math.clamp(math.floor(num), 1, 2222)
-				updateRangeCircleTransform()
+				sliderValue = math.clamp(math.floor(num + 0.5), 1, 100)
+				applyRingStyleAndPosition()
 			end
 		end,
 	})
@@ -1073,14 +1185,25 @@ local function Init(Window, WindUI, SignalAPI)
 		end,
 	})
 
-	-- 3. Toggle Okrąg wokół postaci pokazujący zasięg Kill-Aury
+	-- 3. Toggle Wizualny efekt Kill-Aura
 	safeUiCall(secMain, "Toggle", {
-		Title = txt.rangeCircleToggle,
+		Title = txt.visualEffectToggle,
 		Icon = "circle-dot",
 		Value = false,
 		Callback = function(state)
 			if not alive then return end
-			setRangeCircleEnabled(state == true)
+			setVisualEffectEnabled(state == true)
+		end,
+	})
+
+	-- Lista zmiany kolorów okręgu Kill-Aura
+	safeUiCall(secMain, "Button", {
+		Title = txt.circleColorButton,
+		Icon = "palette",
+		Callback = function()
+			if not alive then return end
+			local anchor = findButtonByTitle(txt.circleColorButton)
+			openPopupList(anchor, "color")
 		end,
 	})
 
@@ -1089,8 +1212,8 @@ local function Init(Window, WindUI, SignalAPI)
 		alive = false
 		killAuraEnabled = false
 		iceAuraEnabled = false
-		closeNpcListGui()
-		destroyRangeCircle()
+		closePopupGui()
+		destroyVisualRing()
 		if combatConn then
 			pcall(function() combatConn:Disconnect() end)
 			combatConn = nil
@@ -1108,11 +1231,18 @@ local function Init(Window, WindUI, SignalAPI)
 
 	local featureApi = {
 		Tab = Tab,
-		SetRange = function(newRange)
-			local n = tonumber(newRange)
+		SetRange = function(newSliderVal)
+			local n = tonumber(newSliderVal)
 			if n then
-				auraRange = math.clamp(math.floor(n), 1, 2222)
-				updateRangeCircleTransform()
+				sliderValue = math.clamp(math.floor(n + 0.5), 1, 100)
+				applyRingStyleAndPosition()
+			end
+		end,
+		SetCircleColor = function(color3, colorName)
+			if typeof(color3) == "Color3" then
+				selectedCircleColor = color3
+				selectedCircleColorName = tostring(colorName or "Custom")
+				applyRingStyleAndPosition()
 			end
 		end,
 		Unload = cleanup,
