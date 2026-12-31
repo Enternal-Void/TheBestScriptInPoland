@@ -610,6 +610,58 @@ local function sendDamagePacketsToTarget(targetInst, weaponInst, hitCounter, sou
 	end
 end
 
+local function sendTreeChopPackets(treeInst, weaponInst, hitCounter, isTopChop)
+	local remotes = getRemoteEventsFolder()
+	if not remotes or not treeInst or not weaponInst then return end
+
+	local char, root = getCharacterAndRoot()
+	local head = char and char:FindFirstChild("Head") or root
+	local treeCf = getModelOrPartCFrame(treeInst)
+	local treePos = treeCf.Position
+	local hitId = tostring(hitCounter) .. "_11896119160"
+
+	local soundRef = treeInst
+	if isTopChop then
+		local repRef = ReplicatedStorage:FindFirstChild(treeInst.Name)
+		if repRef then
+			soundRef = repRef
+		end
+	end
+
+	local playHitSound = remotes:FindFirstChild("PlayEnemyHitSound")
+	if playHitSound and typeof(playHitSound.FireServer) == "function" then
+		pcall(function()
+			playHitSound:FireServer("FireAllClients", soundRef, weaponInst)
+		end)
+	end
+
+	local toolDamage = remotes:FindFirstChild("ToolDamageObject")
+	if toolDamage and typeof(toolDamage.InvokeServer) == "function" then
+		pcall(function()
+			if isTopChop then
+				local dummyModel = Instance.new("Model", nil)
+				toolDamage:InvokeServer(dummyModel, weaponInst, hitId, treeCf, true)
+				pcall(function() dummyModel:Destroy() end)
+			else
+				toolDamage:InvokeServer(treeInst, weaponInst, hitId, treeCf, false)
+			end
+		end)
+	end
+
+	if not isTopChop then
+		local reqSound = remotes:FindFirstChild("RequestReplicateSound")
+		if reqSound and typeof(reqSound.FireServer) == "function" then
+			pcall(function()
+				reqSound:FireServer("FireAllClients", "WoodChop", {
+					Instance = head,
+					Volume = 0.4,
+					FallbackPosition = vector.create(treePos.X, treePos.Y + 1.47, treePos.Z),
+				})
+			end)
+		end
+	end
+end
+
 local function sendIceBreakPackets(iceInst, weaponInst, hitCounter)
 	local remotes = getRemoteEventsFolder()
 	if not remotes or not iceInst or not weaponInst then return end
@@ -1305,7 +1357,7 @@ local function Init(Window, WindUI, SignalAPI)
 		if not weaponName or not weaponInst then return end
 
 		local isTopChop = TOP_CHOP_WEAPONS[weaponName] == true
-		local soundTag = isTopChop and nil or "WoodChop"
+		local hitsPerCycle = isTopChop and 2 or 1
 
 		for _, entry in ipairs(treeTargets) do
 			if not alive or not treeAuraEnabled then break end
@@ -1313,8 +1365,11 @@ local function Init(Window, WindUI, SignalAPI)
 			if not treeInst or not treeInst.Parent then
 				table.insert(choppedTreePositions, entry.pos)
 			else
-				hitCounter += 1
-				sendDamagePacketsToTarget(treeInst, weaponInst, hitCounter, soundTag, isTopChop)
+				for _ = 1, hitsPerCycle do
+					if not alive or not treeAuraEnabled or not treeInst.Parent then break end
+					hitCounter += 1
+					sendTreeChopPackets(treeInst, weaponInst, hitCounter, isTopChop)
+				end
 				playTreeChopVisualEffect(entry.pos)
 				if not treeInst.Parent then
 					table.insert(choppedTreePositions, entry.pos)
@@ -1325,7 +1380,6 @@ local function Init(Window, WindUI, SignalAPI)
 
 	local function runAutoPlantStep()
 		if not autoPlantEnabled then return end
-		-- Podłączane po podaniu wyznaczonych kordów ogniska i logiki sadzenia
 		local _ = campfireCoords
 		local _ = choppedTreePositions
 		local _ = selectedSaplings
@@ -1346,7 +1400,7 @@ local function Init(Window, WindUI, SignalAPI)
 		combatConn = RunService.Heartbeat:Connect(function(dt)
 			if not alive then return end
 			lastCombatTick += dt
-			if lastCombatTick >= 0.09 then
+			if lastCombatTick >= 0.07 then
 				lastCombatTick = 0
 				if killAuraEnabled then
 					runKillAuraStep()
@@ -1375,7 +1429,6 @@ local function Init(Window, WindUI, SignalAPI)
 		Opened = true,
 	}) or Tab
 
-	-- 1. Toggle Kill-Aura
 	safeUiCall(secCombat, "Toggle", {
 		Title = txt.killAuraToggle,
 		Icon = "crosshair",
@@ -1394,7 +1447,6 @@ local function Init(Window, WindUI, SignalAPI)
 		end,
 	})
 
-	-- Lista NPC
 	safeUiCall(secCombat, "Button", {
 		Title = txt.npcListButton,
 		Icon = "list",
@@ -1405,7 +1457,6 @@ local function Init(Window, WindUI, SignalAPI)
 		end,
 	})
 
-	-- Suwak zasięgu Kill-Aura / Aura lodu (wyłącznie suwak 1 - 100; 100 = 90)
 	addRangeSliderOnly(secCombat, {
 		Title = txt.rangeSlider,
 		Icon = "ruler",
@@ -1422,7 +1473,6 @@ local function Init(Window, WindUI, SignalAPI)
 		end,
 	})
 
-	-- 2. Toggle Aura lodu
 	safeUiCall(secCombat, "Toggle", {
 		Title = txt.iceAuraToggle,
 		Icon = "snowflake",
@@ -1434,7 +1484,6 @@ local function Init(Window, WindUI, SignalAPI)
 		end,
 	})
 
-	-- 3. Toggle Wizualny efekt Kill-Aura
 	safeUiCall(secCombat, "Toggle", {
 		Title = txt.visualEffectToggle,
 		Icon = "circle-dot",
@@ -1445,7 +1494,6 @@ local function Init(Window, WindUI, SignalAPI)
 		end,
 	})
 
-	-- Lista zmiany kolorów okręgu Kill-Aura
 	safeUiCall(secCombat, "Button", {
 		Title = txt.circleColorButton,
 		Icon = "palette",
@@ -1456,14 +1504,12 @@ local function Init(Window, WindUI, SignalAPI)
 		end,
 	})
 
-	-- Sekcja Tree-Aura i Sadzonki
 	local secTree = safeUiCall(Tab, "Section", {
 		Title = txt.treeSectionTitle,
 		Icon = "trees",
 		Opened = true,
 	}) or Tab
 
-	-- Toggle Tree-Aura
 	safeUiCall(secTree, "Toggle", {
 		Title = txt.treeAuraToggle,
 		Icon = "axe",
@@ -1478,7 +1524,6 @@ local function Init(Window, WindUI, SignalAPI)
 		end,
 	})
 
-	-- Lista drzew
 	safeUiCall(secTree, "Button", {
 		Title = txt.treeListButton,
 		Icon = "list",
@@ -1489,7 +1534,6 @@ local function Init(Window, WindUI, SignalAPI)
 		end,
 	})
 
-	-- Suwak zasięgu Tree-Aura (wyłącznie suwak 1 - 100; 100 = 90)
 	addRangeSliderOnly(secTree, {
 		Title = txt.treeRangeSlider,
 		Icon = "ruler",
@@ -1506,7 +1550,6 @@ local function Init(Window, WindUI, SignalAPI)
 		end,
 	})
 
-	-- Wizualny zasięg Tree-Aura
 	safeUiCall(secTree, "Toggle", {
 		Title = txt.treeVisualRangeToggle,
 		Icon = "circle-dot",
@@ -1517,7 +1560,6 @@ local function Init(Window, WindUI, SignalAPI)
 		end,
 	})
 
-	-- Lista kolorów okręgu Tree-Aura
 	safeUiCall(secTree, "Button", {
 		Title = txt.treeCircleColorButton,
 		Icon = "palette",
@@ -1528,7 +1570,6 @@ local function Init(Window, WindUI, SignalAPI)
 		end,
 	})
 
-	-- Wizualny efekt ścinania
 	safeUiCall(secTree, "Toggle", {
 		Title = txt.treeChopEffectToggle,
 		Icon = "sparkles",
@@ -1539,7 +1580,6 @@ local function Init(Window, WindUI, SignalAPI)
 		end,
 	})
 
-	-- Auto-sadzenie sadzonek (toggle)
 	safeUiCall(secTree, "Toggle", {
 		Title = txt.autoPlantToggle,
 		Icon = "sprout",
@@ -1551,7 +1591,6 @@ local function Init(Window, WindUI, SignalAPI)
 		end,
 	})
 
-	-- Lista sadzonek jakie chcesz sadzić
 	safeUiCall(secTree, "Button", {
 		Title = txt.saplingListButton,
 		Icon = "list",
@@ -1562,7 +1601,6 @@ local function Init(Window, WindUI, SignalAPI)
 		end,
 	})
 
-	-- Lista miejsc sadzenia (koło ogniska na wyznaczonych kordach / tam gdzie było drzewo)
 	safeUiCall(secTree, "Button", {
 		Title = txt.plantSpotButton,
 		Icon = "map-pin",
