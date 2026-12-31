@@ -610,7 +610,7 @@ local function sendDamagePacketsToTarget(targetInst, weaponInst, hitCounter, sou
 	end
 end
 
-local function sendTreeChopPackets(treeInst, weaponInst, hitCounter, isTopChop)
+local function sendTreeHitPacket(treeInst, weaponInst, hitCounter, isTopChop)
 	local remotes = getRemoteEventsFolder()
 	if not remotes or not treeInst or not weaponInst then return end
 
@@ -624,7 +624,6 @@ local function sendTreeChopPackets(treeInst, weaponInst, hitCounter, isTopChop)
 	local toolDamage = remotes:FindFirstChild("ToolDamageObject")
 	local reqSound = remotes:FindFirstChild("RequestReplicateSound")
 
-	-- 1. Pakiet uderzenia w drzewo z Foliage + WoodChop
 	if playHitSound and typeof(playHitSound.FireServer) == "function" then
 		pcall(function()
 			playHitSound:FireServer("FireAllClients", treeInst, weaponInst)
@@ -637,7 +636,7 @@ local function sendTreeChopPackets(treeInst, weaponInst, hitCounter, isTopChop)
 		end)
 	end
 
-	if reqSound and typeof(reqSound.FireServer) == "function" then
+	if not isTopChop and reqSound and typeof(reqSound.FireServer) == "function" then
 		pcall(function()
 			reqSound:FireServer("FireAllClients", "WoodChop", {
 				Instance = head,
@@ -646,21 +645,28 @@ local function sendTreeChopPackets(treeInst, weaponInst, hitCounter, isTopChop)
 			})
 		end)
 	end
+end
 
-	-- 2. Pakiet po ścięciu / wykończeniu drzewa (ReplicatedStorage[treeName] + Model(nil) + true)
-	local repTreeRef = ReplicatedStorage:FindFirstChild(treeInst.Name)
-	if playHitSound and typeof(playHitSound.FireServer) == "function" then
+local function sendTreeFinishPacket(treeName, treeCf, weaponInst, hitCounter)
+	local remotes = getRemoteEventsFolder()
+	if not remotes or not weaponInst or not treeName then return end
+
+	local hitId = tostring(hitCounter) .. "_11896119160"
+	local playHitSound = remotes:FindFirstChild("PlayEnemyHitSound")
+	local toolDamage = remotes:FindFirstChild("ToolDamageObject")
+
+	local repTreeRef = ReplicatedStorage:FindFirstChild(treeName)
+	if repTreeRef and playHitSound and typeof(playHitSound.FireServer) == "function" then
 		pcall(function()
-			playHitSound:FireServer("FireAllClients", repTreeRef or treeInst, weaponInst)
+			playHitSound:FireServer("FireAllClients", repTreeRef, weaponInst)
 		end)
 	end
 
 	if toolDamage and typeof(toolDamage.InvokeServer) == "function" then
 		pcall(function()
-			local finishModel = Instance.new("Model", nil)
-			local finishHitId = tostring(hitCounter + 25) .. "_11896119160"
-			toolDamage:InvokeServer(finishModel, weaponInst, finishHitId, treeCf, true)
-			pcall(function() finishModel:Destroy() end)
+			local dummyModel = Instance.new("Model", nil)
+			toolDamage:InvokeServer(dummyModel, weaponInst, hitId, treeCf or CFrame.identity, true)
+			pcall(function() dummyModel:Destroy() end)
 		end)
 	end
 end
@@ -767,7 +773,7 @@ local function collectTreeTargetsInRange(rootPos, maxRange, expandedLowerSet)
 				local pos = getModelOrPartPosition(desc)
 				if pos and (pos - rootPos).Magnitude <= maxRange then
 					seen[desc] = true
-					table.insert(matches, { inst = desc, pos = pos })
+					table.insert(matches, { inst = desc, pos = pos, cf = getModelOrPartCFrame(desc) })
 				end
 			end
 		end
@@ -803,6 +809,7 @@ local function Init(Window, WindUI, SignalAPI)
 	local autoPlantEnabled = false
 	local campfireCoords = nil
 	local choppedTreePositions = {}
+	local treeHitTracker = {}
 
 	local hitCounter = 1
 
@@ -935,7 +942,6 @@ local function Init(Window, WindUI, SignalAPI)
 
 		local count = #segments
 		local r = math.max(0.5, radius)
-		-- Tree-Aura jest o 0.5 studa wyżej niż Kill-Aura
 		local yPos = isKill and (root.Position.Y - 2.65) or (root.Position.Y - 2.15)
 		local centerX = root.Position.X
 		local centerZ = root.Position.Z
@@ -1347,36 +1353,57 @@ local function Init(Window, WindUI, SignalAPI)
 		end
 	end
 
+	local function flushVanishedTrees(activeSet, weaponInst)
+		for inst, info in pairs(treeHitTracker) do
+			if not activeSet[inst] or not inst.Parent then
+				hitCounter += 1
+				sendTreeFinishPacket(info.name, info.cf, weaponInst, hitCounter)
+				if info.pos then
+					table.insert(choppedTreePositions, info.pos)
+				end
+				treeHitTracker[inst] = nil
+			end
+		end
+	end
+
 	local function runTreeAuraStep()
 		local _, root = getCharacterAndRoot()
 		if not root then return end
+
+		local weaponName, weaponInst = resolveTreeAuraWeapon()
+		if not weaponName or not weaponInst then return end
 
 		local expandedLowerSet = buildExpandedTreeSet(treeList, selectedTrees)
 		if next(expandedLowerSet) == nil then return end
 
 		local treeTargets = collectTreeTargetsInRange(root.Position, getTreeEffectiveRange(), expandedLowerSet)
+		local activeSet = {}
+		for _, entry in ipairs(treeTargets) do
+			activeSet[entry.inst] = true
+		end
+		flushVanishedTrees(activeSet, weaponInst)
+
 		if #treeTargets == 0 then return end
 
-		local weaponName, weaponInst = resolveTreeAuraWeapon()
-		if not weaponName or not weaponInst then return end
-
 		local isTopChop = TOP_CHOP_WEAPONS[weaponName] == true
-		local hitsPerCycle = isTopChop and 2 or 1
 
 		for _, entry in ipairs(treeTargets) do
 			if not alive or not treeAuraEnabled then break end
 			local treeInst = entry.inst
-			if not treeInst or not treeInst.Parent then
-				table.insert(choppedTreePositions, entry.pos)
-			else
-				for _ = 1, hitsPerCycle do
-					if not alive or not treeAuraEnabled or not treeInst.Parent then break end
-					hitCounter += 1
-					sendTreeChopPackets(treeInst, weaponInst, hitCounter, isTopChop)
-				end
+			if treeInst and treeInst.Parent then
+				treeHitTracker[treeInst] = {
+					name = treeInst.Name,
+					pos = entry.pos,
+					cf = entry.cf,
+				}
+				hitCounter += 1
+				sendTreeHitPacket(treeInst, weaponInst, hitCounter, isTopChop)
 				playTreeChopVisualEffect(entry.pos)
 				if not treeInst.Parent then
+					hitCounter += 1
+					sendTreeFinishPacket(treeInst.Name, entry.cf, weaponInst, hitCounter)
 					table.insert(choppedTreePositions, entry.pos)
+					treeHitTracker[treeInst] = nil
 				end
 			end
 		end
