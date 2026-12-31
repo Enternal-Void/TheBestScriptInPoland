@@ -174,7 +174,13 @@ local ITEM_GROUPS = {
 		Icon = "sword",
 		ButtonTitle = "List: Equipment",
 		Items = {
-			"Rifle",
+			"Revolver", "Rifle", "Tactical Shotgun", "Laser Sword", "Ray Gun",
+			"Chainsaw", "Morningstar", "Spear", "Good Axe", "Strong Axe",
+			"Ice Axe", "Infernal Sword", "Ice Sword", "Kunai", "Blowpipe",
+			"Riot Shield", "Leather Body", "Iron Body", "Thorn Body",
+			"Alien Armour", "Flashlight", "Strong Flashlight", "Old Flashlight",
+			"Laser Flashlight", "Sack", "Good Sack", "Giant Sack",
+			"Infernal Sack",
 		},
 	},
 	{
@@ -237,7 +243,6 @@ local TRANSLATIONS = {
 		RemoveLimitPrefix = "Remove Item Limit: ",
 		BringLimit = "Bring Limit (1 - 1250)",
 		BringHeight = "Bring Height",
-		AntiVoidPrefix = "Anti-Void-Items (Y <= -100 or >= 140 -> Y25): ",
 		TeleportItems = "Teleport Items",
 		TeleportMarked = "Teleport Selected",
 		SearchPlaceholder = "Search...",
@@ -264,14 +269,13 @@ local TRANSLATIONS = {
 		ListBtn_meteors = "List: Meteor Items",
 	},
 	pl = {
-		TabTitle = "Bring Stuff",
+		TabTitle = "Przynieś rzeczy",
 		SettingsSection = "Ustawienia teleportacji rzeczy",
 		Destination = "Cel teleportacji",
 		Speed = "Szybkość teleportacji",
 		RemoveLimitPrefix = "Zdjęcie limitu teleportowania rzeczy: ",
 		BringLimit = "Limit przynoszenia (1 - 1250)",
 		BringHeight = "Wysokość przynoszenia (Bring Height)",
-		AntiVoidPrefix = "Anti-Void-Items (Y <= -100 lub >= 140 -> Y25): ",
 		TeleportItems = "Teleport Items",
 		TeleportMarked = "Teleportuj zaznaczone",
 		SearchPlaceholder = "Szukaj...",
@@ -298,14 +302,13 @@ local TRANSLATIONS = {
 		ListBtn_meteors = "Lista: Meteor Items",
 	},
 	de = {
-		TabTitle = "Bring Stuff",
+		TabTitle = "Sachen bringen",
 		SettingsSection = "Gegenstand-Teleport-Einstellungen",
 		Destination = "Teleport-Ziel",
 		Speed = "Teleport-Geschwindigkeit",
 		RemoveLimitPrefix = "Gegenstandslimit entfernen: ",
 		BringLimit = "Bring-Limit (1 - 1250)",
 		BringHeight = "Bring-Höhe",
-		AntiVoidPrefix = "Anti-Void-Items (Y <= -100 oder >= 140 -> Y25): ",
 		TeleportItems = "Teleport Items",
 		TeleportMarked = "Ausgewählte teleportieren",
 		SearchPlaceholder = "Suchen...",
@@ -332,14 +335,13 @@ local TRANSLATIONS = {
 		ListBtn_meteors = "Liste: Meteor-Items",
 	},
 	es = {
-		TabTitle = "Bring Stuff",
+		TabTitle = "Traer cosas",
 		SettingsSection = "Ajustes de teletransporte de objetos",
 		Destination = "Destino de teletransporte",
 		Speed = "Velocidad de teletransporte",
 		RemoveLimitPrefix = "Quitar límite de objetos: ",
 		BringLimit = "Límite de traer (1 - 1250)",
 		BringHeight = "Altura de traer",
-		AntiVoidPrefix = "Anti-Void-Items (Y <= -100 o >= 140 -> Y25): ",
 		TeleportItems = "Teleport Items",
 		TeleportMarked = "Teletransportar seleccionados",
 		SearchPlaceholder = "Buscar...",
@@ -366,14 +368,13 @@ local TRANSLATIONS = {
 		ListBtn_meteors = "Lista: Objetos de meteorito",
 	},
 	fr = {
-		TabTitle = "Bring Stuff",
+		TabTitle = "Apporter des trucs",
 		SettingsSection = "Paramètres de téléportation d'objets",
 		Destination = "Destination de téléportation",
 		Speed = "Vitesse de téléportation",
 		RemoveLimitPrefix = "Supprimer la limite d'objets : ",
 		BringLimit = "Limite d'apport (1 - 1250)",
 		BringHeight = "Hauteur d'apport",
-		AntiVoidPrefix = "Anti-Void-Items (Y <= -100 ou >= 140 -> Y25) : ",
 		TeleportItems = "Teleport Items",
 		TeleportMarked = "Téléporter la sélection",
 		SearchPlaceholder = "Rechercher...",
@@ -400,14 +401,13 @@ local TRANSLATIONS = {
 		ListBtn_meteors = "Liste : Objets de météorite",
 	},
 	it = {
-		TabTitle = "Bring Stuff",
+		TabTitle = "Porta oggetti",
 		SettingsSection = "Impostazioni teletrasporto oggetti",
 		Destination = "Destinazione teletrasporto",
 		Speed = "Velocità teletrasporto",
 		RemoveLimitPrefix = "Rimuovi limite oggetti: ",
 		BringLimit = "Limite trasporto (1 - 1250)",
 		BringHeight = "Altezza trasporto",
-		AntiVoidPrefix = "Anti-Void-Items (Y <= -100 o >= 140 -> Y25): ",
 		TeleportItems = "Teleport Items",
 		TeleportMarked = "Teletrasporta selezionati",
 		SearchPlaceholder = "Cerca...",
@@ -434,14 +434,13 @@ local TRANSLATIONS = {
 		ListBtn_meteors = "Lista: Oggetti meteora",
 	},
 	pt = {
-		TabTitle = "Bring Stuff",
+		TabTitle = "Trazer itens",
 		SettingsSection = "Configurações de teletransporte de itens",
 		Destination = "Destino do teletransporte",
 		Speed = "Velocidade do teletransporte",
 		RemoveLimitPrefix = "Remover limite de itens: ",
 		BringLimit = "Limite de trazer (1 - 1250)",
 		BringHeight = "Altura de trazer",
-		AntiVoidPrefix = "Anti-Void-Items (Y <= -100 ou >= 140 -> Y25): ",
 		TeleportItems = "Teleport Items",
 		TeleportMarked = "Teleportar selecionados",
 		SearchPlaceholder = "Pesquisar...",
@@ -468,14 +467,13 @@ local TRANSLATIONS = {
 		ListBtn_meteors = "Lista: Itens de meteoro",
 	},
 	uk = {
-		TabTitle = "Bring Stuff",
+		TabTitle = "Принести речі",
 		SettingsSection = "Налаштування телепортації предметів",
 		Destination = "Ціль телепортації",
 		Speed = "Швидкість телепортації",
 		RemoveLimitPrefix = "Зняти ліміт предметів: ",
 		BringLimit = "Ліміт притягування (1 - 1250)",
 		BringHeight = "Висота притягування",
-		AntiVoidPrefix = "Anti-Void-Items (Y <= -100 або >= 140 -> Y25): ",
 		TeleportItems = "Teleport Items",
 		TeleportMarked = "Телепортувати вибрані",
 		SearchPlaceholder = "Пошук...",
@@ -502,14 +500,13 @@ local TRANSLATIONS = {
 		ListBtn_meteors = "Список: Метеоритні речі",
 	},
 	cs = {
-		TabTitle = "Bring Stuff",
+		TabTitle = "Přinést věci",
 		SettingsSection = "Nastavení teleportace předmětů",
 		Destination = "Cíl teleportace",
 		Speed = "Rychlost teleportace",
 		RemoveLimitPrefix = "Zrušit limit předmětů: ",
 		BringLimit = "Limit přenášení (1 - 1250)",
 		BringHeight = "Výška přenášení",
-		AntiVoidPrefix = "Anti-Void-Items (Y <= -100 nebo >= 140 -> Y25): ",
 		TeleportItems = "Teleport Items",
 		TeleportMarked = "Teleportovat označené",
 		SearchPlaceholder = "Hledat...",
@@ -536,14 +533,13 @@ local TRANSLATIONS = {
 		ListBtn_meteors = "Seznam: Předměty z meteoru",
 	},
 	sk = {
-		TabTitle = "Bring Stuff",
+		TabTitle = "Priniesť veci",
 		SettingsSection = "Nastavenia teleportácie predmetov",
 		Destination = "Cieľ teleportácie",
 		Speed = "Rýchlosť teleportácie",
 		RemoveLimitPrefix = "Zrušiť limit predmetov: ",
 		BringLimit = "Limit prenášania (1 - 1250)",
 		BringHeight = "Výška prenášania",
-		AntiVoidPrefix = "Anti-Void-Items (Y <= -100 alebo >= 140 -> Y25): ",
 		TeleportItems = "Teleport Items",
 		TeleportMarked = "Teleportovať označené",
 		SearchPlaceholder = "Hľadať...",
@@ -570,14 +566,13 @@ local TRANSLATIONS = {
 		ListBtn_meteors = "Zoznam: Predmety z meteoru",
 	},
 	ja = {
-		TabTitle = "Bring Stuff",
+		TabTitle = "アイテム取得",
 		SettingsSection = "アイテムテレポート設定",
 		Destination = "テレポート先",
 		Speed = "テレポート速度",
 		RemoveLimitPrefix = "アイテム制限を解除: ",
 		BringLimit = "取得上限 (1 - 1250)",
 		BringHeight = "取得高さ",
-		AntiVoidPrefix = "Anti-Void-Items (Y <= -100 または >= 140 -> Y25): ",
 		TeleportItems = "Teleport Items",
 		TeleportMarked = "選択した項目をテレポート",
 		SearchPlaceholder = "検索...",
@@ -604,14 +599,13 @@ local TRANSLATIONS = {
 		ListBtn_meteors = "リスト: メテオアイテム",
 	},
 	ko = {
-		TabTitle = "Bring Stuff",
+		TabTitle = "아이템 가져오기",
 		SettingsSection = "아이템 텔레포트 설정",
 		Destination = "텔레포트 목적지",
 		Speed = "텔레포트 속도",
 		RemoveLimitPrefix = "아이템 제한 해제: ",
 		BringLimit = "가져오기 한도 (1 - 1250)",
 		BringHeight = "가져오기 높이",
-		AntiVoidPrefix = "Anti-Void-Items (Y <= -100 또는 >= 140 -> Y25): ",
 		TeleportItems = "Teleport Items",
 		TeleportMarked = "선택 항목 텔레포트",
 		SearchPlaceholder = "검색...",
@@ -638,14 +632,13 @@ local TRANSLATIONS = {
 		ListBtn_meteors = "목록: 메테오 아이템",
 	},
 	nl = {
-		TabTitle = "Bring Stuff",
+		TabTitle = "Spullen halen",
 		SettingsSection = "Item teleport-instellingen",
 		Destination = "Teleportbestemming",
 		Speed = "Teleportsnelheid",
 		RemoveLimitPrefix = "Itemlimiet verwijderen: ",
 		BringLimit = "Brenglimiet (1 - 1250)",
 		BringHeight = "Brenghoogte",
-		AntiVoidPrefix = "Anti-Void-Items (Y <= -100 of >= 140 -> Y25): ",
 		TeleportItems = "Teleport Items",
 		TeleportMarked = "Geselecteerde teleporteren",
 		SearchPlaceholder = "Zoeken...",
@@ -672,14 +665,13 @@ local TRANSLATIONS = {
 		ListBtn_meteors = "Lijst: Meteooritems",
 	},
 	sv = {
-		TabTitle = "Bring Stuff",
+		TabTitle = "Hämta saker",
 		SettingsSection = "Inställningar för föremålsteleport",
 		Destination = "Teleportdestination",
 		Speed = "Teleporthastighet",
 		RemoveLimitPrefix = "Ta bort föremålsgräns: ",
 		BringLimit = "Hämtningsgräns (1 - 1250)",
 		BringHeight = "Hämtningshöjd",
-		AntiVoidPrefix = "Anti-Void-Items (Y <= -100 eller >= 140 -> Y25): ",
 		TeleportItems = "Teleport Items",
 		TeleportMarked = "Teleportera markerade",
 		SearchPlaceholder = "Sök...",
@@ -706,14 +698,13 @@ local TRANSLATIONS = {
 		ListBtn_meteors = "Lista: Meteorföremål",
 	},
 	no = {
-		TabTitle = "Bring Stuff",
+		TabTitle = "Hent ting",
 		SettingsSection = "Innstillinger for gjenstandsteleport",
 		Destination = "Teleportdestinasjon",
 		Speed = "Teleporthastighet",
 		RemoveLimitPrefix = "Fjern gjenstandsgrense: ",
 		BringLimit = "Hentegrense (1 - 1250)",
 		BringHeight = "Hentehøyde",
-		AntiVoidPrefix = "Anti-Void-Items (Y <= -100 eller >= 140 -> Y25): ",
 		TeleportItems = "Teleport Items",
 		TeleportMarked = "Teleporter valgte",
 		SearchPlaceholder = "Søk...",
@@ -740,14 +731,13 @@ local TRANSLATIONS = {
 		ListBtn_meteors = "Liste: Meteorgjenstander",
 	},
 	da = {
-		TabTitle = "Bring Stuff",
+		TabTitle = "Hent ting",
 		SettingsSection = "Indstillinger for genstandsteleport",
 		Destination = "Teleportdestination",
 		Speed = "Teleporthastighed",
 		RemoveLimitPrefix = "Fjern genstandsgrænse: ",
 		BringLimit = "Hentegrænse (1 - 1250)",
 		BringHeight = "Hentehøjde",
-		AntiVoidPrefix = "Anti-Void-Items (Y <= -100 eller >= 140 -> Y25): ",
 		TeleportItems = "Teleport Items",
 		TeleportMarked = "Teleporter valgte",
 		SearchPlaceholder = "Søg...",
@@ -774,14 +764,13 @@ local TRANSLATIONS = {
 		ListBtn_meteors = "Liste: Meteorting",
 	},
 	fi = {
-		TabTitle = "Bring Stuff",
+		TabTitle = "Tuo tavaroita",
 		SettingsSection = "Esineiden teleporttausasetukset",
 		Destination = "Teleporttauskohde",
 		Speed = "Teleporttausnopeus",
 		RemoveLimitPrefix = "Poista esineraja: ",
 		BringLimit = "Tuontiraja (1 - 1250)",
 		BringHeight = "Tuontikorkeus",
-		AntiVoidPrefix = "Anti-Void-Items (Y <= -100 tai >= 140 -> Y25): ",
 		TeleportItems = "Teleport Items",
 		TeleportMarked = "Teleporttaa valitut",
 		SearchPlaceholder = "Hae...",
@@ -808,14 +797,13 @@ local TRANSLATIONS = {
 		ListBtn_meteors = "Lista: Meteoriesineet",
 	},
 	ro = {
-		TabTitle = "Bring Stuff",
+		TabTitle = "Adu obiecte",
 		SettingsSection = "Setări teleportare obiecte",
 		Destination = "Destinație teleportare",
 		Speed = "Viteză teleportare",
 		RemoveLimitPrefix = "Elimină limita de obiecte: ",
 		BringLimit = "Limită aducere (1 - 1250)",
 		BringHeight = "Înălțime aducere",
-		AntiVoidPrefix = "Anti-Void-Items (Y <= -100 sau >= 140 -> Y25): ",
 		TeleportItems = "Teleport Items",
 		TeleportMarked = "Teleportă selectatele",
 		SearchPlaceholder = "Caută...",
@@ -842,14 +830,13 @@ local TRANSLATIONS = {
 		ListBtn_meteors = "Listă: Obiecte meteorit",
 	},
 	hu = {
-		TabTitle = "Bring Stuff",
+		TabTitle = "Cuccok hozása",
 		SettingsSection = "Tárgyteleportálási beállítások",
 		Destination = "Teleportálási cél",
 		Speed = "Teleportálási sebesség",
 		RemoveLimitPrefix = "Tárgylimit eltávolítása: ",
 		BringLimit = "Hozási limit (1 - 1250)",
 		BringHeight = "Hozási magasság",
-		AntiVoidPrefix = "Anti-Void-Items (Y <= -100 vagy >= 140 -> Y25): ",
 		TeleportItems = "Teleport Items",
 		TeleportMarked = "Kijelöltek teleportálása",
 		SearchPlaceholder = "Keresés...",
@@ -876,14 +863,13 @@ local TRANSLATIONS = {
 		ListBtn_meteors = "Lista: Meteortárgyak",
 	},
 	tr = {
-		TabTitle = "Bring Stuff",
+		TabTitle = "Eşya getir",
 		SettingsSection = "Eşya ışınlama ayarları",
 		Destination = "Işınlanma hedefi",
 		Speed = "Işınlanma hızı",
 		RemoveLimitPrefix = "Eşya sınırını kaldır: ",
 		BringLimit = "Getirme sınırı (1 - 1250)",
 		BringHeight = "Getirme yüksekliği",
-		AntiVoidPrefix = "Anti-Void-Items (Y <= -100 veya >= 140 -> Y25): ",
 		TeleportItems = "Teleport Items",
 		TeleportMarked = "Seçilenleri ışınla",
 		SearchPlaceholder = "Ara...",
@@ -910,14 +896,13 @@ local TRANSLATIONS = {
 		ListBtn_meteors = "Liste: Meteor eşyaları",
 	},
 	ar = {
-		TabTitle = "Bring Stuff",
+		TabTitle = "جلب الأغراض",
 		SettingsSection = "إعدادات نقل العناصر",
 		Destination = "وجهة النقل",
 		Speed = "سرعة النقل",
 		RemoveLimitPrefix = "إزالة حد العناصر: ",
 		BringLimit = "حد الجلب (1 - 1250)",
 		BringHeight = "ارتفاع الجلب",
-		AntiVoidPrefix = "Anti-Void-Items (Y <= -100 أو >= 140 -> Y25): ",
 		TeleportItems = "Teleport Items",
 		TeleportMarked = "نقل المحدد",
 		SearchPlaceholder = "بحث...",
@@ -944,14 +929,13 @@ local TRANSLATIONS = {
 		ListBtn_meteors = "القائمة: عناصر النيزك",
 	},
 	hi = {
-		TabTitle = "Bring Stuff",
+		TabTitle = "सामान लाएं",
 		SettingsSection = "आइटम टेलीपोर्ट सेटिंग्स",
 		Destination = "टेलीपोर्ट गंतव्य",
 		Speed = "टेलीपोर्ट गति",
 		RemoveLimitPrefix = "आइटम सीमा हटाएं: ",
 		BringLimit = "लाने की सीमा (1 - 1250)",
 		BringHeight = "लाने की ऊंचाई",
-		AntiVoidPrefix = "Anti-Void-Items (Y <= -100 या >= 140 -> Y25): ",
 		TeleportItems = "Teleport Items",
 		TeleportMarked = "चयनित टेलीपोर्ट करें",
 		SearchPlaceholder = "खोजें...",
@@ -978,14 +962,13 @@ local TRANSLATIONS = {
 		ListBtn_meteors = "सूची: उल्का आइटम",
 	},
 	zh = {
-		TabTitle = "Bring Stuff",
+		TabTitle = "拿取物品",
 		SettingsSection = "物品传送设置",
 		Destination = "传送目标",
 		Speed = "传送速度",
 		RemoveLimitPrefix = "解除物品限制: ",
 		BringLimit = "抓取上限 (1 - 1250)",
 		BringHeight = "抓取高度",
-		AntiVoidPrefix = "Anti-Void-Items (Y <= -100 或 >= 140 -> Y25): ",
 		TeleportItems = "Teleport Items",
 		TeleportMarked = "传送所选项目",
 		SearchPlaceholder = "搜索...",
@@ -1012,14 +995,13 @@ local TRANSLATIONS = {
 		ListBtn_meteors = "列表: 陨石物品",
 	},
 	id = {
-		TabTitle = "Bring Stuff",
+		TabTitle = "Ambil barang",
 		SettingsSection = "Pengaturan teleport item",
 		Destination = "Tujuan teleport",
 		Speed = "Kecepatan teleport",
 		RemoveLimitPrefix = "Hapus batas item: ",
 		BringLimit = "Batas bawa (1 - 1250)",
 		BringHeight = "Tinggi bawa",
-		AntiVoidPrefix = "Anti-Void-Items (Y <= -100 atau >= 140 -> Y25): ",
 		TeleportItems = "Teleport Items",
 		TeleportMarked = "Teleport yang dipilih",
 		SearchPlaceholder = "Cari...",
@@ -1046,14 +1028,13 @@ local TRANSLATIONS = {
 		ListBtn_meteors = "Daftar: Item meteor",
 	},
 	vi = {
-		TabTitle = "Bring Stuff",
+		TabTitle = "Mang đồ lại",
 		SettingsSection = "Cài đặt dịch chuyển vật phẩm",
 		Destination = "Điểm dịch chuyển",
 		Speed = "Tốc độ dịch chuyển",
 		RemoveLimitPrefix = "Bỏ giới hạn vật phẩm: ",
 		BringLimit = "Giới hạn kéo (1 - 1250)",
 		BringHeight = "Độ cao kéo",
-		AntiVoidPrefix = "Anti-Void-Items (Y <= -100 hoặc >= 140 -> Y25): ",
 		TeleportItems = "Teleport Items",
 		TeleportMarked = "Dịch chuyển mục đã chọn",
 		SearchPlaceholder = "Tìm kiếm...",
@@ -1080,14 +1061,13 @@ local TRANSLATIONS = {
 		ListBtn_meteors = "Danh sách: Vật phẩm thiên thạch",
 	},
 	th = {
-		TabTitle = "Bring Stuff",
+		TabTitle = "ดึงของมา",
 		SettingsSection = "ตั้งค่าการวาร์ปไอเทม",
 		Destination = "ปลายทางการวาร์ป",
 		Speed = "ความเร็วในการวาร์ป",
 		RemoveLimitPrefix = "ปลดล็อกขีดจำกัดไอเทม: ",
 		BringLimit = "ขีดจำกัดการดึง (1 - 1250)",
 		BringHeight = "ความสูงในการดึง",
-		AntiVoidPrefix = "Anti-Void-Items (Y <= -100 หรือ >= 140 -> Y25): ",
 		TeleportItems = "Teleport Items",
 		TeleportMarked = "วาร์ปรายการที่เลือก",
 		SearchPlaceholder = "ค้นหา...",
@@ -1114,14 +1094,13 @@ local TRANSLATIONS = {
 		ListBtn_meteors = "รายการ: ไอเทมอุกกาบาต",
 	},
 	el = {
-		TabTitle = "Bring Stuff",
+		TabTitle = "Φέρε πράγματα",
 		SettingsSection = "Ρυθμίσεις τηλεμεταφοράς αντικειμένων",
 		Destination = "Προορισμός τηλεμεταφοράς",
 		Speed = "Ταχύτητα τηλεμεταφοράς",
 		RemoveLimitPrefix = "Αφαίρεση ορίου αντικειμένων: ",
 		BringLimit = "Όριο μεταφοράς (1 - 1250)",
 		BringHeight = "Ύψος μεταφοράς",
-		AntiVoidPrefix = "Anti-Void-Items (Y <= -100 ή >= 140 -> Y25): ",
 		TeleportItems = "Teleport Items",
 		TeleportMarked = "Τηλεμεταφορά επιλεγμένων",
 		SearchPlaceholder = "Αναζήτηση...",
@@ -1148,14 +1127,13 @@ local TRANSLATIONS = {
 		ListBtn_meteors = "Λίστα: Αντικείμενα μετεωρίτη",
 	},
 	he = {
-		TabTitle = "Bring Stuff",
+		TabTitle = "הבא דברים",
 		SettingsSection = "הגדרות טלפורטציית פריטים",
 		Destination = "יעד טלפורטציה",
 		Speed = "מהירות טלפורטציה",
 		RemoveLimitPrefix = "הסר מגבלת פריטים: ",
 		BringLimit = "מגבלת הבאה (1 - 1250)",
 		BringHeight = "גובה הבאה",
-		AntiVoidPrefix = "Anti-Void-Items (Y <= -100 או >= 140 -> Y25): ",
 		TeleportItems = "Teleport Items",
 		TeleportMarked = "שגר נבחרים",
 		SearchPlaceholder = "חיפוש...",
@@ -1182,14 +1160,13 @@ local TRANSLATIONS = {
 		ListBtn_meteors = "רשימה: פריטי מטאור",
 	},
 	bg = {
-		TabTitle = "Bring Stuff",
+		TabTitle = "Донеси неща",
 		SettingsSection = "Настройки за телепорт на предмети",
 		Destination = "Цел на телепорта",
 		Speed = "Скорост на телепорта",
 		RemoveLimitPrefix = "Премахни лимита за предмети: ",
 		BringLimit = "Лимит за носене (1 - 1250)",
 		BringHeight = "Височина на носене",
-		AntiVoidPrefix = "Anti-Void-Items (Y <= -100 или >= 140 -> Y25): ",
 		TeleportItems = "Teleport Items",
 		TeleportMarked = "Телепортирай избраните",
 		SearchPlaceholder = "Търсене...",
@@ -1216,14 +1193,13 @@ local TRANSLATIONS = {
 		ListBtn_meteors = "Списък: Метеоритни предмети",
 	},
 	hr = {
-		TabTitle = "Bring Stuff",
+		TabTitle = "Donesi stvari",
 		SettingsSection = "Postavke teleportacije predmeta",
 		Destination = "Odredište teleportacije",
 		Speed = "Brzina teleportacije",
 		RemoveLimitPrefix = "Ukloni ograničenje predmeta: ",
 		BringLimit = "Limit donošenja (1 - 1250)",
 		BringHeight = "Visina donošenja",
-		AntiVoidPrefix = "Anti-Void-Items (Y <= -100 ili >= 140 -> Y25): ",
 		TeleportItems = "Teleport Items",
 		TeleportMarked = "Teleportiraj označeno",
 		SearchPlaceholder = "Pretraži...",
@@ -1250,14 +1226,13 @@ local TRANSLATIONS = {
 		ListBtn_meteors = "Popis: Meteor predmeti",
 	},
 	lt = {
-		TabTitle = "Bring Stuff",
+		TabTitle = "Atnešti daiktus",
 		SettingsSection = "Daiktų teleportavimo nustatymai",
 		Destination = "Teleportavimo tikslas",
 		Speed = "Teleportavimo greitis",
 		RemoveLimitPrefix = "Pašalinti daiktų limitą: ",
 		BringLimit = "Atnešimo limitas (1 - 1250)",
 		BringHeight = "Atnešimo aukštis",
-		AntiVoidPrefix = "Anti-Void-Items (Y <= -100 arba >= 140 -> Y25): ",
 		TeleportItems = "Teleport Items",
 		TeleportMarked = "Teleportuoti pažymėtus",
 		SearchPlaceholder = "Ieškoti...",
@@ -1544,28 +1519,6 @@ local function getFireRemote()
 	return ok and remote or nil
 end
 
-local function getItemPosition(item)
-	if not item or not item.Parent then return nil end
-	if item:IsA("BasePart") then
-		return item.Position
-	elseif item:IsA("Model") then
-		local ok, pivot = pcall(function() return item:GetPivot() end)
-		if ok and typeof(pivot) == "CFrame" then
-			return pivot.Position
-		end
-		local part = item.PrimaryPart or item:FindFirstChildWhichIsA("BasePart", true)
-		if part then return part.Position end
-	elseif item:IsA("Tool") then
-		local handle = item:FindFirstChild("Handle")
-		if handle and handle:IsA("BasePart") then
-			return handle.Position
-		end
-		local part = item:FindFirstChildWhichIsA("BasePart", true)
-		if part then return part.Position end
-	end
-	return nil
-end
-
 local function zeroVelocityOnPart(part)
 	if not part or not part:IsA("BasePart") then return end
 	pcall(function()
@@ -1628,7 +1581,7 @@ local function setItemCFrameExact(item, cf)
 end
 
 local function resolveTargetCFrame(destName, heightOffset)
-	local yBoost = math.clamp(tonumber(heightOffset) or 21, 1, 70)
+	local yBoost = math.clamp(tonumber(heightOffset) or 31, 1, 70)
 	local root = getPlayerRoot()
 	local baseY = root and root.Position.Y or 5
 
@@ -1982,15 +1935,8 @@ local function computeListPositionNearAnchor(anchorBtn, boxW, boxH)
 
 	if anchorBtn and anchorBtn:IsA("GuiObject") then
 		local pos = anchorBtn.AbsolutePosition
-		local size = anchorBtn.AbsoluteSize
-		local x = pos.X + size.X + 8
-		if x + boxW + margin > vp.X then
-			x = pos.X - boxW - 8
-		end
-		x = math.clamp(x, margin, math.max(margin, vp.X - boxW - margin))
-
-		local y = pos.Y
-		y = math.clamp(y, margin, math.max(margin, vp.Y - boxH - margin))
+		local x = math.clamp(pos.X, margin, math.max(margin, vp.X - boxW - margin))
+		local y = math.clamp(pos.Y, margin, math.max(margin, vp.Y - boxH - margin))
 		return UDim2.fromOffset(x, y)
 	end
 
@@ -2025,6 +1971,57 @@ local function setElementTitleSafe(uiObj, newTitle)
 	end)
 end
 
+local knownTabTitles = {
+	["bring stuff"] = true,
+}
+for _, dict in pairs(TRANSLATIONS) do
+	if type(dict.TabTitle) == "string" and dict.TabTitle ~= "" then
+		knownTabTitles[dict.TabTitle:lower()] = true
+	end
+end
+
+local function setTabTitleSafe(tabObj, Window, newTitle)
+	if not tabObj or type(newTitle) ~= "string" or newTitle == "" then return end
+
+	setElementTitleSafe(tabObj, newTitle)
+
+	pcall(function()
+		for _, key in ipairs({ "TabButton", "Button", "TitleLabel", "Label", "Header", "TextLabel", "Instance" }) do
+			if tabObj[key] then
+				setElementTitleSafe(tabObj[key], newTitle)
+			end
+		end
+	end)
+
+	pcall(function()
+		if type(tabObj.Elements) == "table" then
+			for _, el in pairs(tabObj.Elements) do
+				if type(el) == "table" then
+					setElementTitleSafe(el, newTitle)
+				end
+			end
+		end
+	end)
+
+	pcall(function()
+		local roots = {}
+		if CoreGui then table.insert(roots, CoreGui) end
+		local pg = LocalPlayer and LocalPlayer:FindFirstChildOfClass("PlayerGui")
+		if pg then table.insert(roots, pg) end
+
+		for _, root in ipairs(roots) do
+			for _, desc in ipairs(root:GetDescendants()) do
+				if (desc:IsA("TextLabel") or desc:IsA("TextButton")) and desc.Name ~= "EV_SecondItemList" then
+					local txtLower = trimStr(desc.Text):lower()
+					if knownTabTitles[txtLower] then
+						desc.Text = newTitle
+					end
+				end
+			end
+		end
+	end)
+end
+
 local function syncDropdownOptionsSafe(dropdownObj, valuesList, currentValue)
 	if not dropdownObj then return end
 	pcall(function()
@@ -2047,8 +2044,7 @@ local function Init(Window, WindUI, SignalAPI)
 	local selectedSpeedKey = "Medium"
 	local bringLimit = 1250
 	local removeLimitEnabled = false
-	local heightSliderY = 21
-	local antiVoidEnabled = false
+	local heightSliderY = 31
 	local listGui = nil
 	local activeGroupId = nil
 	local outsideClickConn = nil
@@ -2064,7 +2060,6 @@ local function Init(Window, WindUI, SignalAPI)
 		RemoveLimitButton = nil,
 		BringLimitControl = nil,
 		BringHeightControl = nil,
-		AntiVoidButton = nil,
 		Groups = {},
 	}
 
@@ -2083,7 +2078,6 @@ local function Init(Window, WindUI, SignalAPI)
 	local function cleanup()
 		if not alive then return end
 		alive = false
-		antiVoidEnabled = false
 		closeSecondList()
 		if syncConn then
 			pcall(function() syncConn:Disconnect() end)
@@ -2103,14 +2097,13 @@ local function Init(Window, WindUI, SignalAPI)
 		local dict, langCode = getDict(Window, WindUI)
 		activeLangCode = langCode
 
-		setElementTitleSafe(uiRefs.Tab, dict.TabTitle)
+		setTabTitleSafe(uiRefs.Tab, Window, dict.TabTitle)
 		setElementTitleSafe(uiRefs.SecSettings, dict.SettingsSection)
 		setElementTitleSafe(uiRefs.DestinationDropdown, dict.Destination)
 		setElementTitleSafe(uiRefs.SpeedDropdown, dict.Speed)
 		setElementTitleSafe(uiRefs.RemoveLimitButton, dict.RemoveLimitPrefix .. (removeLimitEnabled and "ON" or "OFF"))
 		setElementTitleSafe(uiRefs.BringLimitControl, dict.BringLimit)
 		setElementTitleSafe(uiRefs.BringHeightControl, dict.BringHeight)
-		setElementTitleSafe(uiRefs.AntiVoidButton, dict.AntiVoidPrefix .. (antiVoidEnabled and "ON" or "OFF"))
 
 		syncDropdownOptionsSafe(uiRefs.SpeedDropdown, getSpeedValuesForLang(langCode), getSpeedLabel(selectedSpeedKey, langCode))
 
@@ -2610,18 +2603,6 @@ local function Init(Window, WindUI, SignalAPI)
 		end,
 	})
 
-	local AntiVoidButton
-	AntiVoidButton = safeUiCall(SecSettings.Button, SecSettings, {
-		Title = startDict.AntiVoidPrefix .. (antiVoidEnabled and "ON" or "OFF"),
-		Icon = "shield-alert",
-		Callback = function()
-			if not alive then return end
-			antiVoidEnabled = not antiVoidEnabled
-			applyLanguageToUi()
-		end,
-	})
-	uiRefs.AntiVoidButton = AntiVoidButton
-
 	for _, groupDef in ipairs(ITEM_GROUPS) do
 		local gTitle = startDict["Group_" .. groupDef.Id] or groupDef.Title
 		local gBtnTitle = startDict["ListBtn_" .. groupDef.Id] or groupDef.ButtonTitle or groupDef.Title
@@ -2704,29 +2685,6 @@ local function Init(Window, WindUI, SignalAPI)
 					box.BackgroundColor3 = darkPanel
 					local st = box:FindFirstChildOfClass("UIStroke")
 					if st then st.Color = acc end
-				end
-			end
-		end
-	end)
-
-	task.spawn(function()
-		while alive do
-			task.wait(0.25)
-			if not alive then break end
-			if antiVoidEnabled then
-				local char = LocalPlayer and LocalPlayer.Character
-				for _, obj in ipairs(workspace:GetDescendants()) do
-					if not alive or not antiVoidEnabled then break end
-					if isCandidateItem(obj, char, false) then
-						local pos = getItemPosition(obj)
-						if pos and (pos.Y <= -100 or pos.Y >= 140) then
-							beginItemDrag(obj)
-							setItemCFrameExact(obj, CFrame.new(pos.X, 25, pos.Z))
-							task.delay(0.05, function()
-								endItemDrag(obj)
-							end)
-						end
-					end
 				end
 			end
 		end
