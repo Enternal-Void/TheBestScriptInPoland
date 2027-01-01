@@ -155,20 +155,11 @@ local TREE_AURA_WEAPONS = {
 	"Old Axe",
 }
 
-local TOP_CHOP_WEAPONS = {
-	["Chainsaw"] = true,
-	["Chain Saw"] = true,
-	["Ice Axe"] = true,
-	["Strong Axe"] = true,
-}
-
 local AXE_ONLY_WEAPONS = {
 	"Old Axe",
 	"Good Axe",
 	"Strong Axe",
 }
-
-local OLD_AXE_TOTAL_HITS = 13
 
 local I18N = {
 	pl = {
@@ -548,21 +539,11 @@ local function resolveTreeAuraWeapon()
 		allowedSet[w] = true
 	end
 
-	-- 1. Najpierw sprawdzamy, co gracz aktualnie trzyma w ręce (Character)
-	local char = LocalPlayer and LocalPlayer.Character
-	if char then
-		for _, child in ipairs(char:GetChildren()) do
-			if child:IsA("Tool") or child:IsA("Model") or child:IsA("Folder") then
-				if allowedSet[child.Name] then
-					return child.Name, child
-				elseif child.Name == "Chain Saw" and allowedSet["Chainsaw"] then
-					return "Chainsaw", child
-				end
-			end
-		end
+	local held = getHeldWeaponName(allowedSet)
+	if held then
+		return held, findWeaponInstance(held)
 	end
 
-	-- 2. Jeśli nic nie trzyma w ręce, szukamy w ekwipunku / plecaku
 	local owned = collectOwnedAllowedWeapons(TREE_AURA_WEAPONS)
 	if #owned > 0 then
 		local firstName = owned[1]
@@ -622,64 +603,29 @@ local function sendDamagePacketsToTarget(targetInst, weaponInst, hitCounter, sou
 	end
 end
 
-local function sendTreeHitPacket(treeInst, weaponInst, hitCounter, isTopChop)
+-- Wysyła wyłącznie wskazane komunikaty ścinania drzew z dummy modelem i flagą true
+local function sendTreeChopOnlyPackets(treeCf, weaponInst, hitCounter)
 	local remotes = getRemoteEventsFolder()
-	if not remotes or not treeInst or not weaponInst then return end
+	if not remotes or not weaponInst then return end
 
-	local char, root = getCharacterAndRoot()
-	local head = char and char:FindFirstChild("Head") or root
-	local treeCf = getModelOrPartCFrame(treeInst)
-	local treePos = treeCf.Position
 	local hitId = tostring(hitCounter) .. "_11896119160"
-
 	local playHitSound = remotes:FindFirstChild("PlayEnemyHitSound")
 	local toolDamage = remotes:FindFirstChild("ToolDamageObject")
-	local reqSound = remotes:FindFirstChild("RequestReplicateSound")
 
 	if playHitSound and typeof(playHitSound.FireServer) == "function" then
+		local soundDummy = Instance.new("Model", nil)
 		pcall(function()
-			playHitSound:FireServer("FireAllClients", treeInst, weaponInst)
+			playHitSound:FireServer("FireAllClients", soundDummy, weaponInst)
 		end)
+		pcall(function() soundDummy:Destroy() end)
 	end
 
 	if toolDamage and typeof(toolDamage.InvokeServer) == "function" then
+		local dmgDummy = Instance.new("Model", nil)
 		pcall(function()
-			toolDamage:InvokeServer(treeInst, weaponInst, hitId, treeCf, false)
+			toolDamage:InvokeServer(dmgDummy, weaponInst, hitId, treeCf or CFrame.identity, true)
 		end)
-	end
-
-	if not isTopChop and reqSound and typeof(reqSound.FireServer) == "function" then
-		pcall(function()
-			reqSound:FireServer("FireAllClients", "WoodChop", {
-				Instance = head,
-				Volume = 0.4,
-				FallbackPosition = vector.create(treePos.X, treePos.Y + 1.465, treePos.Z),
-			})
-		end)
-	end
-end
-
-local function sendTreeFinishPacket(treeName, treeCf, weaponInst, hitCounter, fallbackTreeInst)
-	local remotes = getRemoteEventsFolder()
-	if not remotes or not weaponInst or not treeName then return end
-
-	local hitId = tostring(hitCounter) .. "_11896119160"
-	local playHitSound = remotes:FindFirstChild("PlayEnemyHitSound")
-	local toolDamage = remotes:FindFirstChild("ToolDamageObject")
-
-	local repTreeRef = ReplicatedStorage:FindFirstChild(treeName) or fallbackTreeInst
-	if repTreeRef and playHitSound and typeof(playHitSound.FireServer) == "function" then
-		pcall(function()
-			playHitSound:FireServer("FireAllClients", repTreeRef, weaponInst)
-		end)
-	end
-
-	if toolDamage and typeof(toolDamage.InvokeServer) == "function" then
-		pcall(function()
-			local dummyModel = Instance.new("Model", nil)
-			toolDamage:InvokeServer(dummyModel, weaponInst, hitId, treeCf or CFrame.identity, true)
-			pcall(function() dummyModel:Destroy() end)
-		end)
+		pcall(function() dmgDummy:Destroy() end)
 	end
 end
 
@@ -920,7 +866,6 @@ local function Init(Window, WindUI, SignalAPI)
 	local autoPlantEnabled = false
 	local campfireCoords = nil
 	local choppedTreePositions = {}
-	local treeHitTracker = {}
 
 	local hitCounter = 1
 
@@ -1634,31 +1579,14 @@ local function Init(Window, WindUI, SignalAPI)
 				if wName and wInst then
 					local treeSet = buildExpandedTreeSet(treeList, selectedTrees)
 					local trees = collectTreeTargetsInRange(root.Position, getTreeEffectiveRange(), treeSet)
-					local isTop = TOP_CHOP_WEAPONS[wName] == true
 
 					for _, entry in ipairs(trees) do
-						local inst = entry.inst
 						local pos = entry.pos
 						local cf = entry.cf
-
-						if inst and inst.Parent then
-							hitCounter += 1
-							local currentHits = (treeHitTracker[inst] or 0) + 1
-							treeHitTracker[inst] = currentHits
-							playTreeChopVisualEffect(pos)
-
-							if wName == "Old Axe" then
-								if currentHits < OLD_AXE_TOTAL_HITS then
-									sendTreeHitPacket(inst, wInst, hitCounter, false)
-								else
-									table.insert(choppedTreePositions, pos)
-									sendTreeFinishPacket(inst.Name, cf, wInst, hitCounter, inst)
-									treeHitTracker[inst] = 0
-								end
-							else
-								sendTreeHitPacket(inst, wInst, hitCounter, isTop)
-							end
-						end
+						hitCounter += 1
+						table.insert(choppedTreePositions, pos)
+						playTreeChopVisualEffect(pos)
+						sendTreeChopOnlyPackets(cf, wInst, hitCounter)
 					end
 				end
 			end
