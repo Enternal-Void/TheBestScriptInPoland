@@ -133,7 +133,7 @@ local AXE_ONLY_WEAPONS = {
 	"Strong Axe",
 }
 
-local KILL_RING_SEGMENTS = 72
+local KILL_RING_SEGMENTS = 64
 local FOOTER_NOTE_TEXT = "planujemy wciaz dodawac nowe funkcje nie wiemy jeszcze jakie ale napewno bedziemy sie starac nad nowymi dziekujemy za korzysranie scritpu :)"
 
 local I18N = {
@@ -327,19 +327,21 @@ local function getModelOrPartPosition(inst)
 	if inst:IsA("BasePart") then
 		return inst.Position
 	end
-	if inst:IsA("Model") then
+	if inst:IsA("Model") or inst:IsA("Folder") then
 		local root = inst:FindFirstChild("HumanoidRootPart")
 			or inst:FindFirstChild("Torso")
 			or inst:FindFirstChild("UpperTorso")
 			or inst:FindFirstChild("Head")
-			or inst.PrimaryPart
+			or (inst:IsA("Model") and inst.PrimaryPart or nil)
 			or inst:FindFirstChildWhichIsA("BasePart", true)
 		if root and root:IsA("BasePart") then
 			return root.Position
 		end
-		local okPivot, cf = pcall(function() return inst:GetPivot() end)
-		if okPivot and typeof(cf) == "CFrame" then
-			return cf.Position
+		if inst:IsA("Model") then
+			local okPivot, cf = pcall(function() return inst:GetPivot() end)
+			if okPivot and typeof(cf) == "CFrame" then
+				return cf.Position
+			end
 		end
 	end
 	return nil
@@ -512,10 +514,7 @@ local function resolveIceAuraWeapon()
 end
 
 local function getRemoteEventsFolder()
-	local ok, folder = pcall(function()
-		return ReplicatedStorage:WaitForChild("RemoteEvents", 3)
-	end)
-	return ok and folder or ReplicatedStorage:FindFirstChild("RemoteEvents")
+	return ReplicatedStorage:FindFirstChild("RemoteEvents")
 end
 
 local function buildHitId(counter)
@@ -523,29 +522,22 @@ local function buildHitId(counter)
 	return tostring(counter) .. "_" .. tostring(uid)
 end
 
-local function sendDamagePacketsToTarget(targetInst, weaponInst, hitCounter, soundTag, isTopChop)
-	local remotes = getRemoteEventsFolder()
+local function sendDamagePacketsToTarget(remotes, playHitSound, toolDamage, head, targetInst, weaponInst, hitCounter, soundTag, isTopChop)
 	if not remotes or not targetInst or not weaponInst then return end
 
-	local char, root = getCharacterAndRoot()
-	local head = char and char:FindFirstChild("Head") or root
 	local targetCf = getModelOrPartCFrame(targetInst)
 	local targetPos = targetCf.Position
 	local hitId = buildHitId(hitCounter)
 
-	local playHitSound = remotes:FindFirstChild("PlayEnemyHitSound")
 	if playHitSound and typeof(playHitSound.FireServer) == "function" then
 		pcall(function()
 			playHitSound:FireServer("FireAllClients", targetInst, weaponInst)
 		end)
 	end
 
-	local toolDamage = remotes:FindFirstChild("ToolDamageObject")
 	if toolDamage and typeof(toolDamage.InvokeServer) == "function" then
-		task.spawn(function()
-			pcall(function()
-				toolDamage:InvokeServer(targetInst, weaponInst, hitId, targetCf, isTopChop == true)
-			end)
+		pcall(function()
+			toolDamage:InvokeServer(targetInst, weaponInst, hitId, targetCf, isTopChop == true)
 		end)
 	end
 
@@ -563,29 +555,22 @@ local function sendDamagePacketsToTarget(targetInst, weaponInst, hitCounter, sou
 	end
 end
 
-local function sendIceBreakPackets(iceInst, weaponInst, hitCounter)
-	local remotes = getRemoteEventsFolder()
+local function sendIceBreakPackets(remotes, playHitSound, toolDamage, head, iceInst, weaponInst, hitCounter)
 	if not remotes or not iceInst or not weaponInst then return end
 
-	local char, root = getCharacterAndRoot()
-	local head = char and char:FindFirstChild("Head") or root
 	local iceCf = getModelOrPartCFrame(iceInst)
 	local icePos = iceCf.Position
 	local hitId = buildHitId(hitCounter)
 
-	local playHitSound = remotes:FindFirstChild("PlayEnemyHitSound")
 	if playHitSound and typeof(playHitSound.FireServer) == "function" then
 		pcall(function()
 			playHitSound:FireServer("FireAllClients", iceInst, weaponInst)
 		end)
 	end
 
-	local toolDamage = remotes:FindFirstChild("ToolDamageObject")
 	if toolDamage and typeof(toolDamage.InvokeServer) == "function" then
-		task.spawn(function()
-			pcall(function()
-				toolDamage:InvokeServer(iceInst, weaponInst, hitId, iceCf, false)
-			end)
+		pcall(function()
+			toolDamage:InvokeServer(iceInst, weaponInst, hitId, iceCf, false)
 		end)
 	end
 
@@ -623,71 +608,117 @@ local function collectIceTargetsInRange(rootPos, maxRange)
 		if directIce then
 			tryAdd(directIce)
 		end
-		for _, desc in ipairs(iceTemple:GetDescendants()) do
-			local nLower = desc.Name:lower()
-			if nLower:find("ice", 1, true) and (desc:IsA("BasePart") or desc:IsA("Model")) then
-				tryAdd(desc)
-			end
-		end
-	end
-
-	for _, desc in ipairs(workspace:GetDescendants()) do
-		if desc.Name == "IceBlock" and (desc:IsA("BasePart") or desc:IsA("Model")) then
-			tryAdd(desc)
-		end
 	end
 
 	return targets
 end
 
-local function isPlayerCharacterModel(model)
+local function buildPlayerCharacterSet()
+	local set = {}
 	for _, plr in ipairs(Players:GetPlayers()) do
-		if plr.Character == model then
-			return true
+		if plr.Character then
+			set[plr.Character] = true
 		end
 	end
-	return false
+	return set
 end
 
-local function collectAllNpcModels(selectedNpcSet)
+local function scanNpcModelsCached(selectedNpcSet, cacheState, now)
+	if (now - cacheState.lastScan) < 0.35 and cacheState.entries then
+		return cacheState.entries
+	end
+
 	local result = {}
 	local seen = {}
 	local char = LocalPlayer and LocalPlayer.Character
+	local playerChars = buildPlayerCharacterSet()
 
-	for _, desc in ipairs(workspace:GetDescendants()) do
-		if desc:IsA("Humanoid") then
-			local model = desc.Parent
-			if model and model:IsA("Model") and model ~= char and not seen[model] then
-				if not isPlayerCharacterModel(model) and selectedNpcSet[model.Name:lower()] then
-					local pos = getModelOrPartPosition(model)
-					if pos then
-						seen[model] = true
-						table.insert(result, { model = model, humanoid = desc, pos = pos })
+	-- Skanujemy głównie w Characters / NPCs / Map, a w razie potrzeby w workspace
+	local scanRoots = {}
+	for _, folderName in ipairs({ "Characters", "NPCs", "Enemies", "Mobs", "Map" }) do
+		local f = workspace:FindFirstChild(folderName)
+		if f then
+			table.insert(scanRoots, f)
+		end
+	end
+	if #scanRoots == 0 then
+		table.insert(scanRoots, workspace)
+	end
+
+	for _, rootObj in ipairs(scanRoots) do
+		for _, desc in ipairs(rootObj:GetDescendants()) do
+			if desc:IsA("Humanoid") and desc.Health > 0 then
+				local model = desc.Parent
+				if model and model:IsA("Model") and model ~= char and not seen[model] and not playerChars[model] then
+					if selectedNpcSet[model.Name:lower()] then
+						local pos = getModelOrPartPosition(model)
+						if pos then
+							seen[model] = true
+							table.insert(result, { model = model, humanoid = desc, pos = pos })
+						end
 					end
 				end
 			end
 		end
 	end
 
+	cacheState.lastScan = now
+	cacheState.entries = result
 	return result
 end
 
+local function resolveChestTopModel(inst)
+	if not inst then return nil end
+	if CHEST_NAMES_SET[inst.Name] then
+		return inst
+	end
+	local curr = inst.Parent
+	while curr and curr ~= workspace do
+		if CHEST_NAMES_SET[curr.Name] then
+			return curr
+		end
+		curr = curr.Parent
+	end
+	return inst
+end
+
 local function findNearestChestInWorkspace(rootPos, maxDist)
-	local itemsFolder = workspace:FindFirstChild("Items")
-	if not itemsFolder then return nil end
-
 	local bestInst = nil
-	local bestDist = maxDist or 35
+	local bestDist = maxDist or 60
+	local seen = {}
 
-	for _, child in ipairs(itemsFolder:GetChildren()) do
-		if CHEST_NAMES_SET[child.Name] then
-			local pos = getModelOrPartPosition(child)
-			if pos then
-				local d = (pos - rootPos).Magnitude
-				if d <= bestDist then
-					bestDist = d
-					bestInst = child
-				end
+	local function consider(rawObj)
+		local obj = resolveChestTopModel(rawObj)
+		if not obj or not obj.Parent or seen[obj] then return end
+		if not CHEST_NAMES_SET[obj.Name] then return end
+		seen[obj] = true
+
+		local pos = getModelOrPartPosition(obj)
+		if pos then
+			local d = (pos - rootPos).Magnitude
+			if d <= bestDist then
+				bestDist = d
+				bestInst = obj
+			end
+		end
+	end
+
+	local itemsFolder = workspace:FindFirstChild("Items")
+	if itemsFolder then
+		for _, child in ipairs(itemsFolder:GetChildren()) do
+			consider(child)
+		end
+		for _, desc in ipairs(itemsFolder:GetDescendants()) do
+			if CHEST_NAMES_SET[desc.Name] then
+				consider(desc)
+			end
+		end
+	end
+
+	if not bestInst then
+		for _, desc in ipairs(workspace:GetDescendants()) do
+			if CHEST_NAMES_SET[desc.Name] then
+				consider(desc)
 			end
 		end
 	end
@@ -695,20 +726,27 @@ local function findNearestChestInWorkspace(rootPos, maxDist)
 	return bestInst
 end
 
+local function fireOpenChestRemote(chestInst)
+	if not chestInst then return false end
+	local remotes = getRemoteEventsFolder()
+	local openRemote = remotes and remotes:FindFirstChild("RequestOpenItemChest")
+	if openRemote and typeof(openRemote.FireServer) == "function" then
+		local ok = pcall(function()
+			openRemote:FireServer(chestInst)
+		end)
+		return ok
+	end
+	return false
+end
+
 local function triggerInstantChestOpen()
 	local _, root = getCharacterAndRoot()
 	if not root then return end
 
-	local chest = findNearestChestInWorkspace(root.Position, 35)
+	local chest = findNearestChestInWorkspace(root.Position, 60)
 	if not chest then return end
 
-	local remotes = getRemoteEventsFolder()
-	local openRemote = remotes and remotes:FindFirstChild("RequestOpenItemChest")
-	if openRemote and typeof(openRemote.FireServer) == "function" then
-		pcall(function()
-			openRemote:FireServer(chest)
-		end)
-	end
+	fireOpenChestRemote(chest)
 end
 
 local function Init(Window, WindUI, SignalAPI)
@@ -722,19 +760,18 @@ local function Init(Window, WindUI, SignalAPI)
 	local selectedKillCircleColor = CIRCLE_COLOR_OPTIONS[1].Color
 	local selectedKillCircleColorName = CIRCLE_COLOR_OPTIONS[1].Name
 
-	-- Stan uśpienia NPC dla Kill-Aura (wybudza dopiero po wejściu w okrąg)
 	local sleepingNpcs = {}
 	local awakeNpcs = {}
+	local npcCache = { lastScan = 0, entries = nil }
 
-	-- Powiększanie hitboxa NPC (2x - 25x + kolor lub brak koloru)
 	local hitboxExpandEnabled = false
 	local hitboxScaleValue = 6
 	local selectedHitboxColor = nil
 	local selectedHitboxColorName = "Bez koloru"
 	local modifiedHitboxParts = {}
 
-	-- Natychmiastowe otwieranie skrzyń (Item Chest1..7 oraz Diamond Chest) na klawisz E
 	local instantOpenEnabled = false
+	local lastOpenTick = 0
 
 	local hitCounter = 1
 
@@ -818,7 +855,7 @@ local function Init(Window, WindUI, SignalAPI)
 			or model:FindFirstChildWhichIsA("BasePart", true)
 	end
 
-	local function updateNpcHitboxes()
+	local function updateNpcHitboxes(now)
 		if not hitboxExpandEnabled or not alive then
 			restoreAllHitboxes()
 			return
@@ -826,7 +863,7 @@ local function Init(Window, WindUI, SignalAPI)
 
 		local scale = math.clamp(tonumber(hitboxScaleValue) or 6, 2, 25)
 		local targetNpcSet = buildMarkedLowerSet(npcList, selectedHitboxNpcs)
-		local allNpcs = collectAllNpcModels(targetNpcSet)
+		local allNpcs = scanNpcModelsCached(targetNpcSet, npcCache, now or os.clock())
 		local activeSet = {}
 
 		for _, entry in ipairs(allNpcs) do
@@ -1115,8 +1152,9 @@ local function Init(Window, WindUI, SignalAPI)
 							srcMap[itemName] = not srcMap[itemName]
 							row.BackgroundColor3 = srcMap[itemName] and Color3.fromRGB(45, 92, 62) or Color3.fromRGB(30, 33, 40)
 							row.Text = (srcMap[itemName] and "  [✓] " or "  [ ] ") .. tostring(itemName)
+							npcCache.lastScan = 0
 							if mode == "hitbox_npc" and hitboxExpandEnabled then
-								updateNpcHitboxes()
+								updateNpcHitboxes(os.clock())
 							end
 						end)
 					end
@@ -1187,7 +1225,7 @@ local function Init(Window, WindUI, SignalAPI)
 							selectedHitboxColor = cOpt.Color
 							selectedHitboxColorName = cOpt.Name
 							if hitboxExpandEnabled then
-								updateNpcHitboxes()
+								updateNpcHitboxes(os.clock())
 							end
 							closePopupGui()
 						end)
@@ -1202,9 +1240,10 @@ local function Init(Window, WindUI, SignalAPI)
 				for _, n in ipairs(npcList) do
 					targetMap[n] = true
 				end
+				npcCache.lastScan = 0
 				rebuildRows()
 				if mode == "hitbox_npc" and hitboxExpandEnabled then
-					updateNpcHitboxes()
+					updateNpcHitboxes(os.clock())
 				end
 			end)
 		end
@@ -1215,9 +1254,10 @@ local function Init(Window, WindUI, SignalAPI)
 				for _, n in ipairs(npcList) do
 					targetMap[n] = false
 				end
+				npcCache.lastScan = 0
 				rebuildRows()
 				if mode == "hitbox_npc" and hitboxExpandEnabled then
-					updateNpcHitboxes()
+					updateNpcHitboxes(os.clock())
 				end
 			end)
 		end
@@ -1252,6 +1292,7 @@ local function Init(Window, WindUI, SignalAPI)
 		Value = false,
 		Callback = function(state)
 			killAuraEnabled = state == true
+			npcCache.lastScan = 0
 			if not killAuraEnabled then
 				table.clear(sleepingNpcs)
 				table.clear(awakeNpcs)
@@ -1318,8 +1359,9 @@ local function Init(Window, WindUI, SignalAPI)
 		Value = false,
 		Callback = function(state)
 			hitboxExpandEnabled = state == true
+			npcCache.lastScan = 0
 			if hitboxExpandEnabled then
-				updateNpcHitboxes()
+				updateNpcHitboxes(os.clock())
 			else
 				restoreAllHitboxes()
 			end
@@ -1335,7 +1377,7 @@ local function Init(Window, WindUI, SignalAPI)
 		Callback = function(val)
 			hitboxScaleValue = math.clamp(tonumber(val) or hitboxScaleValue, 2, 25)
 			if hitboxExpandEnabled then
-				updateNpcHitboxes()
+				updateNpcHitboxes(os.clock())
 			end
 		end,
 	})
@@ -1366,56 +1408,53 @@ local function Init(Window, WindUI, SignalAPI)
 
 	addParagraphOrLabel(Tab, "Info", txt.footerNote)
 
-	inputConn = UserInputService.InputBegan:Connect(function(input, gp)
-		if not alive or gp then return end
+	inputConn = UserInputService.InputBegan:Connect(function(input)
+		if not alive then return end
 		if instantOpenEnabled and input.KeyCode == Enum.KeyCode.E then
-			triggerInstantChestOpen()
+			local now = os.clock()
+			if (now - lastOpenTick) >= 0.08 then
+				lastOpenTick = now
+				triggerInstantChestOpen()
+			end
 		end
 	end)
 
 	combatConn = RunService.Heartbeat:Connect(function()
 		if not alive then return end
 		local now = os.clock()
-		local _, root = getCharacterAndRoot()
+		local char, root = getCharacterAndRoot()
 		if not root then return end
 
-		if (now - lastCombatTick) >= 0.16 then
+		if (now - lastCombatTick) >= 0.22 then
 			lastCombatTick = now
 
 			if killAuraEnabled then
 				local wName, wInst = resolveKillAuraWeapon()
 				if wName and wInst then
 					local npcSet = buildMarkedLowerSet(npcList, selectedNpcs)
-					local allTrackedNpcs = collectAllNpcModels(npcSet)
+					local allTrackedNpcs = scanNpcModelsCached(npcSet, npcCache, now)
 					local range = getKillEffectiveRange()
-					local activeSeen = {}
+					local remotes = getRemoteEventsFolder()
+					local playHitSound = remotes and remotes:FindFirstChild("PlayEnemyHitSound")
+					local toolDamage = remotes and remotes:FindFirstChild("ToolDamageObject")
+					local head = char and char:FindFirstChild("Head") or root
 
 					for _, entry in ipairs(allTrackedNpcs) do
 						local model = entry.model
-						if entry.humanoid and entry.humanoid.Health > 0 then
-							activeSeen[model] = true
-							local dist = (entry.pos - root.Position).Magnitude
+						if model and model.Parent and entry.humanoid and entry.humanoid.Health > 0 then
+							local pos = getModelOrPartPosition(model) or entry.pos
+							local dist = (pos - root.Position).Magnitude
 							if dist <= range then
-								-- NPC wszedł do okręgu: wybudzamy i zadajemy obrażenia
 								sleepingNpcs[model] = nil
 								awakeNpcs[model] = true
 								hitCounter += 1
-								sendDamagePacketsToTarget(model, wInst, hitCounter, nil, false)
+								sendDamagePacketsToTarget(remotes, playHitSound, toolDamage, head, model, wInst, hitCounter, nil, false)
 							else
-								-- NPC poza okręgiem: pozostaje uśpiony (skrypt nie reaguje)
 								awakeNpcs[model] = nil
 								sleepingNpcs[model] = true
 							end
-						end
-					end
-
-					for model, _ in pairs(awakeNpcs) do
-						if not activeSeen[model] then
+						else
 							awakeNpcs[model] = nil
-						end
-					end
-					for model, _ in pairs(sleepingNpcs) do
-						if not activeSeen[model] then
 							sleepingNpcs[model] = nil
 						end
 					end
@@ -1426,17 +1465,23 @@ local function Init(Window, WindUI, SignalAPI)
 				local wName, wInst = resolveIceAuraWeapon()
 				if wName and wInst then
 					local iceTargets = collectIceTargetsInRange(root.Position, getKillEffectiveRange())
-					for _, iceObj in ipairs(iceTargets) do
-						hitCounter += 1
-						sendIceBreakPackets(iceObj, wInst, hitCounter)
+					if #iceTargets > 0 then
+						local remotes = getRemoteEventsFolder()
+						local playHitSound = remotes and remotes:FindFirstChild("PlayEnemyHitSound")
+						local toolDamage = remotes and remotes:FindFirstChild("ToolDamageObject")
+						local head = char and char:FindFirstChild("Head") or root
+						for _, iceObj in ipairs(iceTargets) do
+							hitCounter += 1
+							sendIceBreakPackets(remotes, playHitSound, toolDamage, head, iceObj, wInst, hitCounter)
+						end
 					end
 				end
 			end
 		end
 
-		if hitboxExpandEnabled and (now - lastHitboxTick) >= 0.25 then
+		if hitboxExpandEnabled and (now - lastHitboxTick) >= 0.35 then
 			lastHitboxTick = now
-			updateNpcHitboxes()
+			updateNpcHitboxes(now)
 		end
 	end)
 
