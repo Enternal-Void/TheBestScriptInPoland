@@ -709,7 +709,7 @@ end
 
 local function findNearestChestInWorkspace(rootPos, maxDist)
 	local bestInst = nil
-	local bestDist = maxDist or 60
+	local bestDist = maxDist or 65
 	local seen = {}
 
 	local function consider(rawObj)
@@ -775,11 +775,10 @@ local function tryInstantKidInBag(remotes, rootPos, head)
 	for _, childName in ipairs(LOST_CHILD_NAMES) do
 		local kidInst = itemBag:FindFirstChild(childName)
 		if kidInst then
-			local kidPos = rootPos
 			if reqSound and typeof(reqSound.FireServer) == "function" then
 				pcall(function()
 					reqSound:FireServer("FireAllClients", "KidInBag", {
-						Position = vector.create(kidPos.X, kidPos.Y, kidPos.Z),
+						Position = vector.create(rootPos.X, rootPos.Y, rootPos.Z),
 					})
 				end)
 			end
@@ -795,7 +794,7 @@ local function tryInstantKidInBag(remotes, rootPos, head)
 					reqSound:FireServer("FireAllClients", "BagGet", {
 						Instance = head,
 						Volume = 0.25,
-						FallbackPosition = vector.create(kidPos.X, kidPos.Y, kidPos.Z),
+						FallbackPosition = vector.create(rootPos.X, rootPos.Y, rootPos.Z),
 					})
 				end)
 			end
@@ -813,26 +812,22 @@ local function tryInstantPosterPing(remotes, rootPos)
 	local map = workspace:FindFirstChild("Map")
 	local campground = map and map:FindFirstChild("Campground")
 	local board = campground and campground:FindFirstChild("NoticeBoard")
-	if not board then return false end
 
 	local bestPoster = nil
 	local bestData = nil
-	local bestDist = 25
+	local bestDist = 35
 
 	for _, pData in ipairs(POSTER_TARGETS) do
-		local posterInst = board:FindFirstChild(pData.Name)
-		if posterInst then
-			local pPos = Vector3.new(pData.Position.X, pData.Position.Y, pData.Position.Z)
-			local d = (pPos - rootPos).Magnitude
-			if d <= bestDist then
-				bestDist = d
-				bestPoster = posterInst
-				bestData = pData
-			end
+		local pPos = Vector3.new(pData.Position.X, pData.Position.Y, pData.Position.Z)
+		local d = (pPos - rootPos).Magnitude
+		if d <= bestDist then
+			bestDist = d
+			bestData = pData
+			bestPoster = board and board:FindFirstChild(pData.Name) or nil
 		end
 	end
 
-	if bestPoster and bestData then
+	if bestData then
 		pcall(function()
 			reqPing:FireServer({
 				Player = LocalPlayer,
@@ -852,8 +847,7 @@ local function triggerInstantOpenAll()
 	local remotes = getRemoteEventsFolder()
 	if not remotes then return end
 
-	-- 1. Skrzynie Item Chest1..7 i Diamond Chest
-	local chest = findNearestChestInWorkspace(root.Position, 60)
+	local chest = findNearestChestInWorkspace(root.Position, 65)
 	if chest then
 		local openRemote = remotes:FindFirstChild("RequestOpenItemChest")
 		if openRemote and typeof(openRemote.FireServer) == "function" then
@@ -861,15 +855,9 @@ local function triggerInstantOpenAll()
 				openRemote:FireServer(chest)
 			end)
 		end
-		return
 	end
 
-	-- 2. Dzieci (Lost Child / Lost Child2 / Lost Child3 / Lost Child4)
-	if tryInstantKidInBag(remotes, root.Position, head) then
-		return
-	end
-
-	-- 3. Plakaty (Poster1..Poster4)
+	tryInstantKidInBag(remotes, root.Position, head)
 	tryInstantPosterPing(remotes, root.Position)
 end
 
