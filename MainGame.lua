@@ -132,7 +132,7 @@ local CIRCLE_COLOR_OPTIONS = {
 	{ Name = "Pink", Color = Color3.fromRGB(245, 85, 175) },
 	{ Name = "Orange", Color = Color3.fromRGB(245, 135, 40) },
 	{ Name = "White", Color = Color3.fromRGB(245, 248, 252) },
-	{ Name = "Dark Slate", Color = Color3.fromRGB(36, 40, 48) },
+	{ Name = Color3.fromRGB(36, 40, 48) },
 }
 
 local KILL_AURA_WEAPONS = {
@@ -163,8 +163,11 @@ local AXE_ONLY_WEAPONS = {
 	"Strong Axe",
 }
 
-local SMALL_TREE_REGULAR_HITS = 12
-local SMALL_TREE_FINISH_HIT = 13
+local REGULAR_HITS_COUNT = 12
+local FINISH_HIT_COUNT = 13
+local WOODCHOP_Y_OFFSET = 1.4749484062194824
+local TREE_RING_SEGMENTS = 96
+local KILL_RING_SEGMENTS = 72
 
 local I18N = {
 	pl = {
@@ -395,6 +398,27 @@ local function getModelOrPartCFrame(inst)
 	return CFrame.identity
 end
 
+local function getTreeCFrameAndPosition(inst)
+	if not inst or not inst.Parent then return nil, nil end
+	if inst:IsA("BasePart") then
+		return inst.CFrame, inst.Position
+	end
+	if inst:IsA("Model") then
+		local part = inst.PrimaryPart
+			or inst:FindFirstChild("Trunk")
+			or inst:FindFirstChild("Base")
+			or inst:FindFirstChildWhichIsA("BasePart", true)
+		if part and part:IsA("BasePart") then
+			return part.CFrame, part.Position
+		end
+		local okPivot, cf = pcall(function() return inst:GetPivot() end)
+		if okPivot and typeof(cf) == "CFrame" then
+			return cf, cf.Position
+		end
+	end
+	return nil, nil
+end
+
 local function getInventoryContainers()
 	local list = {}
 	local inv = LocalPlayer and LocalPlayer:FindFirstChild("Inventory")
@@ -538,23 +562,22 @@ local function resolveIceAuraWeapon()
 	return nil, nil
 end
 
--- Sprawdza czy Old Axe jest trzymany w ręce (Character) i zwraca referencję narzędzia z Inventory (lub z ręki)
 local function resolveHeldOldAxe()
 	local char = LocalPlayer and LocalPlayer.Character
 	if not char then return nil end
 
-	local heldInst = nil
+	local held = nil
 	for _, child in ipairs(char:GetChildren()) do
 		if (child:IsA("Tool") or child:IsA("Model") or child:IsA("Folder")) and child.Name == "Old Axe" then
-			heldInst = child
+			held = child
 			break
 		end
 	end
-	if not heldInst then return nil end
+	if not held then return nil end
 
 	local inv = LocalPlayer and LocalPlayer:FindFirstChild("Inventory")
 	local invAxe = inv and inv:FindFirstChild("Old Axe")
-	return invAxe or heldInst
+	return invAxe or held
 end
 
 local function getRemoteEventsFolder()
@@ -609,67 +632,71 @@ local function sendDamagePacketsToTarget(targetInst, weaponInst, hitCounter, sou
 	end
 end
 
--- Hity 1..12 dla konkretnego drzewa Small z jego własnymi współrzędnymi i Old Axe
-local function sendSmallTreeRegularHit(treeInst, treePos, treeCf, weaponInst, hitCounter)
+local function fireRegularTreeHit(treeEntry, axeInst, stepNumber)
 	local remotes = getRemoteEventsFolder()
-	if not remotes or not treeInst or not weaponInst then return end
+	if not remotes or not treeEntry or not treeEntry.inst or not axeInst then return end
 
 	local char, root = getCharacterAndRoot()
 	local head = char and char:FindFirstChild("Head") or root
-	local hitId = tostring(hitCounter) .. "_11896119160"
+	local hitId = tostring(stepNumber) .. "_11896119160"
+	local treeInst = treeEntry.inst
+	local treeCf = treeEntry.cf
+	local treePos = treeEntry.pos
 
 	local playHitSound = remotes:FindFirstChild("PlayEnemyHitSound")
-	local toolDamage = remotes:FindFirstChild("ToolDamageObject")
-	local reqSound = remotes:FindFirstChild("RequestReplicateSound")
-
 	if playHitSound and typeof(playHitSound.FireServer) == "function" then
 		pcall(function()
-			playHitSound:FireServer("FireAllClients", treeInst, weaponInst)
+			playHitSound:FireServer("FireAllClients", treeInst, axeInst)
 		end)
 	end
 
+	local toolDamage = remotes:FindFirstChild("ToolDamageObject")
 	if toolDamage and typeof(toolDamage.InvokeServer) == "function" then
 		task.spawn(function()
 			pcall(function()
-				toolDamage:InvokeServer(treeInst, weaponInst, hitId, treeCf, false)
+				toolDamage:InvokeServer(treeInst, axeInst, hitId, treeCf, false)
 			end)
 		end)
 	end
 
+	local reqSound = remotes:FindFirstChild("RequestReplicateSound")
 	if reqSound and typeof(reqSound.FireServer) == "function" then
 		pcall(function()
 			reqSound:FireServer("FireAllClients", "WoodChop", {
 				Instance = head,
 				Volume = 0.4,
-				FallbackPosition = vector.create(treePos.X, treePos.Y + 1.497734546661377, treePos.Z),
+				FallbackPosition = vector.create(treePos.X, treePos.Y + WOODCHOP_Y_OFFSET, treePos.Z),
 			})
 		end)
 	end
 end
 
--- 13. hit kończący dla drzewa Small po 12 wcześniejszych sygnałach (drop drewna / sadzonki)
-local function sendSmallTreeFinishHit(treeInst, treeCf, weaponInst, hitCounter)
+local function fireFinishTreeHit(treeEntry, axeInst, stepNumber)
 	local remotes = getRemoteEventsFolder()
-	if not remotes or not treeInst or not weaponInst then return end
+	if not remotes or not treeEntry or not treeEntry.inst or not axeInst then return end
 
-	local hitId = tostring(hitCounter) .. "_11896119160"
+	local hitId = tostring(stepNumber) .. "_11896119160"
+	local treeInst = treeEntry.inst
+	local treeCf = treeEntry.cf
+
 	local playHitSound = remotes:FindFirstChild("PlayEnemyHitSound")
-	local toolDamage = remotes:FindFirstChild("ToolDamageObject")
-
-	local repTreeRef = ReplicatedStorage:FindFirstChild(treeInst.Name) or treeInst
-	if repTreeRef and playHitSound and typeof(playHitSound.FireServer) == "function" then
+	if playHitSound and typeof(playHitSound.FireServer) == "function" then
+		local repTree = ReplicatedStorage:FindFirstChild(treeInst.Name) or treeInst
 		pcall(function()
-			playHitSound:FireServer("FireAllClients", repTreeRef, weaponInst)
+			playHitSound:FireServer("FireAllClients", repTree, axeInst)
 		end)
 	end
 
+	local toolDamage = remotes:FindFirstChild("ToolDamageObject")
 	if toolDamage and typeof(toolDamage.InvokeServer) == "function" then
 		local dummyModel = Instance.new("Model", nil)
 		task.spawn(function()
 			pcall(function()
-				toolDamage:InvokeServer(dummyModel, weaponInst, hitId, treeCf or CFrame.identity, true)
+				toolDamage:InvokeServer(dummyModel, axeInst, hitId, treeCf, true)
 			end)
-			pcall(function() dummyModel:Destroy() end)
+			pcall(function()
+				dummyModel:Destroy()
+			end)
 		end)
 	end
 end
@@ -767,33 +794,31 @@ local function buildExpandedSmallTreeSet(treeListArr, selectedTreesMap)
 	return set
 end
 
-local function collectTreeTargetsInRange(rootPos, maxRange, expandedLowerSet)
-	local matches = {}
+local function findSmallTreesInRange(rootPos, maxRange, expandedLowerSet)
+	local found = {}
 	local seen = {}
 
-	local function scanContainer(container)
-		if not container then return end
-		for _, desc in ipairs(container:GetDescendants()) do
-			if not seen[desc] and expandedLowerSet[desc.Name:lower()] and (desc:IsA("Model") or desc:IsA("BasePart")) then
-				local pos = getModelOrPartPosition(desc)
-				if pos and (pos - rootPos).Magnitude <= maxRange then
+	local mapFolder = workspace:FindFirstChild("Map")
+	local foliageFolder = mapFolder and mapFolder:FindFirstChild("Foliage")
+	local rootScan = foliageFolder or mapFolder or workspace
+
+	for _, desc in ipairs(rootScan:GetDescendants()) do
+		if not seen[desc] and (desc:IsA("Model") or desc:IsA("BasePart")) then
+			if expandedLowerSet[desc.Name:lower()] then
+				local cf, pos = getTreeCFrameAndPosition(desc)
+				if cf and pos and (pos - rootPos).Magnitude <= maxRange then
 					seen[desc] = true
-					table.insert(matches, { inst = desc, pos = pos, cf = getModelOrPartCFrame(desc) })
+					table.insert(found, {
+						inst = desc,
+						cf = cf,
+						pos = pos,
+					})
 				end
 			end
 		end
 	end
 
-	local mapFolder = workspace:FindFirstChild("Map")
-	scanContainer(mapFolder and mapFolder:FindFirstChild("Foliage"))
-	if #matches == 0 then
-		scanContainer(mapFolder)
-	end
-	if #matches == 0 then
-		scanContainer(workspace)
-	end
-
-	return matches
+	return found
 end
 
 local function collectNpcTargetsInRange(rootPos, maxRange, selectedNpcSet)
@@ -916,11 +941,11 @@ local function Init(Window, WindUI, SignalAPI)
 	local autoPlantEnabled = false
 	local campfireCoords = nil
 	local choppedTreePositions = {}
-	local treeHitTracker = {}
-	local treeFinishedTracker = {}
-	local treeCleanupConns = {}
 
-	local hitCounter = 1
+	local treeHitCount = {}
+	local treeDone = {}
+	local treeCleanupConns = {}
+	local globalHitStep = 0
 
 	local langCode = detectLang(Window, WindUI)
 	local txt = I18N[langCode] or I18N.pl
@@ -962,6 +987,7 @@ local function Init(Window, WindUI, SignalAPI)
 	local activePopupGui = nil
 	local outsideClickConn = nil
 	local combatConn = nil
+
 	local killRingConn = nil
 	local killRingFolder = nil
 	local killRingSegments = {}
@@ -972,20 +998,6 @@ local function Init(Window, WindUI, SignalAPI)
 
 	local lastCombatTick = 0
 	local lastPlantTick = 0
-
-	local function trackTreeLifecycle(inst)
-		if not inst or treeCleanupConns[inst] then return end
-		treeCleanupConns[inst] = inst.AncestryChanged:Connect(function(_, parent)
-			if parent == nil then
-				treeHitTracker[inst] = nil
-				treeFinishedTracker[inst] = nil
-				if treeCleanupConns[inst] then
-					pcall(function() treeCleanupConns[inst]:Disconnect() end)
-					treeCleanupConns[inst] = nil
-				end
-			end
-		end)
-	end
 
 	local function getKillEffectiveRange()
 		return (math.clamp(killSliderValue, 1, 100) / 100) * 90
@@ -1015,6 +1027,20 @@ local function Init(Window, WindUI, SignalAPI)
 			end
 		end
 		return set
+	end
+
+	local function watchTreeRemoval(inst)
+		if not inst or treeCleanupConns[inst] then return end
+		treeCleanupConns[inst] = inst.AncestryChanged:Connect(function(_, parent)
+			if parent == nil then
+				treeHitCount[inst] = nil
+				treeDone[inst] = nil
+				if treeCleanupConns[inst] then
+					pcall(function() treeCleanupConns[inst]:Disconnect() end)
+					treeCleanupConns[inst] = nil
+				end
+			end
+		end)
 	end
 
 	local function closePopupGui()
@@ -1071,8 +1097,12 @@ local function Init(Window, WindUI, SignalAPI)
 		local centerZ = root.Position.Z
 
 		local arcLen = (2 * math.pi * r) / count
-		local segLen = math.clamp(arcLen * 1.12, 0.25, 18)
-		local segThick = math.clamp(r * 0.012, 0.14, 0.55)
+		local segLen = isKill
+			and math.clamp(arcLen * 1.12, 0.25, 18)
+			or math.clamp(arcLen * 1.24, 0.3, 18)
+		local segThick = isKill
+			and math.clamp(r * 0.012, 0.14, 0.55)
+			or math.clamp(r * 0.013, 0.16, 0.58)
 
 		for idx, seg in ipairs(segments) do
 			if seg and seg.Parent then
@@ -1107,13 +1137,15 @@ local function Init(Window, WindUI, SignalAPI)
 
 		local targetList = isKill and killRingSegments or treeRingSegments
 		local colorVal = isKill and selectedKillCircleColor or selectedTreeCircleColor
+		local segCount = isKill and KILL_RING_SEGMENTS or TREE_RING_SEGMENTS
+		local transparencyVal = isKill and 0.08 or 0.06
 
-		for i = 1, 72 do
+		for i = 1, segCount do
 			local seg = Instance.new("Part")
 			seg.Name = "RingSeg_" .. tostring(i)
 			seg.Material = Enum.Material.Neon
 			seg.Color = colorVal
-			seg.Transparency = 0.08
+			seg.Transparency = transparencyVal
 			seg.Anchored = true
 			seg.CanCollide = false
 			seg.CanTouch = false
@@ -1283,15 +1315,12 @@ local function Init(Window, WindUI, SignalAPI)
 			scroll.CanvasSize = UDim2.fromOffset(0, layout.AbsoluteContentSize.Y + 8)
 		end)
 
-		local entries = {}
-
 		local function rebuildRows()
 			for _, child in ipairs(scroll:GetChildren()) do
 				if child:IsA("GuiObject") then
 					child:Destroy()
 				end
 			end
-			table.clear(entries)
 
 			local query = trimStr(searchBox.Text):lower()
 
@@ -1319,8 +1348,6 @@ local function Init(Window, WindUI, SignalAPI)
 							row.BackgroundColor3 = srcMap[itemName] and Color3.fromRGB(45, 92, 62) or Color3.fromRGB(30, 33, 40)
 							row.Text = (srcMap[itemName] and "  [✓] " or "  [ ] ") .. tostring(itemName)
 						end)
-
-						table.insert(entries, { name = itemName, row = row })
 					end
 				end
 			elseif mode == "plant_spot" then
@@ -1528,11 +1555,8 @@ local function Init(Window, WindUI, SignalAPI)
 		Value = false,
 		Callback = function(state)
 			treeAuraEnabled = state == true
-			if treeAuraEnabled then
-				local axeInst = resolveHeldOldAxe()
-				if not axeInst then
-					notifyUser(txt.treeWarningTitle, txt.treeWarningDesc)
-				end
+			if treeAuraEnabled and not resolveHeldOldAxe() then
+				notifyUser(txt.treeWarningTitle, txt.treeWarningDesc)
 			end
 		end,
 	})
@@ -1624,8 +1648,8 @@ local function Init(Window, WindUI, SignalAPI)
 					local npcSet = buildMarkedLowerSet(npcList, selectedNpcs)
 					local targets = collectNpcTargetsInRange(root.Position, getKillEffectiveRange(), npcSet)
 					for _, enemyModel in ipairs(targets) do
-						hitCounter += 1
-						sendDamagePacketsToTarget(enemyModel, wInst, hitCounter, nil, false)
+						globalHitStep += 1
+						sendDamagePacketsToTarget(enemyModel, wInst, globalHitStep, nil, false)
 					end
 				end
 			end
@@ -1635,8 +1659,8 @@ local function Init(Window, WindUI, SignalAPI)
 				if wName and wInst then
 					local iceTargets = collectIceTargetsInRange(root.Position, getKillEffectiveRange())
 					for _, iceObj in ipairs(iceTargets) do
-						hitCounter += 1
-						sendIceBreakPackets(iceObj, wInst, hitCounter)
+						globalHitStep += 1
+						sendIceBreakPackets(iceObj, wInst, globalHitStep)
 					end
 				end
 			end
@@ -1644,29 +1668,26 @@ local function Init(Window, WindUI, SignalAPI)
 			if treeAuraEnabled then
 				local axeInst = resolveHeldOldAxe()
 				if axeInst then
-					local smallTreeSet = buildExpandedSmallTreeSet(treeList, selectedTrees)
-					local trees = collectTreeTargetsInRange(root.Position, getTreeEffectiveRange(), smallTreeSet)
+					local allowedSmallSet = buildExpandedSmallTreeSet(treeList, selectedTrees)
+					local nearbyTrees = findSmallTreesInRange(root.Position, getTreeEffectiveRange(), allowedSmallSet)
 
-					for _, entry in ipairs(trees) do
-						local inst = entry.inst
-						local pos = entry.pos
-						local cf = entry.cf
+					for _, treeEntry in ipairs(nearbyTrees) do
+						local inst = treeEntry.inst
+						if inst and inst.Parent and not treeDone[inst] then
+							watchTreeRemoval(inst)
+							local currentHits = treeHitCount[inst] or 0
+							globalHitStep += 1
+							playTreeChopVisualEffect(treeEntry.pos)
 
-						if inst and inst.Parent and not treeFinishedTracker[inst] then
-							trackTreeLifecycle(inst)
-							local hitsDone = treeHitTracker[inst] or 0
-							hitCounter += 1
-							playTreeChopVisualEffect(pos)
-
-							if hitsDone < SMALL_TREE_REGULAR_HITS then
-								hitsDone += 1
-								treeHitTracker[inst] = hitsDone
-								sendSmallTreeRegularHit(inst, pos, cf, axeInst, hitCounter)
-							elseif hitsDone == SMALL_TREE_REGULAR_HITS then
-								treeHitTracker[inst] = SMALL_TREE_FINISH_HIT
-								treeFinishedTracker[inst] = true
-								table.insert(choppedTreePositions, pos)
-								sendSmallTreeFinishHit(inst, cf, axeInst, hitCounter)
+							if currentHits < REGULAR_HITS_COUNT then
+								currentHits += 1
+								treeHitCount[inst] = currentHits
+								fireRegularTreeHit(treeEntry, axeInst, globalHitStep)
+							elseif currentHits == REGULAR_HITS_COUNT then
+								treeHitCount[inst] = FINISH_HIT_COUNT
+								treeDone[inst] = true
+								table.insert(choppedTreePositions, treeEntry.pos)
+								fireFinishTreeHit(treeEntry, axeInst, globalHitStep)
 							end
 						end
 					end
