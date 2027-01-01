@@ -1,202 +1,103 @@
 -- Zakładka: MainGame (Enternal-Void Hub)
--- Zawiera pełną logikę Tree-Aura opartą o tabelę hitów + Finish packet
+-- Przywrócone oryginalne Tree-Aura + Kill-Aura (bez eksperymentalnego licznika uderzeń)
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local UserInputService = game:GetService("UserInputService")
 
 local LocalPlayer = Players.LocalPlayer
 
--- === KONFIGURACJA MAINGAME / TREE-AURA ===
+-- === KONFIGURACJA MAINGAME ===
 local MainGameConfig = {
+	-- Tree-Aura
 	TreeAuraEnabled = false,
-	AutoEquipAxe = true,
-	MaxDistance = 40,
-	HitCooldown = 0.22,
-	FinishDelay = 0.05,
-	Debug = false,
+	TreeAutoEquip = true,
+	TreeRange = 35,
+	TreeDelay = 0.22,
 	SelectedTrees = {},
+
+	-- Kill-Aura
+	KillAuraEnabled = false,
+	KillAuraAutoEquip = false,
+	KillAuraRange = 25,
+	KillAuraDelay = 0.16,
+	TargetPlayers = false,
 }
 
-local TREE_NAMES = {
-	"Small Tree",
+-- Bazowa lista drzew
+local DEFAULT_TREE_LIST = {
 	"Snowy Small Tree",
-	"Fairy Small Tree",
-	"Corrupted Small Tree",
-	"JungleTreeSmall",
-	"Dead Tree",
+	"TreeBig",
 	"Birch Tree",
 	"Beehive Birch Tree",
 	"Jungle Treehouses",
+	"JungleTreeBig",
+	"JungleTreeSmall",
 	"Seed Pod",
 	"PalmTall",
-	"PalmShort",
-	"TreeBig",
-	"JungleTreeBig",
+	"Fairy Small Tree",
 	"FairyTreeBig",
-	"CorruptedTreeBig",
+	"Dead Tree",
 }
 
--- Kolejność priorytetowa siekier przy auto-wyposażaniu
-local AXE_PRIORITY = {
-	"Strong Axe",
-	"Good Axe",
-	"Old Axe",
-	"Ice Axe",
-	"Chainsaw",
-}
-
--- Tabela wymaganych uderzeń: [Narzędzie][BazoweDrzewo] = liczba_hitów (false = nie da się / pomijaj)
-local HIT_TABLE = {
-	["Old Axe"] = {
-		["Small Tree"] = 13,
-		["Snowy Small Tree"] = 13,
-		["Fairy Small Tree"] = 13,
-		["JungleTreeSmall"] = 25,
-		["Dead Tree"] = 9,
-		["Seed Pod"] = 20,
-		["PalmTall"] = 20,
-		["PalmShort"] = 20,
-		["Birch Tree"] = 13,
-		["Beehive Birch Tree"] = false,
-		["TreeBig"] = false,
-		["JungleTreeBig"] = false,
-		["FairyTreeBig"] = false,
-	},
-	["Good Axe"] = {
-		["Small Tree"] = 5,
-		["Snowy Small Tree"] = 5,
-		["Fairy Small Tree"] = 5,
-		["Dead Tree"] = 4,
-		["PalmTall"] = 20,
-		["Birch Tree"] = 5,
-		["Beehive Birch Tree"] = false,
-		["TreeBig"] = false,
-		["JungleTreeBig"] = false,
-		["FairyTreeBig"] = false,
-	},
-	["Strong Axe"] = {
-		["Small Tree"] = 1,
-		["Snowy Small Tree"] = 1,
-		["Fairy Small Tree"] = 1,
-		["Corrupted Small Tree"] = 2,
-		["JungleTreeSmall"] = 1,
-		["Dead Tree"] = 1,
+-- Warianty liczbowe drzew
+local TREE_VARIANTS = {
+	["TreeBig"] = { "TreeBig1", "TreeBig2", "TreeBig3", "TreeBig4", "TreeBig5" },
+	["JungleTreeBig"] = { "JungleTreeBig1", "JungleTreeBig2", "JungleTreeBig3", "JungleTreeBig4", "JungleTreeBig5" },
+	["JungleTreeSmall"] = { "JungleTreeSmall1", "JungleTreeSmall2", "JungleTreeSmall3", "JungleTreeSmall4", "JungleTreeSmall5" },
+	["FairyTreeBig"] = { "FairyTreeBig1", "FairyTreeBig2", "FairyTreeBig3", "FairyTreeBig4", "FairyTreeBig5" },
+	["Dead Tree"] = {
+		"Dead Tree1", "Dead Tree2", "Dead Tree3", "Dead Tree4", "Dead Tree5",
+		"Dead Tree6", "Dead Tree7", "Dead Tree8", "Dead Tree9", "Dead Tree10",
 	},
 }
 
--- Domyślnie aktywuj wszystkie drzewa oprócz znanych wykluczeń typu TreeBig
-for _, name in ipairs(TREE_NAMES) do
-	if name:find("Big") or name == "Beehive Birch Tree" then
-		MainGameConfig.SelectedTrees[name] = false
+-- Domyślny wybór drzew (wykluczamy TreeBig oraz Beehive Birch Tree)
+for _, treeName in ipairs(DEFAULT_TREE_LIST) do
+	if treeName:find("Big") or treeName == "Beehive Birch Tree" then
+		MainGameConfig.SelectedTrees[treeName] = false
 	else
-		MainGameConfig.SelectedTrees[name] = true
+		MainGameConfig.SelectedTrees[treeName] = true
 	end
 end
--- ==========================================
+-- ===============================
 
-local function logDebug(...)
-	if MainGameConfig.Debug then
-		print("[EV-MainGame]", ...)
-	end
-end
-
-local function normalizeToolName(rawName)
-	if not rawName then return nil end
-	local cleaned = tostring(rawName):gsub("^%s+", ""):gsub("%s+$", "")
-	if HIT_TABLE[cleaned] then
-		return cleaned
-	end
-	local lower = cleaned:lower():gsub("[%s%-_]+", "")
-	for toolKey in pairs(HIT_TABLE) do
-		if toolKey:lower():gsub("[%s%-_]+", "") == lower then
-			return toolKey
-		end
-	end
-	return cleaned
-end
-
-local function resolveBaseTreeName(instanceName)
-	if not instanceName then return nil end
-	local lower = tostring(instanceName):lower():gsub("^%s+", ""):gsub("%s+$", "")
-
-	for _, baseName in ipairs(TREE_NAMES) do
-		local baseLower = baseName:lower()
-		if lower == baseLower then
-			return baseName
-		end
-		local pattern = "^" .. baseLower:gsub("([%(%)%.%%%+%-%*%?%[%]%^%$])", "%%%1") .. "%d+$"
-		if lower:match(pattern) then
-			return baseName
-		end
-	end
-
-	local compact = lower:gsub("%s+", "")
-	for _, baseName in ipairs(TREE_NAMES) do
-		if baseName:lower():gsub("%s+", "") == compact then
-			return baseName
-		end
-	end
-
-	return nil
-end
-
-local function findBestAxeInBackpack()
-	local char = LocalPlayer.Character
-	local backpack = LocalPlayer:FindFirstChildOfClass("Backpack")
-
-	for _, priorityName in ipairs(AXE_PRIORITY) do
-		if char then
-			for _, item in ipairs(char:GetChildren()) do
-				if item:IsA("Tool") and normalizeToolName(item.Name) == priorityName then
-					return item, priorityName
-				end
-			end
-		end
-		if backpack then
-			for _, item in ipairs(backpack:GetChildren()) do
-				if item:IsA("Tool") and normalizeToolName(item.Name) == priorityName then
-					return item, priorityName
-				end
-			end
-		end
-	end
-	return nil, nil
-end
-
-local function ensureAxeEquipped()
-	local char = LocalPlayer.Character
-	local humanoid = char and char:FindFirstChildOfClass("Humanoid")
-
-	if char then
-		for _, item in ipairs(char:GetChildren()) do
-			if item:IsA("Tool") then
-				local norm = normalizeToolName(item.Name)
-				if norm and HIT_TABLE[norm] then
-					return item, norm
-				end
-			end
-		end
-	end
-
-	if MainGameConfig.AutoEquipAxe and humanoid then
-		local bestTool, bestName = findBestAxeInBackpack()
-		if bestTool then
-			pcall(function()
-				humanoid:EquipTool(bestTool)
-			end)
-			return bestTool, bestName
-		end
-	end
-
-	return nil, nil
+local function getCharacter()
+	return LocalPlayer.Character
 end
 
 local function getRootPart()
-	local char = LocalPlayer.Character
+	local char = getCharacter()
 	if not char then return nil end
 	return char:FindFirstChild("HumanoidRootPart") or char:FindFirstChildWhichIsA("BasePart")
+end
+
+local function getEquippedTool()
+	local char = getCharacter()
+	if not char then return nil end
+	for _, item in ipairs(char:GetChildren()) do
+		if item:IsA("Tool") then
+			return item
+		end
+	end
+	return nil
+end
+
+local function equipFromBackpack(keyword)
+	local char = getCharacter()
+	local humanoid = char and char:FindFirstChildOfClass("Humanoid")
+	local backpack = LocalPlayer:FindFirstChildOfClass("Backpack")
+	if not humanoid or not backpack then return nil end
+
+	for _, item in ipairs(backpack:GetChildren()) do
+		if item:IsA("Tool") and (not keyword or item.Name:lower():find(keyword:lower(), 1, true)) then
+			pcall(function()
+				humanoid:EquipTool(item)
+			end)
+			return item
+		end
+	end
+	return nil
 end
 
 local function getObjectPosition(obj)
@@ -217,104 +118,71 @@ local function getObjectPosition(obj)
 	return nil
 end
 
-local function findTreeRemotes()
-	local hitRemote, finishRemote
+local function matchesTreeFilter(instanceName)
+	if not instanceName then return false end
+	local lower = tostring(instanceName):lower()
 
-	for _, desc in ipairs(ReplicatedStorage:GetDescendants()) do
-		if desc:IsA("RemoteEvent") or desc:IsA("RemoteFunction") then
-			local n = desc.Name:lower()
-			if (n:find("tree") or n:find("chop") or n:find("wood") or n:find("cut")) and n:find("finish") then
-				finishRemote = finishRemote or desc
-			elseif (n:find("tree") or n:find("chop") or n:find("wood") or n:find("cut")) and (n:find("hit") or n:find("swing") or n:find("damage")) then
-				hitRemote = hitRemote or desc
-			elseif n == "finish" or n:match("finish$") then
-				finishRemote = finishRemote or desc
+	for _, baseName in ipairs(DEFAULT_TREE_LIST) do
+		if MainGameConfig.SelectedTrees[baseName] then
+			if lower == baseName:lower() then
+				return true
+			end
+			local variants = TREE_VARIANTS[baseName]
+			if variants then
+				for _, vName in ipairs(variants) do
+					if lower == vName:lower() then
+						return true
+					end
+				end
 			end
 		end
 	end
 
-	return hitRemote, finishRemote
+	return false
 end
 
-local hitRemote, finishRemote = findTreeRemotes()
-
-local function fireRemote(remote, ...)
-	if not remote then return false end
-	return pcall(function(...)
-		if remote:IsA("RemoteEvent") then
-			remote:FireServer(...)
-		elseif remote:IsA("RemoteFunction") then
-			remote:InvokeServer(...)
+local function findTreeRemotes()
+	local chopRemote
+	for _, desc in ipairs(ReplicatedStorage:GetDescendants()) do
+		if desc:IsA("RemoteEvent") or desc:IsA("RemoteFunction") then
+			local n = desc.Name:lower()
+			if n:find("tree") or n:find("chop") or n:find("wood") or n:find("cut") then
+				chopRemote = chopRemote or desc
+			end
 		end
-	end, ...)
+	end
+	return chopRemote
 end
 
-local function sendHitPacket(treeInst, tool)
-	local fired = false
-	if hitRemote then
-		fired = fireRemote(hitRemote, treeInst, tool) or fireRemote(hitRemote, treeInst)
-	end
-	if not fired and tool and typeof(tool.Activate) == "function" then
-		pcall(function() tool:Activate() end)
-	end
-end
+local treeRemote = findTreeRemotes()
 
-local function sendFinishPacket(treeInst, tool)
-	if finishRemote then
-		local ok = fireRemote(finishRemote, treeInst, tool) or fireRemote(finishRemote, treeInst)
-		logDebug("Finish wysłany dla:", treeInst.Name, "| OK:", ok)
-		return ok
-	else
-		logDebug("Brak Finish Remote — uzupełnij własny remote w findTreeRemotes().")
-		return false
-	end
-end
-
-local function getRequiredHits(toolName, baseTreeName)
-	if not toolName or not baseTreeName then return nil end
-	if MainGameConfig.SelectedTrees[baseTreeName] == false then return nil end
-	local toolMap = HIT_TABLE[toolName]
-	if not toolMap then return nil end
-	local val = toolMap[baseTreeName]
-	if type(val) == "number" and val > 0 then
-		return val
-	end
-	return nil
-end
-
-local function findNearestTree(rootPos, toolName)
-	local bestTree, bestDist, bestBase, bestHits = nil, MainGameConfig.MaxDistance, nil, nil
+local function findNearestTree(rootPos)
+	local closestTree, closestDist = nil, MainGameConfig.TreeRange
 
 	local mapFolder = workspace:FindFirstChild("Map")
-	local searchRoots = {}
+	local roots = {}
 	if mapFolder and mapFolder:FindFirstChild("Foliage") then
-		table.insert(searchRoots, mapFolder.Foliage)
+		table.insert(roots, mapFolder.Foliage)
 	end
 	if mapFolder then
-		table.insert(searchRoots, mapFolder)
+		table.insert(roots, mapFolder)
 	end
-	if #searchRoots == 0 then
-		table.insert(searchRoots, workspace)
+	if #roots == 0 then
+		table.insert(roots, workspace)
 	end
 
 	local visited = {}
-	for _, rootContainer in ipairs(searchRoots) do
-		for _, desc in ipairs(rootContainer:GetDescendants()) do
+	for _, container in ipairs(roots) do
+		for _, desc in ipairs(container:GetDescendants()) do
 			if not visited[desc] and (desc:IsA("Model") or desc:IsA("BasePart")) then
 				visited[desc] = true
-				local baseName = resolveBaseTreeName(desc.Name)
-				if baseName then
-					local reqHits = getRequiredHits(toolName, baseName)
-					if reqHits then
-						local pos = getObjectPosition(desc)
-						if pos then
-							local dist = (pos - rootPos).Magnitude
-							if dist <= bestDist then
-								bestDist = dist
-								bestTree = desc
-								bestBase = baseName
-								bestHits = reqHits
-							end
+				if matchesTreeFilter(desc.Name) then
+					local pos = getObjectPosition(desc)
+					if pos then
+						local dist = (pos - rootPos).Magnitude
+						if dist <= closestDist then
+							closestDist = dist
+							closestTree = desc
 						end
 					end
 				end
@@ -322,208 +190,271 @@ local function findNearestTree(rootPos, toolName)
 		end
 	end
 
-	return bestTree, bestDist, bestBase, bestHits
+	return closestTree, closestDist
 end
 
--- === PĘTLA TREE-AURA ===
-local treeProgress = {} -- [Instance] = { hits = number, finished = boolean }
-local lastHitTime = 0
-local statusText = "Status: Gotowe (Tree-Aura wyłączone)"
-local updateStatusUI = function() end
+local function performTreeAction(treeInst, tool)
+	local fired = false
+	if treeRemote then
+		fired = pcall(function()
+			if treeRemote:IsA("RemoteEvent") then
+				treeRemote:FireServer(treeInst, tool)
+			elseif treeRemote:IsA("RemoteFunction") then
+				treeRemote:InvokeServer(treeInst, tool)
+			end
+		end)
+	end
+
+	if not fired and tool and typeof(tool.Activate) == "function" then
+		pcall(function()
+			tool:Activate()
+		end)
+	end
+end
+
+-- === KILL-AURA HELPERS ===
+local function isPlayerCharacter(model)
+	for _, plr in ipairs(Players:GetPlayers()) do
+		if plr.Character == model then
+			return true
+		end
+	end
+	return false
+end
+
+local function findNearestEnemy(rootPos)
+	local myChar = getCharacter()
+	local closestModel, closestHumanoid, closestDist = nil, nil, MainGameConfig.KillAuraRange
+
+	for _, desc in ipairs(workspace:GetDescendants()) do
+		if desc:IsA("Humanoid") and desc.Health > 0 then
+			local model = desc.Parent
+			if model and model:IsA("Model") and model ~= myChar then
+				local isPlr = isPlayerCharacter(model)
+				if not isPlr or MainGameConfig.TargetPlayers then
+					local hrp = model:FindFirstChild("HumanoidRootPart") or model:FindFirstChildWhichIsA("BasePart")
+					if hrp then
+						local dist = (hrp.Position - rootPos).Magnitude
+						if dist <= closestDist then
+							closestDist = dist
+							closestModel = model
+							closestHumanoid = desc
+						end
+					end
+				end
+			end
+		end
+	end
+
+	return closestModel, closestHumanoid, closestDist
+end
+
+local function findAttackRemote()
+	for _, desc in ipairs(ReplicatedStorage:GetDescendants()) do
+		if desc:IsA("RemoteEvent") or desc:IsA("RemoteFunction") then
+			local n = desc.Name:lower()
+			if n:find("attack") or n:find("hit") or n:find("damage") or n:find("combat") then
+				return desc
+			end
+		end
+	end
+	return nil
+end
+
+local attackRemote = findAttackRemote()
+
+local function performKillAuraHit(targetModel, targetHumanoid, tool)
+	local fired = false
+	if attackRemote then
+		fired = pcall(function()
+			if attackRemote:IsA("RemoteEvent") then
+				attackRemote:FireServer(targetModel, targetHumanoid, tool)
+			elseif attackRemote:IsA("RemoteFunction") then
+				attackRemote:InvokeServer(targetModel, targetHumanoid, tool)
+			end
+		end)
+	end
+
+	if tool and typeof(tool.Activate) == "function" then
+		pcall(function()
+			tool:Activate()
+		end)
+	elseif not fired and targetHumanoid then
+		pcall(function()
+			targetHumanoid:TakeDamage(0)
+		end)
+	end
+end
+
+-- === PĘTLE GŁÓWNE ===
+local lastTreeTick = 0
+local lastKillTick = 0
 
 RunService.Heartbeat:Connect(function()
-	if not MainGameConfig.TreeAuraEnabled then return end
-
 	local now = os.clock()
-	if (now - lastHitTime) < MainGameConfig.HitCooldown then return end
-
 	local root = getRootPart()
 	if not root then return end
 
-	local tool, toolName = ensureAxeEquipped()
-	if not toolName or not HIT_TABLE[toolName] then
-		statusText = "Status: Brak obsługiwanej siekiery w ręku/plecaku"
-		updateStatusUI()
-		return
+	-- 1. Oryginalne Tree-Aura
+	if MainGameConfig.TreeAuraEnabled and (now - lastTreeTick) >= MainGameConfig.TreeDelay then
+		local tool = getEquippedTool()
+		if not tool and MainGameConfig.TreeAutoEquip then
+			tool = equipFromBackpack("axe") or equipFromBackpack()
+		end
+
+		local tree = findNearestTree(root.Position)
+		if tree then
+			lastTreeTick = now
+			performTreeAction(tree, tool)
+		end
 	end
 
-	local targetTree, dist, baseName, requiredHits = findNearestTree(root.Position, toolName)
-	if not targetTree or not requiredHits then
-		statusText = string.format("Status: Szukam drzewa (%s) w zasięgu %.0f", toolName, MainGameConfig.MaxDistance)
-		updateStatusUI()
-		return
-	end
+	-- 2. Kill-Aura
+	if MainGameConfig.KillAuraEnabled and (now - lastKillTick) >= MainGameConfig.KillAuraDelay then
+		local tool = getEquippedTool()
+		if not tool and MainGameConfig.KillAuraAutoEquip then
+			tool = equipFromBackpack()
+		end
 
-	local state = treeProgress[targetTree]
-	if not state then
-		state = { hits = 0, finished = false }
-		treeProgress[targetTree] = state
-	end
-	if state.finished then return end
-
-	lastHitTime = now
-	state.hits += 1
-
-	statusText = string.format(
-		"Cel: %s (%s)\nNarzędzie: %s | Hit: %d/%d | Dystans: %.1f",
-		targetTree.Name,
-		baseName,
-		toolName,
-		state.hits,
-		requiredHits,
-		dist
-	)
-	updateStatusUI()
-
-	if state.hits >= requiredHits then
-		state.finished = true
-		sendHitPacket(targetTree, tool)
-		task.delay(MainGameConfig.FinishDelay, function()
-			if targetTree and targetTree.Parent then
-				sendFinishPacket(targetTree, tool)
-			end
-		end)
-	else
-		sendHitPacket(targetTree, tool)
-	end
-end)
-
-task.spawn(function()
-	while true do
-		task.wait(1.2)
-		for inst in pairs(treeProgress) do
-			if not inst or not inst.Parent or not inst:IsDescendantOf(workspace) then
-				treeProgress[inst] = nil
-			end
+		local enemyModel, enemyHum = findNearestEnemy(root.Position)
+		if enemyModel and enemyHum then
+			lastKillTick = now
+			performKillAuraHit(enemyModel, enemyHum, tool)
 		end
 	end
 end)
 
--- === BUDOWA ZAKŁADKI MAINGAME (WINDUI) ===
+-- === ZAKŁADKA MAINGAME (WINDUI) ===
 local function buildMainGameTab(Window)
 	local Tab = Window:Tab({
 		Title = "MainGame",
-		Icon = "axe",
+		Icon = "swords",
 	})
 
-	local AuraSection = Tab:Section({
-		Title = "Tree-Aura & Harvesting",
+	-- Sekcja Tree-Aura
+	local TreeSection = Tab:Section({
+		Title = "Tree-Aura",
 		Side = "Left",
 	})
 
-	local statusParagraph = AuraSection:Paragraph({
-		Title = "Podgląd na żywo",
-		Desc = statusText,
-	})
-
-	updateStatusUI = function()
-		pcall(function()
-			statusParagraph:SetDesc(statusText)
-		end)
-	end
-
-	AuraSection:Toggle({
+	TreeSection:Toggle({
 		Title = "Tree-Aura",
-		Desc = "Automatycznie uderza najbliższe drzewo i wysyła Finish na ostatnim hicie",
+		Desc = "Automatycznie ścina wybrane drzewa w zasięgu",
 		Default = MainGameConfig.TreeAuraEnabled,
 		Callback = function(state)
 			MainGameConfig.TreeAuraEnabled = state
-			statusText = state and "Status: Tree-Aura WŁĄCZONA" or "Status: Tree-Aura WYŁĄCZONA"
-			updateStatusUI()
 		end,
 	})
 
-	AuraSection:Toggle({
+	TreeSection:Toggle({
 		Title = "Auto-Equip Axe",
-		Desc = "Automatycznie dobiera najlepszą siekierę z plecaka",
-		Default = MainGameConfig.AutoEquipAxe,
+		Desc = "Automatycznie wyciąga siekierę z plecaka",
+		Default = MainGameConfig.TreeAutoEquip,
 		Callback = function(state)
-			MainGameConfig.AutoEquipAxe = state
+			MainGameConfig.TreeAutoEquip = state
 		end,
 	})
 
-	AuraSection:Slider({
-		Title = "Zasięg Tree-Aura (studs)",
+	TreeSection:Slider({
+		Title = "Zasięg Tree-Aura",
 		Min = 10,
-		Max = 120,
-		Default = MainGameConfig.MaxDistance,
+		Max = 100,
+		Default = MainGameConfig.TreeRange,
 		Callback = function(val)
-			MainGameConfig.MaxDistance = val
+			MainGameConfig.TreeRange = val
 		end,
 	})
 
-	AuraSection:Slider({
-		Title = "Odstęp między uderzeniami (s)",
-		Min = 0.08,
+	TreeSection:Slider({
+		Title = "Opóźnienie Tree-Aura (s)",
+		Min = 0.05,
 		Max = 1.0,
 		Rounding = 2,
-		Default = MainGameConfig.HitCooldown,
+		Default = MainGameConfig.TreeDelay,
 		Callback = function(val)
-			MainGameConfig.HitCooldown = val
+			MainGameConfig.TreeDelay = val
 		end,
 	})
 
-	AuraSection:Button({
-		Title = "Resetuj licznik drzew",
-		Desc = "Czyści zapisane uderzenia dla aktualnych drzew",
-		Callback = function()
-			table.clear(treeProgress)
-			statusText = "Status: Zresetowano licznik uderzeń"
-			updateStatusUI()
-		end,
-	})
-
-	local FilterSection = Tab:Section({
-		Title = "Wybór drzew (Target Filter)",
-		Side = "Right",
-	})
-
-	local defaultSelected = {}
-	for _, treeName in ipairs(TREE_NAMES) do
+	local activeDefaults = {}
+	for _, treeName in ipairs(DEFAULT_TREE_LIST) do
 		if MainGameConfig.SelectedTrees[treeName] then
-			table.insert(defaultSelected, treeName)
+			table.insert(activeDefaults, treeName)
 		end
 	end
 
-	FilterSection:Dropdown({
-		Title = "Aktywne drzewa",
-		Values = TREE_NAMES,
-		Default = defaultSelected,
+	TreeSection:Dropdown({
+		Title = "Wybór drzew",
+		Values = DEFAULT_TREE_LIST,
+		Default = activeDefaults,
 		Multi = true,
 		Callback = function(selectedList)
-			for _, name in ipairs(TREE_NAMES) do
-				MainGameConfig.SelectedTrees[name] = false
+			for _, treeName in ipairs(DEFAULT_TREE_LIST) do
+				MainGameConfig.SelectedTrees[treeName] = false
 			end
 			if type(selectedList) == "table" then
-				for _, name in ipairs(selectedList) do
-					MainGameConfig.SelectedTrees[name] = true
+				for _, treeName in ipairs(selectedList) do
+					MainGameConfig.SelectedTrees[treeName] = true
 				end
 			end
 		end,
 	})
 
-	FilterSection:Button({
-		Title = "Zaznacz tylko Small + Dead + PalmShort",
-		Callback = function()
-			local quickSet = {
-				["Small Tree"] = true,
-				["Snowy Small Tree"] = true,
-				["Fairy Small Tree"] = true,
-				["Corrupted Small Tree"] = true,
-				["JungleTreeSmall"] = true,
-				["Dead Tree"] = true,
-				["PalmShort"] = true,
-			}
-			for _, name in ipairs(TREE_NAMES) do
-				MainGameConfig.SelectedTrees[name] = quickSet[name] == true
-			end
-			statusText = "Status: Ustawiono szybki filtr (Small + Dead + PalmShort)"
-			updateStatusUI()
+	-- Sekcja Kill-Aura
+	local KillSection = Tab:Section({
+		Title = "Kill-Aura",
+		Side = "Right",
+	})
+
+	KillSection:Toggle({
+		Title = "Kill-Aura",
+		Desc = "Automatycznie atakuje przeciwników w zasięgu",
+		Default = MainGameConfig.KillAuraEnabled,
+		Callback = function(state)
+			MainGameConfig.KillAuraEnabled = state
+		end,
+	})
+
+	KillSection:Toggle({
+		Title = "Auto-Equip Weapon",
+		Desc = "Automatycznie wyposaża broń z plecaka",
+		Default = MainGameConfig.KillAuraAutoEquip,
+		Callback = function(state)
+			MainGameConfig.KillAuraAutoEquip = state
+		end,
+	})
+
+	KillSection:Toggle({
+		Title = "Target Players",
+		Desc = "Uwzględnia również innych graczy jako cele",
+		Default = MainGameConfig.TargetPlayers,
+		Callback = function(state)
+			MainGameConfig.TargetPlayers = state
+		end,
+	})
+
+	KillSection:Slider({
+		Title = "Zasięg Kill-Aura",
+		Min = 5,
+		Max = 80,
+		Default = MainGameConfig.KillAuraRange,
+		Callback = function(val)
+			MainGameConfig.KillAuraRange = val
+		end,
+	})
+
+	KillSection:Slider({
+		Title = "Opóźnienie Kill-Aura (s)",
+		Min = 0.05,
+		Max = 1.0,
+		Rounding = 2,
+		Default = MainGameConfig.KillAuraDelay,
+		Callback = function(val)
+			MainGameConfig.KillAuraDelay = val
 		end,
 	})
 
 	return Tab
 end
 
--- Wywołanie w hubie: buildMainGameTab(Window)
 return buildMainGameTab
