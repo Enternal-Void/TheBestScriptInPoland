@@ -1,0 +1,223 @@
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local LocalPlayer = Players.LocalPlayer or Players.PlayerAdded:Wait()
+
+local function GetEnv()
+	if typeof(getgenv) == "function" then
+		local ok, env = pcall(getgenv)
+		if ok and type(env) == "table" then
+			return env
+		end
+	end
+	return _G
+end
+
+local Env = GetEnv()
+Env.EV = Env.EV or _G.EV or {}
+_G.EV = Env.EV
+local EV = Env.EV
+EV.Tabs = EV.Tabs or {}
+
+-- Pusta lista ID do testów — wpisz tutaj swoje UserId ręcznie, np. { [12345678] = true }
+local PREMIUM_ALLOWED_USER_IDS = {}
+
+local BLOCKED_NPC_NAMES = {
+	["Bunny"] = true,
+	["Wolf"] = true,
+	["Alpha Wolf"] = true,
+	["Acorn Wolf"] = true,
+	["Corrupted Wolf"] = true,
+	["Mossy Wolf"] = true,
+	["Bear"] = true,
+	["Arctic Fox"] = true,
+	["Polar Bear"] = true,
+	["Mammoth"] = true,
+	["Mossy Mammoth"] = true,
+	["Hellephant"] = true,
+	["Bee"] = true,
+	["Boar"] = true,
+	["Scorpion"] = true,
+	["Green Frog"] = true,
+	["Blue Frog"] = true,
+	["Purple Frog"] = true,
+	["Frog King"] = true,
+	["Wild Turkey"] = true,
+	["Chick"] = true,
+	["Horse"] = true,
+	["Kiwi"] = true,
+	["Alien"] = true,
+	["Alien Engineer"] = true,
+	["Alien Trooper"] = true,
+	["Alien Commander"] = true,
+	["Alien Scout"] = true,
+	["Alien Elite"] = true,
+	["Meteor Crab"] = true,
+	["Cultist"] = true,
+	["Crossbow Cultist"] = true,
+	["Juggernaut Cultist"] = true,
+	["Jungle Cultist"] = true,
+	["Shadow Cultist"] = true,
+	["Darkstring Cultist"] = true,
+	["Brute Cultist"] = true,
+	["Brutal Cultist"] = true,
+	["Cultist King"] = true,
+	["Mega Cultist"] = true,
+	["Evil Bunny"] = true,
+	["Reindeer"] = true,
+	["The Deer"] = true,
+	["The Olw"] = true,
+	["The Cat"] = true,
+	["The Bat"] = true,
+	["The Ram"] = true,
+}
+
+local function isBlockedNpcTarget(arg1)
+	if typeof(arg1) == "Instance" then
+		return BLOCKED_NPC_NAMES[arg1.Name] == true
+	elseif type(arg1) == "string" then
+		return BLOCKED_NPC_NAMES[arg1] == true
+	end
+	return false
+end
+
+local function hasPremiumAccess()
+	local uid = LocalPlayer and LocalPlayer.UserId
+	return uid ~= nil and PREMIUM_ALLOWED_USER_IDS[uid] == true
+end
+
+local function notifyPremiumDenied(WindUI)
+	local msg = "nie masz wersji premium scriptu Enternal-Void:("
+	if type(WindUI) == "table" and typeof(WindUI.Notify) == "function" then
+		pcall(function()
+			WindUI:Notify({
+				Title = "Enternal-Void Premium",
+				Content = msg,
+				Duration = 5,
+			})
+		end)
+	else
+		warn("[Enternal-Void] " .. msg)
+	end
+end
+
+local function safeUiCall(parent, fnName, opts)
+	if type(parent) ~= "table" then return nil end
+	local fn = parent[fnName]
+	if typeof(fn) ~= "function" then return nil end
+	local ok, res = pcall(fn, parent, opts)
+	return ok and res or nil
+end
+
+local function resolveTab(Window, titleText)
+	for _, fnName in ipairs({ "Tab", "AddTab", "CreateTab" }) do
+		local fn = Window[fnName]
+		if typeof(fn) == "function" then
+			local ok, tab = pcall(fn, Window, {
+				Title = titleText,
+				Icon = "crown",
+				Locked = false,
+			})
+			if ok and tab then return tab end
+		end
+	end
+	return nil
+end
+
+local function Init(Window, WindUI)
+	if type(Window) ~= "table" then return nil end
+
+	local godmodeNpcEnabled = false
+	local hookInstalled = false
+	local origFireServer = nil
+
+	local function ensureRemoteHook()
+		if hookInstalled then return end
+		local remotes = ReplicatedStorage:FindFirstChild("RemoteEvents")
+		local attackRemote = remotes and remotes:FindFirstChild("ClientTriggerNPCAttack")
+		if not attackRemote then return end
+
+		if typeof(hookfunction) == "function" and typeof(attackRemote.FireServer) == "function" then
+			local okHook, oldFn = pcall(hookfunction, attackRemote.FireServer, function(self, ...)
+				if godmodeNpcEnabled and self == attackRemote then
+					local firstArg = select(1, ...)
+					if isBlockedNpcTarget(firstArg) then
+						return nil
+					end
+				end
+				return oldFn(self, ...)
+			end)
+			if okHook and type(oldFn) == "function" then
+				origFireServer = oldFn
+				hookInstalled = true
+				return
+			end
+		end
+
+		if typeof(getnamecallmethod) == "function" and typeof(hookmetamethod) == "function" then
+			local okMeta, oldNamecall = pcall(hookmetamethod, game, "__namecall", function(self, ...)
+				if godmodeNpcEnabled and self == attackRemote and getnamecallmethod() == "FireServer" then
+					local firstArg = select(1, ...)
+					if isBlockedNpcTarget(firstArg) then
+						return nil
+					end
+				end
+				return oldNamecall(self, ...)
+			end)
+			if okMeta then
+				hookInstalled = true
+			end
+		end
+	end
+
+	local Tab = resolveTab(Window, "Premium")
+	if not Tab then return nil end
+
+	local sec = safeUiCall(Tab, "Section", {
+		Title = "Premium (Test)",
+		Side = "Left",
+		Opened = true,
+	}) or Tab
+
+	safeUiCall(sec, "Toggle", {
+		Title = "Godmode NPC",
+		Value = false,
+		Callback = function(state)
+			if state == true and not hasPremiumAccess() then
+				godmodeNpcEnabled = false
+				notifyPremiumDenied(WindUI)
+				return
+			end
+			godmodeNpcEnabled = (state == true)
+			if godmodeNpcEnabled then
+				ensureRemoteHook()
+			end
+		end,
+	})
+
+	safeUiCall(sec, "Paragraph", {
+		Title = "Info",
+		Content = "nie daje nieskoczonsc paska jedzenia",
+		Desc = "nie daje nieskoczonsc paska jedzenia",
+	})
+
+	local function cleanup()
+		godmodeNpcEnabled = false
+		if origFireServer and typeof(hookfunction) == "function" then
+			local remotes = ReplicatedStorage:FindFirstChild("RemoteEvents")
+			local attackRemote = remotes and remotes:FindFirstChild("ClientTriggerNPCAttack")
+			if attackRemote then
+				pcall(hookfunction, attackRemote.FireServer, origFireServer)
+			end
+		end
+	end
+
+	EV.Tabs.Premium = {
+		Tab = Tab,
+		Cleanup = cleanup,
+	}
+
+	return Tab
+end
+
+return Init
