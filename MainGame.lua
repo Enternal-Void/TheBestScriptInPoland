@@ -166,22 +166,6 @@ local AXE_ONLY_WEAPONS = {
 local SMALL_TREE_REGULAR_HITS = 12
 local SMALL_TREE_FINISH_HIT = 13
 
-local REGULAR_HIT_CFRAME = CFrame.new(
-	31.247941970825195, 4.306173801422119, -23.855077743530273,
-	0.00024228963593486696, 1.4344571364066638e-10, -1,
-	-3.17178354691805e-08, 1, 1.357608192531501e-10,
-	1, 3.171779994204371e-08, 0.00024228963593486696
-)
-
-local REGULAR_WOODCHOP_POS = vector.create(31.24927520751953, 5.803908348083496, -23.855077743530273)
-
-local FINISH_HIT_CFRAME = CFrame.new(
-	44.96821975708008, 4.306173801422119, -30.96468162536621,
-	-0.0859854519367218, 8.831461784097883e-09, -0.9962964057922363,
-	1.0692381380295046e-07, 1, -3.637774803610938e-10,
-	0.9962964057922363, -1.065590922166848e-07, -0.0859854519367218
-)
-
 local I18N = {
 	pl = {
 		tabTitle = "Główna gra",
@@ -604,8 +588,10 @@ local function sendDamagePacketsToTarget(targetInst, weaponInst, hitCounter, sou
 
 	local toolDamage = remotes:FindFirstChild("ToolDamageObject")
 	if toolDamage and typeof(toolDamage.InvokeServer) == "function" then
-		pcall(function()
-			toolDamage:InvokeServer(targetInst, weaponInst, hitId, targetCf, isTopChop == true)
+		task.spawn(function()
+			pcall(function()
+				toolDamage:InvokeServer(targetInst, weaponInst, hitId, targetCf, isTopChop == true)
+			end)
 		end)
 	end
 
@@ -624,7 +610,7 @@ local function sendDamagePacketsToTarget(targetInst, weaponInst, hitCounter, sou
 end
 
 -- Hity 1..12 dla Small drzew z Old Axe
-local function sendSmallTreeRegularHit(treeInst, weaponInst, hitCounter)
+local function sendSmallTreeRegularHit(treeInst, treePos, treeCf, weaponInst, hitCounter)
 	local remotes = getRemoteEventsFolder()
 	if not remotes or not treeInst or not weaponInst then return end
 
@@ -643,8 +629,10 @@ local function sendSmallTreeRegularHit(treeInst, weaponInst, hitCounter)
 	end
 
 	if toolDamage and typeof(toolDamage.InvokeServer) == "function" then
-		pcall(function()
-			toolDamage:InvokeServer(treeInst, weaponInst, hitId, REGULAR_HIT_CFRAME, false)
+		task.spawn(function()
+			pcall(function()
+				toolDamage:InvokeServer(treeInst, weaponInst, hitId, treeCf, false)
+			end)
 		end)
 	end
 
@@ -653,14 +641,14 @@ local function sendSmallTreeRegularHit(treeInst, weaponInst, hitCounter)
 			reqSound:FireServer("FireAllClients", "WoodChop", {
 				Instance = head,
 				Volume = 0.4,
-				FallbackPosition = REGULAR_WOODCHOP_POS,
+				FallbackPosition = vector.create(treePos.X, treePos.Y + 1.497734546661377, treePos.Z),
 			})
 		end)
 	end
 end
 
 -- 13. hit kończący dla Small drzewa po 12 wcześniejszych sygnałach
-local function sendSmallTreeFinishHit(treeInst, weaponInst, hitCounter)
+local function sendSmallTreeFinishHit(treeInst, treeCf, weaponInst, hitCounter)
 	local remotes = getRemoteEventsFolder()
 	if not remotes or not treeInst or not weaponInst then return end
 
@@ -677,10 +665,12 @@ local function sendSmallTreeFinishHit(treeInst, weaponInst, hitCounter)
 
 	if toolDamage and typeof(toolDamage.InvokeServer) == "function" then
 		local dummyModel = Instance.new("Model", nil)
-		pcall(function()
-			toolDamage:InvokeServer(dummyModel, weaponInst, hitId, FINISH_HIT_CFRAME, true)
+		task.spawn(function()
+			pcall(function()
+				toolDamage:InvokeServer(dummyModel, weaponInst, hitId, treeCf or CFrame.identity, true)
+			end)
+			pcall(function() dummyModel:Destroy() end)
 		end)
-		pcall(function() dummyModel:Destroy() end)
 	end
 end
 
@@ -703,8 +693,10 @@ local function sendIceBreakPackets(iceInst, weaponInst, hitCounter)
 
 	local toolDamage = remotes:FindFirstChild("ToolDamageObject")
 	if toolDamage and typeof(toolDamage.InvokeServer) == "function" then
-		pcall(function()
-			toolDamage:InvokeServer(iceInst, weaponInst, hitId, iceCf, false)
+		task.spawn(function()
+			pcall(function()
+				toolDamage:InvokeServer(iceInst, weaponInst, hitId, iceCf, false)
+			end)
 		end)
 	end
 
@@ -796,6 +788,9 @@ local function collectTreeTargetsInRange(rootPos, maxRange, expandedLowerSet)
 	scanContainer(mapFolder and mapFolder:FindFirstChild("Foliage"))
 	if #matches == 0 then
 		scanContainer(mapFolder)
+	end
+	if #matches == 0 then
+		scanContainer(workspace)
 	end
 
 	return matches
@@ -1640,6 +1635,7 @@ local function Init(Window, WindUI, SignalAPI)
 					for _, entry in ipairs(trees) do
 						local inst = entry.inst
 						local pos = entry.pos
+						local cf = entry.cf
 
 						if inst and inst.Parent and not treeFinishedTracker[inst] then
 							local hitsDone = treeHitTracker[inst] or 0
@@ -1649,12 +1645,12 @@ local function Init(Window, WindUI, SignalAPI)
 							if hitsDone < SMALL_TREE_REGULAR_HITS then
 								hitsDone += 1
 								treeHitTracker[inst] = hitsDone
-								sendSmallTreeRegularHit(inst, axeInst, hitCounter)
+								sendSmallTreeRegularHit(inst, pos, cf, axeInst, hitCounter)
 							elseif hitsDone == SMALL_TREE_REGULAR_HITS then
 								treeHitTracker[inst] = SMALL_TREE_FINISH_HIT
 								treeFinishedTracker[inst] = true
 								table.insert(choppedTreePositions, pos)
-								sendSmallTreeFinishHit(inst, axeInst, hitCounter)
+								sendSmallTreeFinishHit(inst, cf, axeInst, hitCounter)
 							end
 						end
 					end
