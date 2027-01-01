@@ -29,6 +29,11 @@ local KIDS_OPTIONS = {
 	{ Label = "KoalaKid Lost Child4", Name = "Lost Child4" },
 }
 
+local FLY_MODES = {
+	{ Id = "normal", Label = "Fly normal" },
+	{ Id = "invisible", Label = "Fly niewidzialnosc" },
+}
+
 local function safeUiCall(parent, fnName, opts)
 	if type(parent) ~= "table" then return nil end
 	local fn = parent[fnName]
@@ -175,17 +180,46 @@ local function Init(Window, WindUI)
 	if type(Window) ~= "table" then return nil end
 
 	local alive = true
+
+	-- Speed
 	local speedEnabled = false
 	local speedValue = 16
-	local infJumpEnabled = false
+	local defaultWalkSpeed = 16
+
+	-- Fly (normal / niewidzialnosc)
+	local flyEnabled = false
+	local flyModeIndex = 1 -- 1 = Fly normal, 2 = Fly niewidzialnosc
+	local flySpeed = 45
+	local ghostFakeModel = nil
+	local ghostVirtualCFrame = nil
+	local ghostAnchorCFrame = nil
+	local savedCameraType = nil
+	local savedCameraSubject = nil
+
+	-- FOV
+	local fovEnabled = false
 	local fovValue = 70
+	local defaultFov = 70
+
+	-- Noclip
+	local noclipEnabled = false
+	local savedPartCollisions = {}
+
+	-- Anty-Void & Auto Ognisko
 	local antiVoidEnabled = false
 	local autoCampfireNightEnabled = false
 	local lastCampfireTeleportTick = 0
 
+	-- Dzieci
 	local selectedKidIndex = 1
+
 	local activePopup = nil
 	local outsideConn = nil
+
+	local function getCurrentFlyMode()
+		local modeObj = FLY_MODES[flyModeIndex] or FLY_MODES[1]
+		return modeObj.Id, modeObj.Label
+	end
 
 	local function closePopup()
 		if outsideConn then
@@ -198,7 +232,170 @@ local function Init(Window, WindUI)
 		activePopup = nil
 	end
 
-	local function openKidSelectPopup()
+	local function destroyGhostFakeCharacter()
+		if ghostFakeModel and ghostFakeModel.Parent then
+			pcall(function() ghostFakeModel:Destroy() end)
+		end
+		ghostFakeModel = nil
+	end
+
+	local function restoreCameraFromGhostFly()
+		local cam = workspace.CurrentCamera
+		local _, hum = getCharacterParts()
+		if cam then
+			if savedCameraType then
+				pcall(function() cam.CameraType = savedCameraType end)
+			else
+				pcall(function() cam.CameraType = Enum.CameraType.Custom end)
+			end
+			if savedCameraSubject and savedCameraSubject.Parent then
+				pcall(function() cam.CameraSubject = savedCameraSubject end)
+			elseif hum then
+				pcall(function() cam.CameraSubject = hum end)
+			end
+		end
+		savedCameraType = nil
+		savedCameraSubject = nil
+	end
+
+	local function createGhostFakeCharacter(sourceChar)
+		destroyGhostFakeCharacter()
+		if not sourceChar then return nil end
+
+		local okClone, cloneModel = pcall(function()
+			sourceChar.Archivable = true
+			local c = sourceChar:Clone()
+			sourceChar.Archivable = false
+			return c
+		end)
+		if not okClone or not cloneModel then return nil end
+
+		cloneModel.Name = "EV_GhostFlyPreview"
+		for _, obj in ipairs(cloneModel:GetDescendants()) do
+			if obj:IsA("BasePart") then
+				obj.Anchored = true
+				obj.CanCollide = false
+				obj.CanTouch = false
+				obj.CanQuery = false
+				obj.Massless = true
+			elseif obj:IsA("Humanoid") then
+				pcall(function() obj:Destroy() end)
+			elseif obj:IsA("Script") or obj:IsA("LocalScript") then
+				pcall(function() obj:Destroy() end)
+			end
+		end
+
+		cloneModel.Parent = workspace
+		ghostFakeModel = cloneModel
+		return cloneModel
+	end
+
+	local function setRealCharacterAnchored(anchored)
+		local char, _, root = getCharacterParts()
+		if not char then return end
+		if root then
+			root.AssemblyLinearVelocity = Vector3.zero
+			root.AssemblyAngularVelocity = Vector3.zero
+			root.Anchored = anchored
+		end
+		for _, desc in ipairs(char:GetDescendants()) do
+			if desc:IsA("BasePart") and desc.Name == "HumanoidRootPart" then
+				desc.Anchored = anchored
+			end
+		end
+	end
+
+	local function stopFly()
+		flyEnabled = false
+		local _, hum, root = getCharacterParts()
+
+		if ghostFakeModel then
+			destroyGhostFakeCharacter()
+		end
+		restoreCameraFromGhostFly()
+		setRealCharacterAnchored(false)
+
+		if ghostAnchorCFrame and root and root.Parent then
+			pcall(function()
+				root.AssemblyLinearVelocity = Vector3.zero
+				root.CFrame = ghostAnchorCFrame
+			end)
+		end
+		ghostAnchorCFrame = nil
+		ghostVirtualCFrame = nil
+
+		if hum and hum.Parent then
+			pcall(function()
+				hum.PlatformStand = false
+				hum:ChangeState(Enum.HumanoidStateType.GettingUp)
+			end)
+		end
+	end
+
+	local function startFly()
+		local char, hum, root = getCharacterParts()
+		if not char or not root then
+			flyEnabled = false
+			return
+		end
+
+		flyEnabled = true
+		local modeId = getCurrentFlyMode()
+		if modeId == "invisible" then
+			-- Postać zostaje w miejscu, a na ekranie widać latającą kopię
+			ghostAnchorCFrame = root.CFrame
+			ghostVirtualCFrame = root.CFrame
+			setRealCharacterAnchored(true)
+			local fake = createGhostFakeCharacter(char)
+			if fake then
+				pcall(function() fake:PivotTo(ghostVirtualCFrame) end)
+			end
+
+			local cam = workspace.CurrentCamera
+			if cam then
+				savedCameraType = cam.CameraType
+				savedCameraSubject = cam.CameraSubject
+				pcall(function()
+					cam.CameraType = Enum.CameraType.Scriptable
+				end)
+			end
+		else
+			destroyGhostFakeCharacter()
+			restoreCameraFromGhostFly()
+			setRealCharacterAnchored(false)
+			if hum then
+				pcall(function() hum.PlatformStand = true end)
+			end
+		end
+	end
+
+	local function applyNoclipState(enabled)
+		noclipEnabled = enabled == true
+		local char = LocalPlayer and LocalPlayer.Character
+		if not char then return end
+
+		if noclipEnabled then
+			for _, desc in ipairs(char:GetDescendants()) do
+				if desc:IsA("BasePart") then
+					if savedPartCollisions[desc] == nil then
+						savedPartCollisions[desc] = desc.CanCollide
+					end
+					desc.CanCollide = false
+				end
+			end
+		else
+			for part, oldCollide in pairs(savedPartCollisions) do
+				pcall(function()
+					if part and part.Parent then
+						part.CanCollide = oldCollide
+					end
+				end)
+				savedPartCollisions[part] = nil
+			end
+		end
+	end
+
+	local function openSelectionPopup(mode)
 		if activePopup then
 			closePopup()
 			return
@@ -213,16 +410,19 @@ local function Init(Window, WindUI)
 		if not parentGui then return end
 
 		local sg = Instance.new("ScreenGui")
-		sg.Name = "EV_PlayerKidSelect"
+		sg.Name = "EV_PlayerSelectionPopup"
 		sg.ResetOnSpawn = false
 		sg.IgnoreGuiInset = true
 		sg.DisplayOrder = 999992
 		sg.Parent = parentGui
 		activePopup = sg
 
+		local items = (mode == "fly_mode") and FLY_MODES or KIDS_OPTIONS
+		local boxH = (#items * 40) + 16
+
 		local box = Instance.new("Frame")
-		box.Size = UDim2.fromOffset(260, 180)
-		box.Position = UDim2.new(0.5, -130, 0.5, -90)
+		box.Size = UDim2.fromOffset(270, boxH)
+		box.Position = UDim2.new(0.5, -135, 0.5, -(boxH * 0.5))
 		box.BackgroundColor3 = Color3.fromRGB(22, 24, 30)
 		box.BorderSizePixel = 0
 		box.Parent = sg
@@ -244,21 +444,30 @@ local function Init(Window, WindUI)
 		layout.Padding = UDim.new(0, 6)
 		layout.Parent = list
 
-		for idx, opt in ipairs(KIDS_OPTIONS) do
+		for idx, opt in ipairs(items) do
+			local isSelected = (mode == "fly_mode") and (flyModeIndex == idx) or (selectedKidIndex == idx)
 			local row = Instance.new("TextButton")
 			row.Size = UDim2.new(1, 0, 0, 34)
-			row.BackgroundColor3 = (selectedKidIndex == idx) and Color3.fromRGB(45, 92, 62) or Color3.fromRGB(30, 33, 40)
+			row.BackgroundColor3 = isSelected and Color3.fromRGB(45, 92, 62) or Color3.fromRGB(30, 33, 40)
 			row.BorderSizePixel = 0
 			row.Font = Enum.Font.GothamMedium
 			row.TextSize = 13
 			row.TextXAlignment = Enum.TextXAlignment.Left
 			row.TextColor3 = Color3.fromRGB(245, 245, 248)
-			row.Text = ((selectedKidIndex == idx) and "  ● " or "  ○ ") .. opt.Label
+			row.Text = (isSelected and "  ● " or "  ○ ") .. opt.Label
 			row.Parent = list
 			Instance.new("UICorner", row).CornerRadius = UDim.new(0, 6)
 
 			row.MouseButton1Click:Connect(function()
-				selectedKidIndex = idx
+				if mode == "fly_mode" then
+					flyModeIndex = idx
+					if flyEnabled then
+						stopFly()
+						startFly()
+					end
+				else
+					selectedKidIndex = idx
+				end
 				closePopup()
 			end)
 		end
@@ -285,6 +494,23 @@ local function Init(Window, WindUI)
 		Opened = true,
 	}) or Tab
 
+	safeUiCall(moveSec, "Toggle", {
+		Title = "Speed (Toggle)",
+		Value = false,
+		Callback = function(state)
+			speedEnabled = state == true
+			local _, hum = getCharacterParts()
+			if hum then
+				if speedEnabled then
+					defaultWalkSpeed = hum.WalkSpeed > 0 and hum.WalkSpeed or 16
+					hum.WalkSpeed = speedValue
+				else
+					hum.WalkSpeed = defaultWalkSpeed
+				end
+			end
+		end,
+	})
+
 	addRangeSlider(moveSec, {
 		Title = "Speed (1 - 250)",
 		Min = 1,
@@ -293,10 +519,11 @@ local function Init(Window, WindUI)
 		Default = speedValue,
 		Callback = function(val)
 			speedValue = math.clamp(tonumber(val) or 16, 1, 250)
-			speedEnabled = true
-			local _, hum = getCharacterParts()
-			if hum then
-				hum.WalkSpeed = speedValue
+			if speedEnabled then
+				local _, hum = getCharacterParts()
+				if hum then
+					hum.WalkSpeed = speedValue
+				end
 			end
 		end,
 	})
@@ -309,6 +536,42 @@ local function Init(Window, WindUI)
 		end,
 	})
 
+	safeUiCall(moveSec, "Toggle", {
+		Title = "Fly",
+		Value = false,
+		Callback = function(state)
+			if state == true then
+				startFly()
+			else
+				stopFly()
+			end
+		end,
+	})
+
+	safeUiCall(moveSec, "Button", {
+		Title = "Wybierz tryb Fly (Lista)",
+		Callback = function()
+			openSelectionPopup("fly_mode")
+		end,
+	})
+
+	safeUiCall(moveSec, "Toggle", {
+		Title = "FOV (Toggle)",
+		Value = false,
+		Callback = function(state)
+			fovEnabled = state == true
+			local cam = workspace.CurrentCamera
+			if cam then
+				if fovEnabled then
+					defaultFov = cam.FieldOfView
+					cam.FieldOfView = fovValue
+				else
+					cam.FieldOfView = defaultFov
+				end
+			end
+		end,
+	})
+
 	addRangeSlider(moveSec, {
 		Title = "FOV (1 - 180)",
 		Min = 1,
@@ -317,10 +580,20 @@ local function Init(Window, WindUI)
 		Default = fovValue,
 		Callback = function(val)
 			fovValue = math.clamp(tonumber(val) or 70, 1, 180)
-			local cam = workspace.CurrentCamera
-			if cam then
-				cam.FieldOfView = fovValue
+			if fovEnabled then
+				local cam = workspace.CurrentCamera
+				if cam then
+					cam.FieldOfView = fovValue
+				end
 			end
+		end,
+	})
+
+	safeUiCall(moveSec, "Toggle", {
+		Title = "Noclip",
+		Value = false,
+		Callback = function(state)
+			applyNoclipState(state == true)
 		end,
 	})
 
@@ -333,15 +606,15 @@ local function Init(Window, WindUI)
 	})
 
 	local tpSec = safeUiCall(Tab, "Section", {
-		Title = "Teleporty",
+		Title = "Teleporty i Dzieci",
 		Side = "Right",
 		Opened = true,
 	}) or Tab
 
 	safeUiCall(tpSec, "Button", {
-		Title = "Wybierz dziecko (Lista)",
+		Title = "Wybierz dziecko (1 na raz)",
 		Callback = function()
-			openKidSelectPopup()
+			openSelectionPopup("kid")
 		end,
 	})
 
@@ -352,7 +625,14 @@ local function Init(Window, WindUI)
 			if not opt then return end
 			local pos = findChildModelByName(opt.Name)
 			if pos then
-				teleportCharacterToPosition(pos)
+				if flyEnabled and getCurrentFlyMode() == "invisible" then
+					ghostVirtualCFrame = CFrame.new(pos)
+					if ghostFakeModel then
+						pcall(function() ghostFakeModel:PivotTo(ghostVirtualCFrame) end)
+					end
+				else
+					teleportCharacterToPosition(pos)
+				end
 			end
 		end,
 	})
@@ -360,7 +640,15 @@ local function Init(Window, WindUI)
 	safeUiCall(tpSec, "Button", {
 		Title = "Teleport: Ognisko (MainFire)",
 		Callback = function()
-			teleportCharacterToPosition(findCampfirePosition())
+			local pos = findCampfirePosition()
+			if flyEnabled and getCurrentFlyMode() == "invisible" then
+				ghostVirtualCFrame = CFrame.new(pos)
+				if ghostFakeModel then
+					pcall(function() ghostFakeModel:PivotTo(ghostVirtualCFrame) end)
+				end
+			else
+				teleportCharacterToPosition(pos)
+			end
 		end,
 	})
 
@@ -380,20 +668,86 @@ local function Init(Window, WindUI)
 		end
 	end)
 
-	local loopConn = RunService.Heartbeat:Connect(function()
+	local loopConn = RunService.Heartbeat:Connect(function(dt)
 		if not alive then return end
-		local _, hum, root = getCharacterParts()
+		local char, hum, root = getCharacterParts()
 
 		if speedEnabled and hum and hum.WalkSpeed ~= speedValue then
 			hum.WalkSpeed = speedValue
 		end
 
 		local cam = workspace.CurrentCamera
-		if cam and cam.FieldOfView ~= fovValue then
-			cam.FieldOfView = fovValue
+		if cam then
+			if fovEnabled then
+				if cam.FieldOfView ~= fovValue then
+					cam.FieldOfView = fovValue
+				end
+			end
 		end
 
-		-- Anty-Void: jeśli Y jest między -120 a -100, cofa na Y = +35 bez zmiany X i Z
+		if noclipEnabled and char then
+			for _, desc in ipairs(char:GetDescendants()) do
+				if desc:IsA("BasePart") and desc.CanCollide then
+					desc.CanCollide = false
+				end
+			end
+		end
+
+		if flyEnabled and cam then
+			local moveVec = Vector3.zero
+			if UserInputService:IsKeyDown(Enum.KeyCode.W) then
+				moveVec += cam.CFrame.LookVector
+			end
+			if UserInputService:IsKeyDown(Enum.KeyCode.S) then
+				moveVec -= cam.CFrame.LookVector
+			end
+			if UserInputService:IsKeyDown(Enum.KeyCode.D) then
+				moveVec += cam.CFrame.RightVector
+			end
+			if UserInputService:IsKeyDown(Enum.KeyCode.A) then
+				moveVec -= cam.CFrame.RightVector
+			end
+			if UserInputService:IsKeyDown(Enum.KeyCode.Space) then
+				moveVec += Vector3.new(0, 1, 0)
+			end
+			if UserInputService:IsKeyDown(Enum.KeyCode.LeftControl) or UserInputService:IsKeyDown(Enum.KeyCode.LeftShift) then
+				moveVec -= Vector3.new(0, 1, 0)
+			end
+
+			if moveVec.Magnitude > 0 then
+				moveVec = moveVec.Unit * (flySpeed * math.clamp(dt, 0.001, 0.05))
+			end
+
+			local modeId = getCurrentFlyMode()
+			if modeId == "invisible" then
+				-- Prawdziwa postać stoi w miejscu; ruch i podgląd dzieją się na kopii i kamerze
+				local currentCf = ghostVirtualCFrame or (root and root.CFrame) or CFrame.identity
+				local lookPos = currentCf.Position + cam.CFrame.LookVector
+				local nextPos = currentCf.Position + moveVec
+				ghostVirtualCFrame = CFrame.lookAt(nextPos, lookPos + moveVec)
+
+				if ghostFakeModel and ghostFakeModel.Parent then
+					pcall(function()
+						ghostFakeModel:PivotTo(ghostVirtualCFrame)
+					end)
+				end
+
+				cam.CameraType = Enum.CameraType.Scriptable
+				local camOffset = (-cam.CFrame.LookVector * 9) + Vector3.new(0, 2.5, 0)
+				cam.CFrame = CFrame.lookAt(nextPos + camOffset, nextPos + Vector3.new(0, 1.2, 0))
+			elseif root then
+				root.AssemblyLinearVelocity = Vector3.zero
+				local lookDir = cam.CFrame.LookVector
+				local flatDir = Vector3.new(lookDir.X, 0, lookDir.Z)
+				local targetPos = root.Position + moveVec
+				if flatDir.Magnitude > 0.001 then
+					root.CFrame = CFrame.lookAt(targetPos, targetPos + flatDir)
+				else
+					root.CFrame = CFrame.new(targetPos)
+				end
+			end
+		end
+
 		if antiVoidEnabled and root then
 			local pos = root.Position
 			if pos.Y >= -120 and pos.Y <= -100 then
@@ -402,7 +756,6 @@ local function Init(Window, WindUI)
 			end
 		end
 
-		-- Auto powrót do ogniska MainFire po zmroku
 		if autoCampfireNightEnabled and root then
 			local t = Lighting.ClockTime
 			local isNight = (t >= 18.2 or t <= 5.8)
@@ -420,6 +773,18 @@ local function Init(Window, WindUI)
 		infJumpEnabled = false
 		antiVoidEnabled = false
 		autoCampfireNightEnabled = false
+		if flyEnabled then
+			stopFly()
+		end
+		if noclipEnabled then
+			applyNoclipState(false)
+		end
+		if fovEnabled then
+			local cam = workspace.CurrentCamera
+			if cam then
+				pcall(function() cam.FieldOfView = defaultFov end)
+			end
+		end
 		closePopup()
 		if jumpConn then pcall(function() jumpConn:Disconnect() end) end
 		if loopConn then pcall(function() loopConn:Disconnect() end) end
