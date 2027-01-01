@@ -542,13 +542,13 @@ local function resolveIceAuraWeapon()
 	return nil, nil
 end
 
--- Sprawdza w pierwszej kolejności to, co gracz aktualnie trzyma w ręce (Character)
 local function resolveTreeAuraWeapon()
 	local allowedSet = {}
 	for _, w in ipairs(TREE_AURA_WEAPONS) do
 		allowedSet[w] = true
 	end
 
+	-- 1. Najpierw sprawdzamy, co gracz aktualnie trzyma w ręce (Character)
 	local char = LocalPlayer and LocalPlayer.Character
 	if char then
 		for _, child in ipairs(char:GetChildren()) do
@@ -562,6 +562,7 @@ local function resolveTreeAuraWeapon()
 		end
 	end
 
+	-- 2. Jeśli nic nie trzyma w ręce, szukamy w ekwipunku / plecaku
 	local owned = collectOwnedAllowedWeapons(TREE_AURA_WEAPONS)
 	if #owned > 0 then
 		local firstName = owned[1]
@@ -621,7 +622,6 @@ local function sendDamagePacketsToTarget(targetInst, weaponInst, hitCounter, sou
 	end
 end
 
--- Hity 1..12 dla Old Axe (lub zwykły hit drzewa)
 local function sendTreeHitPacket(treeInst, weaponInst, hitCounter, isTopChop)
 	local remotes = getRemoteEventsFolder()
 	if not remotes or not treeInst or not weaponInst then return end
@@ -659,7 +659,6 @@ local function sendTreeHitPacket(treeInst, weaponInst, hitCounter, isTopChop)
 	end
 end
 
--- 13. hit kończący (finish packet) dla Old Axe
 local function sendTreeFinishPacket(treeName, treeCf, weaponInst, hitCounter, fallbackTreeInst)
 	local remotes = getRemoteEventsFolder()
 	if not remotes or not weaponInst or not treeName then return end
@@ -922,7 +921,6 @@ local function Init(Window, WindUI, SignalAPI)
 	local campfireCoords = nil
 	local choppedTreePositions = {}
 	local treeHitTracker = {}
-	local treeFinishedTracker = {}
 
 	local hitCounter = 1
 
@@ -1643,27 +1641,19 @@ local function Init(Window, WindUI, SignalAPI)
 						local pos = entry.pos
 						local cf = entry.cf
 
-						if not inst.Parent or not inst:IsDescendantOf(workspace) then
-							if not treeFinishedTracker[inst] then
-								treeFinishedTracker[inst] = true
-								table.insert(choppedTreePositions, pos)
-								hitCounter += 1
-								sendTreeFinishPacket(inst.Name, cf, wInst, hitCounter, inst)
-							end
-							treeHitTracker[inst] = nil
-						elseif not treeFinishedTracker[inst] then
+						if inst and inst.Parent then
 							hitCounter += 1
-							local nextHit = (treeHitTracker[inst] or 0) + 1
-							treeHitTracker[inst] = nextHit
+							local currentHits = (treeHitTracker[inst] or 0) + 1
+							treeHitTracker[inst] = currentHits
 							playTreeChopVisualEffect(pos)
 
 							if wName == "Old Axe" then
-								if nextHit < OLD_AXE_TOTAL_HITS then
+								if currentHits < OLD_AXE_TOTAL_HITS then
 									sendTreeHitPacket(inst, wInst, hitCounter, false)
 								else
-									treeFinishedTracker[inst] = true
 									table.insert(choppedTreePositions, pos)
 									sendTreeFinishPacket(inst.Name, cf, wInst, hitCounter, inst)
+									treeHitTracker[inst] = 0
 								end
 							else
 								sendTreeHitPacket(inst, wInst, hitCounter, isTop)
