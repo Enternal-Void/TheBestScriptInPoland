@@ -105,6 +105,32 @@ local CHEST_NAMES_SET = {
 	["Diamond Chest"] = true,
 }
 
+local LOST_CHILD_NAMES = {
+	"Lost Child",
+	"Lost Child2",
+	"Lost Child3",
+	"Lost Child4",
+}
+
+local POSTER_TARGETS = {
+	{
+		Name = "Poster1",
+		Position = vector.create(-79.72948455810547, 11.308892250061035, 3.634459972381592),
+	},
+	{
+		Name = "Poster2",
+		Position = vector.create(-79.72948455810547, 11.308892250061035, -2.1350109577178955),
+	},
+	{
+		Name = "Poster3",
+		Position = vector.create(-79.72948455810547, 11.308892250061035, -8.011868476867676),
+	},
+	{
+		Name = "Poster4",
+		Position = vector.create(-79.72948455810547, 11.308892250061035, -14.319496154785156),
+	},
+}
+
 local KILL_AURA_WEAPONS = {
 	"Old Axe",
 	"Good Axe",
@@ -633,7 +659,6 @@ local function scanNpcModelsCached(selectedNpcSet, cacheState, now)
 	local char = LocalPlayer and LocalPlayer.Character
 	local playerChars = buildPlayerCharacterSet()
 
-	-- Skanujemy głównie w Characters / NPCs / Map, a w razie potrzeby w workspace
 	local scanRoots = {}
 	for _, folderName in ipairs({ "Characters", "NPCs", "Enemies", "Mobs", "Map" }) do
 		local f = workspace:FindFirstChild(folderName)
@@ -726,27 +751,126 @@ local function findNearestChestInWorkspace(rootPos, maxDist)
 	return bestInst
 end
 
-local function fireOpenChestRemote(chestInst)
-	if not chestInst then return false end
-	local remotes = getRemoteEventsFolder()
-	local openRemote = remotes and remotes:FindFirstChild("RequestOpenItemChest")
-	if openRemote and typeof(openRemote.FireServer) == "function" then
-		local ok = pcall(function()
-			openRemote:FireServer(chestInst)
-		end)
-		return ok
+local function findSackInInventory()
+	local inv = LocalPlayer and LocalPlayer:FindFirstChild("Inventory")
+	if not inv then return nil end
+	local oldSack = inv:FindFirstChild("Old Sack")
+	if oldSack then return oldSack end
+	for _, child in ipairs(inv:GetChildren()) do
+		if tostring(child.Name):lower():find("sack", 1, true) then
+			return child
+		end
+	end
+	return nil
+end
+
+local function tryInstantKidInBag(remotes, rootPos, head)
+	if not remotes then return false end
+	local itemBag = LocalPlayer and LocalPlayer:FindFirstChild("ItemBag")
+	local sack = findSackInInventory()
+	local reqStore = remotes:FindFirstChild("RequestBagStoreItem")
+	local reqSound = remotes:FindFirstChild("RequestReplicateSound")
+	if not itemBag or not sack or not reqStore then return false end
+
+	for _, childName in ipairs(LOST_CHILD_NAMES) do
+		local kidInst = itemBag:FindFirstChild(childName)
+		if kidInst then
+			local kidPos = rootPos
+			if reqSound and typeof(reqSound.FireServer) == "function" then
+				pcall(function()
+					reqSound:FireServer("FireAllClients", "KidInBag", {
+						Position = vector.create(kidPos.X, kidPos.Y, kidPos.Z),
+					})
+				end)
+			end
+
+			if typeof(reqStore.InvokeServer) == "function" then
+				pcall(function()
+					reqStore:InvokeServer(sack, kidInst)
+				end)
+			end
+
+			if reqSound and typeof(reqSound.FireServer) == "function" and head then
+				pcall(function()
+					reqSound:FireServer("FireAllClients", "BagGet", {
+						Instance = head,
+						Volume = 0.25,
+						FallbackPosition = vector.create(kidPos.X, kidPos.Y, kidPos.Z),
+					})
+				end)
+			end
+			return true
+		end
 	end
 	return false
 end
 
-local function triggerInstantChestOpen()
-	local _, root = getCharacterAndRoot()
+local function tryInstantPosterPing(remotes, rootPos)
+	if not remotes then return false end
+	local reqPing = remotes:FindFirstChild("RequestBroadcastPing")
+	if not reqPing or typeof(reqPing.FireServer) ~= "function" then return false end
+
+	local map = workspace:FindFirstChild("Map")
+	local campground = map and map:FindFirstChild("Campground")
+	local board = campground and campground:FindFirstChild("NoticeBoard")
+	if not board then return false end
+
+	local bestPoster = nil
+	local bestData = nil
+	local bestDist = 25
+
+	for _, pData in ipairs(POSTER_TARGETS) do
+		local posterInst = board:FindFirstChild(pData.Name)
+		if posterInst then
+			local pPos = Vector3.new(pData.Position.X, pData.Position.Y, pData.Position.Z)
+			local d = (pPos - rootPos).Magnitude
+			if d <= bestDist then
+				bestDist = d
+				bestPoster = posterInst
+				bestData = pData
+			end
+		end
+	end
+
+	if bestPoster and bestData then
+		pcall(function()
+			reqPing:FireServer({
+				Player = LocalPlayer,
+				Position = bestData.Position,
+				Model = bestPoster,
+			})
+		end)
+		return true
+	end
+	return false
+end
+
+local function triggerInstantOpenAll()
+	local char, root = getCharacterAndRoot()
 	if not root then return end
+	local head = char and char:FindFirstChild("Head") or root
+	local remotes = getRemoteEventsFolder()
+	if not remotes then return end
 
+	-- 1. Skrzynie Item Chest1..7 i Diamond Chest
 	local chest = findNearestChestInWorkspace(root.Position, 60)
-	if not chest then return end
+	if chest then
+		local openRemote = remotes:FindFirstChild("RequestOpenItemChest")
+		if openRemote and typeof(openRemote.FireServer) == "function" then
+			pcall(function()
+				openRemote:FireServer(chest)
+			end)
+		end
+		return
+	end
 
-	fireOpenChestRemote(chest)
+	-- 2. Dzieci (Lost Child / Lost Child2 / Lost Child3 / Lost Child4)
+	if tryInstantKidInBag(remotes, root.Position, head) then
+		return
+	end
+
+	-- 3. Plakaty (Poster1..Poster4)
+	tryInstantPosterPing(remotes, root.Position)
 end
 
 local function Init(Window, WindUI, SignalAPI)
@@ -1414,7 +1538,7 @@ local function Init(Window, WindUI, SignalAPI)
 			local now = os.clock()
 			if (now - lastOpenTick) >= 0.08 then
 				lastOpenTick = now
-				triggerInstantChestOpen()
+				triggerInstantOpenAll()
 			end
 		end
 	end)
