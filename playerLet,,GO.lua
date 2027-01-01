@@ -188,12 +188,12 @@ local function Init(Window, WindUI)
 
 	-- Fly (normal / niewidzialnosc)
 	local flyEnabled = false
-	local flyModeIndex = 1 -- 1 = Fly normal, 2 = Fly niewidzialnosc
-	local flySpeed = 45
+	local flyModeIndex = 1
+	local flySpeed = 50
 	local ghostFakeModel = nil
-	local ghostVirtualCFrame = nil
+	local ghostFakeRoot = nil
+	local ghostVirtualPos = nil
 	local ghostAnchorCFrame = nil
-	local savedCameraType = nil
 	local savedCameraSubject = nil
 
 	-- FOV
@@ -237,30 +237,28 @@ local function Init(Window, WindUI)
 			pcall(function() ghostFakeModel:Destroy() end)
 		end
 		ghostFakeModel = nil
+		ghostFakeRoot = nil
 	end
 
-	local function restoreCameraFromGhostFly()
+	local function restoreCameraSubject()
 		local cam = workspace.CurrentCamera
 		local _, hum = getCharacterParts()
 		if cam then
-			if savedCameraType then
-				pcall(function() cam.CameraType = savedCameraType end)
-			else
-				pcall(function() cam.CameraType = Enum.CameraType.Custom end)
-			end
-			if savedCameraSubject and savedCameraSubject.Parent then
-				pcall(function() cam.CameraSubject = savedCameraSubject end)
-			elseif hum then
-				pcall(function() cam.CameraSubject = hum end)
-			end
+			pcall(function()
+				cam.CameraType = Enum.CameraType.Custom
+				if savedCameraSubject and savedCameraSubject.Parent then
+					cam.CameraSubject = savedCameraSubject
+				elseif hum then
+					cam.CameraSubject = hum
+				end
+			end)
 		end
-		savedCameraType = nil
 		savedCameraSubject = nil
 	end
 
 	local function createGhostFakeCharacter(sourceChar)
 		destroyGhostFakeCharacter()
-		if not sourceChar then return nil end
+		if not sourceChar then return nil, nil end
 
 		local okClone, cloneModel = pcall(function()
 			sourceChar.Archivable = true
@@ -268,9 +266,10 @@ local function Init(Window, WindUI)
 			sourceChar.Archivable = false
 			return c
 		end)
-		if not okClone or not cloneModel then return nil end
+		if not okClone or not cloneModel then return nil, nil end
 
 		cloneModel.Name = "EV_GhostFlyPreview"
+		local fakeRoot = cloneModel:FindFirstChild("HumanoidRootPart") or cloneModel:FindFirstChildWhichIsA("BasePart", true)
 		for _, obj in ipairs(cloneModel:GetDescendants()) do
 			if obj:IsA("BasePart") then
 				obj.Anchored = true
@@ -287,7 +286,8 @@ local function Init(Window, WindUI)
 
 		cloneModel.Parent = workspace
 		ghostFakeModel = cloneModel
-		return cloneModel
+		ghostFakeRoot = fakeRoot
+		return cloneModel, fakeRoot
 	end
 
 	local function setRealCharacterAnchored(anchored)
@@ -298,21 +298,14 @@ local function Init(Window, WindUI)
 			root.AssemblyAngularVelocity = Vector3.zero
 			root.Anchored = anchored
 		end
-		for _, desc in ipairs(char:GetDescendants()) do
-			if desc:IsA("BasePart") and desc.Name == "HumanoidRootPart" then
-				desc.Anchored = anchored
-			end
-		end
 	end
 
 	local function stopFly()
 		flyEnabled = false
 		local _, hum, root = getCharacterParts()
 
-		if ghostFakeModel then
-			destroyGhostFakeCharacter()
-		end
-		restoreCameraFromGhostFly()
+		destroyGhostFakeCharacter()
+		restoreCameraSubject()
 		setRealCharacterAnchored(false)
 
 		if ghostAnchorCFrame and root and root.Parent then
@@ -322,7 +315,7 @@ local function Init(Window, WindUI)
 			end)
 		end
 		ghostAnchorCFrame = nil
-		ghostVirtualCFrame = nil
+		ghostVirtualPos = nil
 
 		if hum and hum.Parent then
 			pcall(function()
@@ -342,26 +335,27 @@ local function Init(Window, WindUI)
 		flyEnabled = true
 		local modeId = getCurrentFlyMode()
 		if modeId == "invisible" then
-			-- Postać zostaje w miejscu, a na ekranie widać latającą kopię
+			-- Prawdziwa postać zostaje w miejscu; klon podąża za lotem i kierunkiem kamery
 			ghostAnchorCFrame = root.CFrame
-			ghostVirtualCFrame = root.CFrame
+			ghostVirtualPos = root.Position
 			setRealCharacterAnchored(true)
-			local fake = createGhostFakeCharacter(char)
-			if fake then
-				pcall(function() fake:PivotTo(ghostVirtualCFrame) end)
-			end
 
+			local _, fakeRoot = createGhostFakeCharacter(char)
 			local cam = workspace.CurrentCamera
 			if cam then
-				savedCameraType = cam.CameraType
 				savedCameraSubject = cam.CameraSubject
 				pcall(function()
-					cam.CameraType = Enum.CameraType.Scriptable
+					cam.CameraType = Enum.CameraType.Custom
+					if fakeRoot then
+						cam.CameraSubject = fakeRoot
+					elseif ghostFakeModel then
+						cam.CameraSubject = ghostFakeModel
+					end
 				end)
 			end
 		else
 			destroyGhostFakeCharacter()
-			restoreCameraFromGhostFly()
+			restoreCameraSubject()
 			setRealCharacterAnchored(false)
 			if hum then
 				pcall(function() hum.PlatformStand = true end)
@@ -626,9 +620,12 @@ local function Init(Window, WindUI)
 			local pos = findChildModelByName(opt.Name)
 			if pos then
 				if flyEnabled and getCurrentFlyMode() == "invisible" then
-					ghostVirtualCFrame = CFrame.new(pos)
+					ghostVirtualPos = pos
 					if ghostFakeModel then
-						pcall(function() ghostFakeModel:PivotTo(ghostVirtualCFrame) end)
+						local lookDir = workspace.CurrentCamera and workspace.CurrentCamera.CFrame.LookVector or Vector3.new(0, 0, -1)
+						local flat = Vector3.new(lookDir.X, 0, lookDir.Z)
+						local targetCf = flat.Magnitude > 0.001 and CFrame.lookAt(pos, pos + flat) or CFrame.new(pos)
+						pcall(function() ghostFakeModel:PivotTo(targetCf) end)
 					end
 				else
 					teleportCharacterToPosition(pos)
@@ -642,9 +639,12 @@ local function Init(Window, WindUI)
 		Callback = function()
 			local pos = findCampfirePosition()
 			if flyEnabled and getCurrentFlyMode() == "invisible" then
-				ghostVirtualCFrame = CFrame.new(pos)
+				ghostVirtualPos = pos
 				if ghostFakeModel then
-					pcall(function() ghostFakeModel:PivotTo(ghostVirtualCFrame) end)
+					local lookDir = workspace.CurrentCamera and workspace.CurrentCamera.CFrame.LookVector or Vector3.new(0, 0, -1)
+					local flat = Vector3.new(lookDir.X, 0, lookDir.Z)
+					local targetCf = flat.Magnitude > 0.001 and CFrame.lookAt(pos, pos + flat) or CFrame.new(pos)
+					pcall(function() ghostFakeModel:PivotTo(targetCf) end)
 				end
 			else
 				teleportCharacterToPosition(pos)
@@ -677,12 +677,8 @@ local function Init(Window, WindUI)
 		end
 
 		local cam = workspace.CurrentCamera
-		if cam then
-			if fovEnabled then
-				if cam.FieldOfView ~= fovValue then
-					cam.FieldOfView = fovValue
-				end
-			end
+		if cam and fovEnabled and cam.FieldOfView ~= fovValue then
+			cam.FieldOfView = fovValue
 		end
 
 		if noclipEnabled and char then
@@ -718,32 +714,31 @@ local function Init(Window, WindUI)
 				moveVec = moveVec.Unit * (flySpeed * math.clamp(dt, 0.001, 0.05))
 			end
 
+			-- Kierunek patrzenia kamery (obrót postaci tam gdzie patrzysz)
+			local lookVec = cam.CFrame.LookVector
+			local flatLook = Vector3.new(lookVec.X, 0, lookVec.Z)
+
 			local modeId = getCurrentFlyMode()
 			if modeId == "invisible" then
-				-- Prawdziwa postać stoi w miejscu; ruch i podgląd dzieją się na kopii i kamerze
-				local currentCf = ghostVirtualCFrame or (root and root.CFrame) or CFrame.identity
-				local lookPos = currentCf.Position + cam.CFrame.LookVector
-				local nextPos = currentCf.Position + moveVec
-				ghostVirtualCFrame = CFrame.lookAt(nextPos, lookPos + moveVec)
+				local basePos = ghostVirtualPos or (root and root.Position) or Vector3.zero
+				local nextPos = basePos + moveVec
+				ghostVirtualPos = nextPos
 
 				if ghostFakeModel and ghostFakeModel.Parent then
+					local targetCf = flatLook.Magnitude > 0.001
+						and CFrame.lookAt(nextPos, nextPos + flatLook)
+						or CFrame.new(nextPos)
 					pcall(function()
-						ghostFakeModel:PivotTo(ghostVirtualCFrame)
+						ghostFakeModel:PivotTo(targetCf)
 					end)
 				end
-
-				cam.CameraType = Enum.CameraType.Scriptable
-				local camOffset = (-cam.CFrame.LookVector * 9) + Vector3.new(0, 2.5, 0)
-				cam.CFrame = CFrame.lookAt(nextPos + camOffset, nextPos + Vector3.new(0, 1.2, 0))
 			elseif root then
 				root.AssemblyLinearVelocity = Vector3.zero
-				local lookDir = cam.CFrame.LookVector
-				local flatDir = Vector3.new(lookDir.X, 0, lookDir.Z)
-				local targetPos = root.Position + moveVec
-				if flatDir.Magnitude > 0.001 then
-					root.CFrame = CFrame.lookAt(targetPos, targetPos + flatDir)
+				local nextPos = root.Position + moveVec
+				if flatLook.Magnitude > 0.001 then
+					root.CFrame = CFrame.lookAt(nextPos, nextPos + flatLook)
 				else
-					root.CFrame = CFrame.new(targetPos)
+					root.CFrame = CFrame.new(nextPos)
 				end
 			end
 		end
