@@ -69,18 +69,28 @@ local DEFAULT_NPC_LIST = {
 }
 
 local DEFAULT_TREE_LIST = {
+	"Small Tree",
 	"Snowy Small Tree",
+	"Fairy Small Tree",
+	"Corrupted Small Tree",
+	"JungleTreeSmall",
 	"TreeBig",
 	"Birch Tree",
 	"Beehive Birch Tree",
 	"Jungle Treehouses",
 	"JungleTreeBig",
-	"JungleTreeSmall",
 	"Seed Pod",
 	"PalmTall",
-	"Fairy Small Tree",
 	"FairyTreeBig",
 	"Dead Tree",
+}
+
+local SMALL_TREE_BASES = {
+	["Small Tree"] = true,
+	["Snowy Small Tree"] = true,
+	["Fairy Small Tree"] = true,
+	["Corrupted Small Tree"] = true,
+	["JungleTreeSmall"] = true,
 }
 
 local TREE_SUB_VARIANTS = {
@@ -148,10 +158,6 @@ local ICE_AURA_WEAPONS = {
 }
 
 local TREE_AURA_WEAPONS = {
-	"Chainsaw",
-	"Ice Axe",
-	"Strong Axe",
-	"Good Axe",
 	"Old Axe",
 }
 
@@ -160,6 +166,9 @@ local AXE_ONLY_WEAPONS = {
 	"Good Axe",
 	"Strong Axe",
 }
+
+local SMALL_TREE_REGULAR_HITS = 12
+local SMALL_TREE_FINISH_HIT = 13
 
 local I18N = {
 	pl = {
@@ -189,7 +198,7 @@ local I18N = {
 		noWeaponTitle = "Kill-Aura",
 		noWeaponDesc = "Brak dozwolonej broni do walki wręcz w ekwipunku.",
 		treeWarningTitle = "Tree-Aura",
-		treeWarningDesc = "Upewnij się, czy masz i trzymasz narzędzie o nazwie Old Axe, Good Axe, Strong Axe, Ice Axe lub Chainsaw.",
+		treeWarningDesc = "Upewnij się, że masz i trzymasz w ręce Old Axe.",
 	},
 	en = {
 		tabTitle = "Main Game",
@@ -218,7 +227,7 @@ local I18N = {
 		noWeaponTitle = "Kill-Aura",
 		noWeaponDesc = "No allowed melee weapon found in your inventory.",
 		treeWarningTitle = "Tree-Aura",
-		treeWarningDesc = "Make sure you have and hold a tool named Old Axe, Good Axe, Strong Axe, Ice Axe or Chainsaw.",
+		treeWarningDesc = "Make sure you have and hold Old Axe in your hand.",
 	},
 }
 
@@ -533,24 +542,38 @@ local function resolveIceAuraWeapon()
 	return nil, nil
 end
 
+-- Sprawdza wyłącznie to, co gracz aktualnie trzyma w ręce (Old Axe)
 local function resolveTreeAuraWeapon()
-	local allowedSet = {}
-	for _, w in ipairs(TREE_AURA_WEAPONS) do
-		allowedSet[w] = true
+	local char = LocalPlayer and LocalPlayer.Character
+	if not char then return nil, nil end
+	for _, child in ipairs(char:GetChildren()) do
+		if (child:IsA("Tool") or child:IsA("Model") or child:IsA("Folder")) and child.Name == "Old Axe" then
+			return "Old Axe", child
+		end
 	end
-
-	local held = getHeldWeaponName(allowedSet)
-	if held then
-		return held, findWeaponInstance(held)
-	end
-
-	local owned = collectOwnedAllowedWeapons(TREE_AURA_WEAPONS)
-	if #owned > 0 then
-		local firstName = owned[1]
-		return firstName, findWeaponInstance(firstName)
-	end
-
 	return nil, nil
+end
+
+local function resolveSmallTreeBaseName(instName)
+	if not instName then return nil end
+	local lower = tostring(instName):lower()
+	for baseName, isSmall in pairs(SMALL_TREE_BASES) do
+		if isSmall then
+			local baseLower = baseName:lower()
+			if lower == baseLower then
+				return baseName
+			end
+			local variants = TREE_SUB_VARIANTS[baseName]
+			if type(variants) == "table" then
+				for _, vName in ipairs(variants) do
+					if lower == vName:lower() then
+						return baseName
+					end
+				end
+			end
+		end
+	end
+	return nil
 end
 
 local function getRemoteEventsFolder()
@@ -603,29 +626,64 @@ local function sendDamagePacketsToTarget(targetInst, weaponInst, hitCounter, sou
 	end
 end
 
--- Wysyła wyłącznie wskazane komunikaty ścinania drzew z dummy modelem i flagą true
-local function sendTreeChopOnlyPackets(treeCf, weaponInst, hitCounter)
+-- Hity 1..12 dla Small drzew z Old Axe: wszystkie 3 sygnały na instancję drzewa
+local function sendSmallTreeRegularHit(treeInst, treePos, treeCf, weaponInst, hitCounter)
 	local remotes = getRemoteEventsFolder()
-	if not remotes or not weaponInst then return end
+	if not remotes or not treeInst or not weaponInst then return end
+
+	local char, root = getCharacterAndRoot()
+	local head = char and char:FindFirstChild("Head") or root
+	local hitId = tostring(hitCounter) .. "_11896119160"
+
+	local playHitSound = remotes:FindFirstChild("PlayEnemyHitSound")
+	local toolDamage = remotes:FindFirstChild("ToolDamageObject")
+	local reqSound = remotes:FindFirstChild("RequestReplicateSound")
+
+	if playHitSound and typeof(playHitSound.FireServer) == "function" then
+		pcall(function()
+			playHitSound:FireServer("FireAllClients", treeInst, weaponInst)
+		end)
+	end
+
+	if toolDamage and typeof(toolDamage.InvokeServer) == "function" then
+		pcall(function()
+			toolDamage:InvokeServer(treeInst, weaponInst, hitId, treeCf, false)
+		end)
+	end
+
+	if reqSound and typeof(reqSound.FireServer) == "function" then
+		pcall(function()
+			reqSound:FireServer("FireAllClients", "WoodChop", {
+				Instance = head,
+				Volume = 0.4,
+				FallbackPosition = vector.create(treePos.X, treePos.Y + 1.488431692123413, treePos.Z),
+			})
+		end)
+	end
+end
+
+-- 13. hit kończący dla Small drzewa po 12 wcześniejszych sygnałach
+local function sendSmallTreeFinishHit(treeInst, treeCf, weaponInst, hitCounter)
+	local remotes = getRemoteEventsFolder()
+	if not remotes or not treeInst or not weaponInst then return end
 
 	local hitId = tostring(hitCounter) .. "_11896119160"
 	local playHitSound = remotes:FindFirstChild("PlayEnemyHitSound")
 	local toolDamage = remotes:FindFirstChild("ToolDamageObject")
 
-	if playHitSound and typeof(playHitSound.FireServer) == "function" then
-		local soundDummy = Instance.new("Model", nil)
+	local repTreeRef = ReplicatedStorage:FindFirstChild(treeInst.Name) or treeInst
+	if repTreeRef and playHitSound and typeof(playHitSound.FireServer) == "function" then
 		pcall(function()
-			playHitSound:FireServer("FireAllClients", soundDummy, weaponInst)
+			playHitSound:FireServer("FireAllClients", repTreeRef, weaponInst)
 		end)
-		pcall(function() soundDummy:Destroy() end)
 	end
 
 	if toolDamage and typeof(toolDamage.InvokeServer) == "function" then
-		local dmgDummy = Instance.new("Model", nil)
+		local dummyModel = Instance.new("Model", nil)
 		pcall(function()
-			toolDamage:InvokeServer(dmgDummy, weaponInst, hitId, treeCf or CFrame.identity, true)
+			toolDamage:InvokeServer(dummyModel, weaponInst, hitId, treeCf or CFrame.identity, true)
 		end)
-		pcall(function() dmgDummy:Destroy() end)
+		pcall(function() dummyModel:Destroy() end)
 	end
 end
 
@@ -704,10 +762,10 @@ local function collectIceTargetsInRange(rootPos, maxRange)
 	return targets
 end
 
-local function buildExpandedTreeSet(treeListArr, selectedTreesMap)
+local function buildExpandedSmallTreeSet(treeListArr, selectedTreesMap)
 	local set = {}
 	for _, name in ipairs(treeListArr) do
-		if selectedTreesMap[name] then
+		if SMALL_TREE_BASES[name] and selectedTreesMap[name] then
 			set[tostring(name):lower()] = true
 			local variants = TREE_SUB_VARIANTS[name]
 			if type(variants) == "table" then
@@ -866,6 +924,8 @@ local function Init(Window, WindUI, SignalAPI)
 	local autoPlantEnabled = false
 	local campfireCoords = nil
 	local choppedTreePositions = {}
+	local treeHitTracker = {}
+	local treeFinishedTracker = {}
 
 	local hitCounter = 1
 
@@ -1576,17 +1636,31 @@ local function Init(Window, WindUI, SignalAPI)
 
 			if treeAuraEnabled then
 				local wName, wInst = resolveTreeAuraWeapon()
-				if wName and wInst then
-					local treeSet = buildExpandedTreeSet(treeList, selectedTrees)
-					local trees = collectTreeTargetsInRange(root.Position, getTreeEffectiveRange(), treeSet)
+				if wName == "Old Axe" and wInst then
+					local smallTreeSet = buildExpandedSmallTreeSet(treeList, selectedTrees)
+					local trees = collectTreeTargetsInRange(root.Position, getTreeEffectiveRange(), smallTreeSet)
 
 					for _, entry in ipairs(trees) do
+						local inst = entry.inst
 						local pos = entry.pos
 						local cf = entry.cf
-						hitCounter += 1
-						table.insert(choppedTreePositions, pos)
-						playTreeChopVisualEffect(pos)
-						sendTreeChopOnlyPackets(cf, wInst, hitCounter)
+
+						if inst and inst.Parent and not treeFinishedTracker[inst] then
+							local hitsDone = treeHitTracker[inst] or 0
+							hitCounter += 1
+							playTreeChopVisualEffect(pos)
+
+							if hitsDone < SMALL_TREE_REGULAR_HITS then
+								hitsDone += 1
+								treeHitTracker[inst] = hitsDone
+								sendSmallTreeRegularHit(inst, pos, cf, wInst, hitCounter)
+							elseif hitsDone == SMALL_TREE_REGULAR_HITS then
+								treeHitTracker[inst] = SMALL_TREE_FINISH_HIT
+								treeFinishedTracker[inst] = true
+								table.insert(choppedTreePositions, pos)
+								sendSmallTreeFinishHit(inst, cf, wInst, hitCounter)
+							end
+						end
 					end
 				end
 			end
