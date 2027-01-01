@@ -85,13 +85,8 @@ local DEFAULT_TREE_LIST = {
 	"Dead Tree",
 }
 
-local SMALL_TREE_BASES = {
-	["Small Tree"] = true,
-	["Snowy Small Tree"] = true,
-	["Fairy Small Tree"] = true,
-	["Corrupted Small Tree"] = true,
-	["JungleTreeSmall"] = true,
-}
+-- Na ten moment aktywne wyłącznie Snowy Small Tree
+local ACTIVE_ONLY_TREE_NAME = "Snowy Small Tree"
 
 local TREE_SUB_VARIANTS = {
 	["TreeBig"] = { "TreeBig1", "TreeBig2", "TreeBig3", "TreeBig4", "TreeBig5" },
@@ -102,11 +97,6 @@ local TREE_SUB_VARIANTS = {
 		"Dead Tree1", "Dead Tree2", "Dead Tree3", "Dead Tree4", "Dead Tree5",
 		"Dead Tree6", "Dead Tree7", "Dead Tree8", "Dead Tree9", "Dead Tree10",
 	},
-}
-
-local DEFAULT_DISABLED_TREES = {
-	["Birch Tree"] = true,
-	["Beehive Birch Tree"] = true,
 }
 
 local DEFAULT_SAPLING_LIST = {
@@ -778,20 +768,11 @@ local function collectIceTargetsInRange(rootPos, maxRange)
 	return targets
 end
 
-local function buildExpandedSmallTreeSet(treeListArr, selectedTreesMap)
-	local set = {}
-	for _, name in ipairs(treeListArr) do
-		if SMALL_TREE_BASES[name] and selectedTreesMap[name] then
-			set[tostring(name):lower()] = true
-			local variants = TREE_SUB_VARIANTS[name]
-			if type(variants) == "table" then
-				for _, subName in ipairs(variants) do
-					set[tostring(subName):lower()] = true
-				end
-			end
-		end
-	end
-	return set
+-- Na ten moment skrypt ścina wyłącznie Snowy Small Tree
+local function buildActiveSnowySmallTreeSet()
+	return {
+		[ACTIVE_ONLY_TREE_NAME:lower()] = true,
+	}
 end
 
 local function findSmallTreesInRange(rootPos, maxRange, expandedLowerSet)
@@ -965,9 +946,7 @@ local function Init(Window, WindUI, SignalAPI)
 	end
 	local selectedTrees = {}
 	for _, name in ipairs(treeList) do
-		if not DEFAULT_DISABLED_TREES[name] then
-			selectedTrees[name] = true
-		end
+		selectedTrees[name] = (name == ACTIVE_ONLY_TREE_NAME)
 	end
 
 	local saplingList = {}
@@ -1668,8 +1647,8 @@ local function Init(Window, WindUI, SignalAPI)
 			if treeAuraEnabled then
 				local axeInst = resolveHeldOldAxe()
 				if axeInst then
-					local allowedSmallSet = buildExpandedSmallTreeSet(treeList, selectedTrees)
-					local nearbyTrees = findSmallTreesInRange(root.Position, getTreeEffectiveRange(), allowedSmallSet)
+					local activeSnowySet = buildActiveSnowySmallTreeSet()
+					local nearbyTrees = findSmallTreesInRange(root.Position, getTreeEffectiveRange(), activeSnowySet)
 
 					for _, treeEntry in ipairs(nearbyTrees) do
 						local inst = treeEntry.inst
