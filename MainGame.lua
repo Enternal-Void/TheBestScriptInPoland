@@ -168,6 +168,8 @@ local AXE_ONLY_WEAPONS = {
 	"Strong Axe",
 }
 
+local OLD_AXE_TOTAL_HITS = 13
+
 local I18N = {
 	pl = {
 		tabTitle = "Główna gra",
@@ -540,15 +542,24 @@ local function resolveIceAuraWeapon()
 	return nil, nil
 end
 
+-- Sprawdza w pierwszej kolejności to, co gracz aktualnie trzyma w ręce (Character)
 local function resolveTreeAuraWeapon()
 	local allowedSet = {}
 	for _, w in ipairs(TREE_AURA_WEAPONS) do
 		allowedSet[w] = true
 	end
 
-	local held = getHeldWeaponName(allowedSet)
-	if held then
-		return held, findWeaponInstance(held)
+	local char = LocalPlayer and LocalPlayer.Character
+	if char then
+		for _, child in ipairs(char:GetChildren()) do
+			if child:IsA("Tool") or child:IsA("Model") or child:IsA("Folder") then
+				if allowedSet[child.Name] then
+					return child.Name, child
+				elseif child.Name == "Chain Saw" and allowedSet["Chainsaw"] then
+					return "Chainsaw", child
+				end
+			end
+		end
 	end
 
 	local owned = collectOwnedAllowedWeapons(TREE_AURA_WEAPONS)
@@ -610,6 +621,7 @@ local function sendDamagePacketsToTarget(targetInst, weaponInst, hitCounter, sou
 	end
 end
 
+-- Hity 1..12 dla Old Axe (lub zwykły hit drzewa)
 local function sendTreeHitPacket(treeInst, weaponInst, hitCounter, isTopChop)
 	local remotes = getRemoteEventsFolder()
 	if not remotes or not treeInst or not weaponInst then return end
@@ -647,7 +659,8 @@ local function sendTreeHitPacket(treeInst, weaponInst, hitCounter, isTopChop)
 	end
 end
 
-local function sendTreeFinishPacket(treeName, treeCf, weaponInst, hitCounter)
+-- 13. hit kończący (finish packet) dla Old Axe
+local function sendTreeFinishPacket(treeName, treeCf, weaponInst, hitCounter, fallbackTreeInst)
 	local remotes = getRemoteEventsFolder()
 	if not remotes or not weaponInst or not treeName then return end
 
@@ -655,7 +668,7 @@ local function sendTreeFinishPacket(treeName, treeCf, weaponInst, hitCounter)
 	local playHitSound = remotes:FindFirstChild("PlayEnemyHitSound")
 	local toolDamage = remotes:FindFirstChild("ToolDamageObject")
 
-	local repTreeRef = ReplicatedStorage:FindFirstChild(treeName)
+	local repTreeRef = ReplicatedStorage:FindFirstChild(treeName) or fallbackTreeInst
 	if repTreeRef and playHitSound and typeof(playHitSound.FireServer) == "function" then
 		pcall(function()
 			playHitSound:FireServer("FireAllClients", repTreeRef, weaponInst)
@@ -832,7 +845,7 @@ local function findCampfirePosition()
 	return nil
 end
 
-local function tryPlantSaplings(rootPos, saplingSet)
+local function tryPlantSaplings(rootPos, saplingSet, selectedPlantSpots, campfireCoords, choppedTreePositions)
 	local remotes = getRemoteEventsFolder()
 	if not remotes then return end
 
@@ -909,6 +922,7 @@ local function Init(Window, WindUI, SignalAPI)
 	local campfireCoords = nil
 	local choppedTreePositions = {}
 	local treeHitTracker = {}
+	local treeFinishedTracker = {}
 
 	local hitCounter = 1
 
@@ -1628,15 +1642,32 @@ local function Init(Window, WindUI, SignalAPI)
 						local inst = entry.inst
 						local pos = entry.pos
 						local cf = entry.cf
-						hitCounter += 1
-						treeHitTracker[inst] = (treeHitTracker[inst] or 0) + 1
-						sendTreeHitPacket(inst, wInst, hitCounter, isTop)
-						playTreeChopVisualEffect(pos)
 
 						if not inst.Parent or not inst:IsDescendantOf(workspace) then
-							table.insert(choppedTreePositions, pos)
-							sendTreeFinishPacket(inst.Name, cf, wInst, hitCounter)
+							if not treeFinishedTracker[inst] then
+								treeFinishedTracker[inst] = true
+								table.insert(choppedTreePositions, pos)
+								hitCounter += 1
+								sendTreeFinishPacket(inst.Name, cf, wInst, hitCounter, inst)
+							end
 							treeHitTracker[inst] = nil
+						elseif not treeFinishedTracker[inst] then
+							hitCounter += 1
+							local nextHit = (treeHitTracker[inst] or 0) + 1
+							treeHitTracker[inst] = nextHit
+							playTreeChopVisualEffect(pos)
+
+							if wName == "Old Axe" then
+								if nextHit < OLD_AXE_TOTAL_HITS then
+									sendTreeHitPacket(inst, wInst, hitCounter, false)
+								else
+									treeFinishedTracker[inst] = true
+									table.insert(choppedTreePositions, pos)
+									sendTreeFinishPacket(inst.Name, cf, wInst, hitCounter, inst)
+								end
+							else
+								sendTreeHitPacket(inst, wInst, hitCounter, isTop)
+							end
 						end
 					end
 				end
@@ -1646,7 +1677,7 @@ local function Init(Window, WindUI, SignalAPI)
 		if autoPlantEnabled and (now - lastPlantTick) >= 1.2 then
 			lastPlantTick = now
 			local saplingSet = buildMarkedLowerSet(saplingList, selectedSaplings)
-			tryPlantSaplings(root.Position, saplingSet)
+			tryPlantSaplings(root.Position, saplingSet, selectedPlantSpots, campfireCoords, choppedTreePositions)
 		end
 	end)
 
