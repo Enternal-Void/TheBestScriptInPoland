@@ -68,49 +68,6 @@ local DEFAULT_NPC_LIST = {
 	"Reindeer",
 }
 
-local DEFAULT_TREE_LIST = {
-	"Small Tree",
-	"Snowy Small Tree",
-	"Fairy Small Tree",
-	"Corrupted Small Tree",
-	"JungleTreeSmall",
-	"TreeBig",
-	"Birch Tree",
-	"Beehive Birch Tree",
-	"Jungle Treehouses",
-	"JungleTreeBig",
-	"Seed Pod",
-	"PalmTall",
-	"FairyTreeBig",
-	"Dead Tree",
-}
-
--- Na ten moment aktywne wyłącznie Snowy Small Tree
-local ACTIVE_ONLY_TREE_NAME = "Snowy Small Tree"
-
-local TREE_SUB_VARIANTS = {
-	["TreeBig"] = { "TreeBig1", "TreeBig2", "TreeBig3", "TreeBig4", "TreeBig5" },
-	["JungleTreeBig"] = { "JungleTreeBig1", "JungleTreeBig2", "JungleTreeBig3", "JungleTreeBig4", "JungleTreeBig5" },
-	["JungleTreeSmall"] = { "JungleTreeSmall1", "JungleTreeSmall2", "JungleTreeSmall3", "JungleTreeSmall4", "JungleTreeSmall5" },
-	["FairyTreeBig"] = { "FairyTreeBig1", "FairyTreeBig2", "FairyTreeBig3", "FairyTreeBig4", "FairyTreeBig5" },
-	["Dead Tree"] = {
-		"Dead Tree1", "Dead Tree2", "Dead Tree3", "Dead Tree4", "Dead Tree5",
-		"Dead Tree6", "Dead Tree7", "Dead Tree8", "Dead Tree9", "Dead Tree10",
-	},
-}
-
-local DEFAULT_SAPLING_LIST = {
-	"Sapling",
-	"Snowy Sapling",
-	"Birch Sapling",
-	"Fairy Sapling",
-}
-
-local PLANT_SPOT_OPTIONS = {
-	{ Id = "campfire", Label = "Koło ogniska (wyznaczone kordy)" },
-	{ Id = "where_tree_was", Label = "Tam gdzie było drzewo" },
-}
-
 local CIRCLE_COLOR_OPTIONS = {
 	{ Name = "Yellow", Color = Color3.fromRGB(250, 232, 45) },
 	{ Name = "Red", Color = Color3.fromRGB(235, 45, 65) },
@@ -122,7 +79,30 @@ local CIRCLE_COLOR_OPTIONS = {
 	{ Name = "Pink", Color = Color3.fromRGB(245, 85, 175) },
 	{ Name = "Orange", Color = Color3.fromRGB(245, 135, 40) },
 	{ Name = "White", Color = Color3.fromRGB(245, 248, 252) },
-	{ Name = Color3.fromRGB(36, 40, 48) },
+	{ Name = "Dark Slate", Color = Color3.fromRGB(36, 40, 48) },
+}
+
+local HITBOX_COLOR_OPTIONS = {
+	{ Name = "Bez koloru", Color = nil },
+	{ Name = "Red", Color = Color3.fromRGB(235, 45, 65) },
+	{ Name = "Yellow", Color = Color3.fromRGB(250, 232, 45) },
+	{ Name = "Green", Color = Color3.fromRGB(38, 175, 82) },
+	{ Name = "Cyan", Color = Color3.fromRGB(45, 215, 235) },
+	{ Name = "Blue", Color = Color3.fromRGB(55, 125, 245) },
+	{ Name = "Purple", Color = Color3.fromRGB(165, 75, 245) },
+	{ Name = "Orange", Color = Color3.fromRGB(245, 135, 40) },
+	{ Name = "White", Color = Color3.fromRGB(245, 248, 252) },
+}
+
+local CHEST_NAMES_SET = {
+	["Item Chest1"] = true,
+	["Item Chest2"] = true,
+	["Item Chest3"] = true,
+	["Item Chest4"] = true,
+	["Item Chest5"] = true,
+	["Item Chest6"] = true,
+	["Item Chest7"] = true,
+	["Diamond Chest"] = true,
 }
 
 local KILL_AURA_WEAPONS = {
@@ -153,11 +133,8 @@ local AXE_ONLY_WEAPONS = {
 	"Strong Axe",
 }
 
-local REGULAR_HITS_COUNT = 12
-local FINISH_HIT_COUNT = 13
-local WOODCHOP_Y_OFFSET = 1.4749484062194824
-local TREE_RING_SEGMENTS = 96
 local KILL_RING_SEGMENTS = 72
+local FOOTER_NOTE_TEXT = "planujemy wciaz dodawac nowe funkcje nie wiemy jeszcze jakie ale napewno bedziemy sie starac nad nowymi dziekujemy za korzysranie scritpu :)"
 
 local I18N = {
 	pl = {
@@ -172,22 +149,15 @@ local I18N = {
 		iceAuraToggle = "Aura lodu",
 		visualEffectToggle = "Wizualny efekt Kill-Aura",
 		circleColorButton = "Lista kolorów okręgu",
-		treeSectionTitle = "Tree-Aura i Sadzonki",
-		treeAuraToggle = "Tree-Aura",
-		treeListButton = "Lista drzew",
-		treeRangeSlider = "Zasięg Tree-Aura (1 - 100)",
-		treeVisualRangeToggle = "Wizualny zasięg Tree-Aura",
-		treeCircleColorButton = "Lista kolorów okręgu Tree-Aura",
-		treeChopEffectToggle = "Wizualny efekt ścinania",
-		autoPlantToggle = "Auto-sadzenie sadzonek",
-		saplingListButton = "Lista sadzonek",
-		plantSpotButton = "Miejsce sadzenia",
+		hitboxSectionTitle = "Hitbox NPC i Skrzynie",
+		hitboxExpandToggle = "Powiększanie hitboxa NPC",
+		hitboxScaleSlider = "Wielkość hitboxa NPC (2x - 25x)",
+		hitboxColorButton = "Kolor hitboxa / Bez koloru",
+		hitboxNpcListButton = "Lista NPC do hitboxa",
+		instantOpenToggle = "Natychmiastowe otwieranie (E)",
+		footerNote = FOOTER_NOTE_TEXT,
 		meleeWarningTitle = "Kill-Aura",
 		meleeWarningDesc = "Upewnij się, że masz narzędzie do walki wręcz oraz trzymasz je w ręce.",
-		noWeaponTitle = "Kill-Aura",
-		noWeaponDesc = "Brak dozwolonej broni do walki wręcz w ekwipunku.",
-		treeWarningTitle = "Tree-Aura",
-		treeWarningDesc = "Upewnij się, że masz i trzymasz w ręce Old Axe.",
 	},
 	en = {
 		tabTitle = "Main Game",
@@ -201,22 +171,15 @@ local I18N = {
 		iceAuraToggle = "Ice Aura",
 		visualEffectToggle = "Visual Effect Kill-Aura",
 		circleColorButton = "Circle Color List",
-		treeSectionTitle = "Tree-Aura & Saplings",
-		treeAuraToggle = "Tree-Aura",
-		treeListButton = "Tree List",
-		treeRangeSlider = "Tree-Aura Range (1 - 100)",
-		treeVisualRangeToggle = "Tree-Aura Visual Range",
-		treeCircleColorButton = "Tree-Aura Circle Color List",
-		treeChopEffectToggle = "Chopping Visual Effect",
-		autoPlantToggle = "Auto-Plant Saplings",
-		saplingListButton = "Sapling List",
-		plantSpotButton = "Planting Spot",
+		hitboxSectionTitle = "NPC Hitbox & Chests",
+		hitboxExpandToggle = "Expand NPC Hitbox",
+		hitboxScaleSlider = "NPC Hitbox Size (2x - 25x)",
+		hitboxColorButton = "Hitbox Color / No Color",
+		hitboxNpcListButton = "Hitbox NPC List",
+		instantOpenToggle = "Instant Open (E)",
+		footerNote = FOOTER_NOTE_TEXT,
 		meleeWarningTitle = "Kill-Aura",
 		meleeWarningDesc = "Make sure you have a melee weapon and are holding it in your hand.",
-		noWeaponTitle = "Kill-Aura",
-		noWeaponDesc = "No allowed melee weapon found in your inventory.",
-		treeWarningTitle = "Tree-Aura",
-		treeWarningDesc = "Make sure you have and hold Old Axe in your hand.",
 	},
 }
 
@@ -274,19 +237,19 @@ local function safeUiCall(parent, fnName, opts)
 	return ok and res or nil
 end
 
-local function addRangeSliderOnly(sec, opts)
+local function addRangeSlider(sec, opts)
 	if type(sec) ~= "table" then return nil end
 	local sliderOpts = {
 		Title = opts.Title,
 		Icon = opts.Icon,
-		Min = opts.Min or 1,
-		Max = opts.Max or 100,
-		Step = 1,
-		Default = opts.Default or 35,
+		Min = opts.Min,
+		Max = opts.Max,
+		Step = opts.Step or 1,
+		Default = opts.Default,
 		Value = {
-			Min = opts.Min or 1,
-			Max = opts.Max or 100,
-			Default = opts.Default or 35,
+			Min = opts.Min,
+			Max = opts.Max,
+			Default = opts.Default,
 		},
 		Callback = opts.Callback,
 	}
@@ -300,6 +263,23 @@ local function addRangeSliderOnly(sec, opts)
 		end
 	end
 
+	return nil
+end
+
+local function addParagraphOrLabel(parent, titleText, descText)
+	if type(parent) ~= "table" then return nil end
+	for _, methodName in ipairs({ "Paragraph", "AddParagraph", "Label", "AddLabel" }) do
+		if typeof(parent[methodName]) == "function" then
+			local item = safeUiCall(parent, methodName, {
+				Title = titleText,
+				Content = descText,
+				Desc = descText,
+			})
+			if item then
+				return item
+			end
+		end
+	end
 	return nil
 end
 
@@ -386,27 +366,6 @@ local function getModelOrPartCFrame(inst)
 		end
 	end
 	return CFrame.identity
-end
-
-local function getTreeCFrameAndPosition(inst)
-	if not inst or not inst.Parent then return nil, nil end
-	if inst:IsA("BasePart") then
-		return inst.CFrame, inst.Position
-	end
-	if inst:IsA("Model") then
-		local part = inst.PrimaryPart
-			or inst:FindFirstChild("Trunk")
-			or inst:FindFirstChild("Base")
-			or inst:FindFirstChildWhichIsA("BasePart", true)
-		if part and part:IsA("BasePart") then
-			return part.CFrame, part.Position
-		end
-		local okPivot, cf = pcall(function() return inst:GetPivot() end)
-		if okPivot and typeof(cf) == "CFrame" then
-			return cf, cf.Position
-		end
-	end
-	return nil, nil
 end
 
 local function getInventoryContainers()
@@ -552,24 +511,6 @@ local function resolveIceAuraWeapon()
 	return nil, nil
 end
 
-local function resolveHeldOldAxe()
-	local char = LocalPlayer and LocalPlayer.Character
-	if not char then return nil end
-
-	local held = nil
-	for _, child in ipairs(char:GetChildren()) do
-		if (child:IsA("Tool") or child:IsA("Model") or child:IsA("Folder")) and child.Name == "Old Axe" then
-			held = child
-			break
-		end
-	end
-	if not held then return nil end
-
-	local inv = LocalPlayer and LocalPlayer:FindFirstChild("Inventory")
-	local invAxe = inv and inv:FindFirstChild("Old Axe")
-	return invAxe or held
-end
-
 local function getRemoteEventsFolder()
 	local ok, folder = pcall(function()
 		return ReplicatedStorage:WaitForChild("RemoteEvents", 3)
@@ -619,75 +560,6 @@ local function sendDamagePacketsToTarget(targetInst, weaponInst, hitCounter, sou
 				})
 			end)
 		end
-	end
-end
-
-local function fireRegularTreeHit(treeEntry, axeInst, stepNumber)
-	local remotes = getRemoteEventsFolder()
-	if not remotes or not treeEntry or not treeEntry.inst or not axeInst then return end
-
-	local char, root = getCharacterAndRoot()
-	local head = char and char:FindFirstChild("Head") or root
-	local hitId = tostring(stepNumber) .. "_11896119160"
-	local treeInst = treeEntry.inst
-	local treeCf = treeEntry.cf
-	local treePos = treeEntry.pos
-
-	local playHitSound = remotes:FindFirstChild("PlayEnemyHitSound")
-	if playHitSound and typeof(playHitSound.FireServer) == "function" then
-		pcall(function()
-			playHitSound:FireServer("FireAllClients", treeInst, axeInst)
-		end)
-	end
-
-	local toolDamage = remotes:FindFirstChild("ToolDamageObject")
-	if toolDamage and typeof(toolDamage.InvokeServer) == "function" then
-		task.spawn(function()
-			pcall(function()
-				toolDamage:InvokeServer(treeInst, axeInst, hitId, treeCf, false)
-			end)
-		end)
-	end
-
-	local reqSound = remotes:FindFirstChild("RequestReplicateSound")
-	if reqSound and typeof(reqSound.FireServer) == "function" then
-		pcall(function()
-			reqSound:FireServer("FireAllClients", "WoodChop", {
-				Instance = head,
-				Volume = 0.4,
-				FallbackPosition = vector.create(treePos.X, treePos.Y + WOODCHOP_Y_OFFSET, treePos.Z),
-			})
-		end)
-	end
-end
-
-local function fireFinishTreeHit(treeEntry, axeInst, stepNumber)
-	local remotes = getRemoteEventsFolder()
-	if not remotes or not treeEntry or not treeEntry.inst or not axeInst then return end
-
-	local hitId = tostring(stepNumber) .. "_11896119160"
-	local treeInst = treeEntry.inst
-	local treeCf = treeEntry.cf
-
-	local playHitSound = remotes:FindFirstChild("PlayEnemyHitSound")
-	if playHitSound and typeof(playHitSound.FireServer) == "function" then
-		local repTree = ReplicatedStorage:FindFirstChild(treeInst.Name) or treeInst
-		pcall(function()
-			playHitSound:FireServer("FireAllClients", repTree, axeInst)
-		end)
-	end
-
-	local toolDamage = remotes:FindFirstChild("ToolDamageObject")
-	if toolDamage and typeof(toolDamage.InvokeServer) == "function" then
-		local dummyModel = Instance.new("Model", nil)
-		task.spawn(function()
-			pcall(function()
-				toolDamage:InvokeServer(dummyModel, axeInst, hitId, treeCf, true)
-			end)
-			pcall(function()
-				dummyModel:Destroy()
-			end)
-		end)
 	end
 end
 
@@ -768,136 +640,74 @@ local function collectIceTargetsInRange(rootPos, maxRange)
 	return targets
 end
 
--- Na ten moment skrypt ścina wyłącznie Snowy Small Tree
-local function buildActiveSnowySmallTreeSet()
-	return {
-		[ACTIVE_ONLY_TREE_NAME:lower()] = true,
-	}
-end
-
-local function findSmallTreesInRange(rootPos, maxRange, expandedLowerSet)
-	local found = {}
-	local seen = {}
-
-	local mapFolder = workspace:FindFirstChild("Map")
-	local foliageFolder = mapFolder and mapFolder:FindFirstChild("Foliage")
-	local rootScan = foliageFolder or mapFolder or workspace
-
-	for _, desc in ipairs(rootScan:GetDescendants()) do
-		if not seen[desc] and (desc:IsA("Model") or desc:IsA("BasePart")) then
-			if expandedLowerSet[desc.Name:lower()] then
-				local cf, pos = getTreeCFrameAndPosition(desc)
-				if cf and pos and (pos - rootPos).Magnitude <= maxRange then
-					seen[desc] = true
-					table.insert(found, {
-						inst = desc,
-						cf = cf,
-						pos = pos,
-					})
-				end
-			end
+local function isPlayerCharacterModel(model)
+	for _, plr in ipairs(Players:GetPlayers()) do
+		if plr.Character == model then
+			return true
 		end
 	end
-
-	return found
+	return false
 end
 
-local function collectNpcTargetsInRange(rootPos, maxRange, selectedNpcSet)
-	local targets = {}
+local function collectAllNpcModels(selectedNpcSet)
+	local result = {}
 	local seen = {}
 	local char = LocalPlayer and LocalPlayer.Character
 
 	for _, desc in ipairs(workspace:GetDescendants()) do
-		if desc:IsA("Humanoid") and desc.Health > 0 then
+		if desc:IsA("Humanoid") then
 			local model = desc.Parent
 			if model and model:IsA("Model") and model ~= char and not seen[model] then
-				local isPlr = false
-				for _, plr in ipairs(Players:GetPlayers()) do
-					if plr.Character == model then
-						isPlr = true
-						break
-					end
-				end
-				if not isPlr and selectedNpcSet[model.Name:lower()] then
+				if not isPlayerCharacterModel(model) and selectedNpcSet[model.Name:lower()] then
 					local pos = getModelOrPartPosition(model)
-					if pos and (pos - rootPos).Magnitude <= maxRange then
+					if pos then
 						seen[model] = true
-						table.insert(targets, model)
+						table.insert(result, { model = model, humanoid = desc, pos = pos })
 					end
 				end
 			end
 		end
 	end
 
-	return targets
+	return result
 end
 
-local function findCampfirePosition()
-	local mapFolder = workspace:FindFirstChild("Map")
-	if not mapFolder then return nil end
-	for _, desc in ipairs(mapFolder:GetDescendants()) do
-		if desc.Name:lower():find("campfire", 1, true) and (desc:IsA("Model") or desc:IsA("BasePart")) then
-			local pos = getModelOrPartPosition(desc)
+local function findNearestChestInWorkspace(rootPos, maxDist)
+	local itemsFolder = workspace:FindFirstChild("Items")
+	if not itemsFolder then return nil end
+
+	local bestInst = nil
+	local bestDist = maxDist or 35
+
+	for _, child in ipairs(itemsFolder:GetChildren()) do
+		if CHEST_NAMES_SET[child.Name] then
+			local pos = getModelOrPartPosition(child)
 			if pos then
-				return pos
+				local d = (pos - rootPos).Magnitude
+				if d <= bestDist then
+					bestDist = d
+					bestInst = child
+				end
 			end
 		end
 	end
-	return nil
+
+	return bestInst
 end
 
-local function tryPlantSaplings(rootPos, saplingSet, selectedPlantSpots, campfireCoords, choppedTreePositions)
+local function triggerInstantChestOpen()
+	local _, root = getCharacterAndRoot()
+	if not root then return end
+
+	local chest = findNearestChestInWorkspace(root.Position, 35)
+	if not chest then return end
+
 	local remotes = getRemoteEventsFolder()
-	if not remotes then return end
-
-	local plantRemote = nil
-	for _, desc in ipairs(remotes:GetDescendants()) do
-		if desc:IsA("RemoteEvent") or desc:IsA("RemoteFunction") then
-			local n = desc.Name:lower()
-			if n:find("plant", 1, true) and n:find("sapling", 1, true) then
-				plantRemote = desc
-				break
-			end
-		end
-	end
-	if not plantRemote then return end
-
-	local hasSapling = false
-	for _, container in ipairs(getInventoryContainers()) do
-		for _, item in ipairs(container:GetDescendants()) do
-			if saplingSet[item.Name:lower()] then
-				hasSapling = true
-				break
-			end
-		end
-		if hasSapling then break end
-	end
-	if not hasSapling then return end
-
-	local spots = {}
-	if selectedPlantSpots.campfire then
-		campfireCoords = campfireCoords or findCampfirePosition()
-		if campfireCoords then
-			table.insert(spots, campfireCoords + Vector3.new(math.random(-6, 6), 0, math.random(-6, 6)))
-		end
-	end
-	if selectedPlantSpots.where_tree_was and #choppedTreePositions > 0 then
-		local pos = table.remove(choppedTreePositions, 1)
-		if pos then
-			table.insert(spots, pos)
-		end
-	end
-
-	for _, spotPos in ipairs(spots) do
-		if (spotPos - rootPos).Magnitude <= 60 then
-			pcall(function()
-				if plantRemote:IsA("RemoteEvent") then
-					plantRemote:FireServer(spotPos)
-				elseif plantRemote:IsA("RemoteFunction") then
-					plantRemote:InvokeServer(spotPos)
-				end
-			end)
-		end
+	local openRemote = remotes and remotes:FindFirstChild("RequestOpenItemChest")
+	if openRemote and typeof(openRemote.FireServer) == "function" then
+		pcall(function()
+			openRemote:FireServer(chest)
+		end)
 	end
 end
 
@@ -912,21 +722,21 @@ local function Init(Window, WindUI, SignalAPI)
 	local selectedKillCircleColor = CIRCLE_COLOR_OPTIONS[1].Color
 	local selectedKillCircleColorName = CIRCLE_COLOR_OPTIONS[1].Name
 
-	local treeAuraEnabled = false
-	local treeSliderValue = 35
-	local treeVisualRangeEnabled = false
-	local selectedTreeCircleColor = CIRCLE_COLOR_OPTIONS[3].Color
-	local selectedTreeCircleColorName = CIRCLE_COLOR_OPTIONS[3].Name
-	local treeChopEffectEnabled = false
+	-- Stan uśpienia NPC dla Kill-Aura (wybudza dopiero po wejściu w okrąg)
+	local sleepingNpcs = {}
+	local awakeNpcs = {}
 
-	local autoPlantEnabled = false
-	local campfireCoords = nil
-	local choppedTreePositions = {}
+	-- Powiększanie hitboxa NPC (2x - 25x + kolor lub brak koloru)
+	local hitboxExpandEnabled = false
+	local hitboxScaleValue = 6
+	local selectedHitboxColor = nil
+	local selectedHitboxColorName = "Bez koloru"
+	local modifiedHitboxParts = {}
 
-	local treeHitCount = {}
-	local treeDone = {}
-	local treeCleanupConns = {}
-	local globalHitStep = 0
+	-- Natychmiastowe otwieranie skrzyń (Item Chest1..7 oraz Diamond Chest) na klawisz E
+	local instantOpenEnabled = false
+
+	local hitCounter = 1
 
 	local langCode = detectLang(Window, WindUI)
 	local txt = I18N[langCode] or I18N.pl
@@ -936,54 +746,26 @@ local function Init(Window, WindUI, SignalAPI)
 		table.insert(npcList, name)
 	end
 	local selectedNpcs = {}
+	local selectedHitboxNpcs = {}
 	for _, name in ipairs(npcList) do
 		selectedNpcs[name] = true
+		selectedHitboxNpcs[name] = true
 	end
-
-	local treeList = {}
-	for _, name in ipairs(DEFAULT_TREE_LIST) do
-		table.insert(treeList, name)
-	end
-	local selectedTrees = {}
-	for _, name in ipairs(treeList) do
-		selectedTrees[name] = (name == ACTIVE_ONLY_TREE_NAME)
-	end
-
-	local saplingList = {}
-	for _, name in ipairs(DEFAULT_SAPLING_LIST) do
-		table.insert(saplingList, name)
-	end
-	local selectedSaplings = {}
-	for _, name in ipairs(saplingList) do
-		selectedSaplings[name] = true
-	end
-
-	local selectedPlantSpots = {
-		campfire = false,
-		where_tree_was = false,
-	}
 
 	local activePopupGui = nil
 	local outsideClickConn = nil
 	local combatConn = nil
+	local inputConn = nil
 
 	local killRingConn = nil
 	local killRingFolder = nil
 	local killRingSegments = {}
 
-	local treeRingConn = nil
-	local treeRingFolder = nil
-	local treeRingSegments = {}
-
 	local lastCombatTick = 0
-	local lastPlantTick = 0
+	local lastHitboxTick = 0
 
 	local function getKillEffectiveRange()
 		return (math.clamp(killSliderValue, 1, 100) / 100) * 90
-	end
-
-	local function getTreeEffectiveRange()
-		return (math.clamp(treeSliderValue, 1, 100) / 100) * 90
 	end
 
 	local function notifyUser(titleText, descText)
@@ -1008,18 +790,94 @@ local function Init(Window, WindUI, SignalAPI)
 		return set
 	end
 
-	local function watchTreeRemoval(inst)
-		if not inst or treeCleanupConns[inst] then return end
-		treeCleanupConns[inst] = inst.AncestryChanged:Connect(function(_, parent)
-			if parent == nil then
-				treeHitCount[inst] = nil
-				treeDone[inst] = nil
-				if treeCleanupConns[inst] then
-					pcall(function() treeCleanupConns[inst]:Disconnect() end)
-					treeCleanupConns[inst] = nil
+	local function restoreAllHitboxes()
+		for part, orig in pairs(modifiedHitboxParts) do
+			pcall(function()
+				if part and part.Parent then
+					part.Size = orig.Size
+					part.Transparency = orig.Transparency
+					part.CanCollide = orig.CanCollide
+					if orig.HadColor then
+						part.Color = orig.Color
+					end
+					if orig.HadMaterial then
+						part.Material = orig.Material
+					end
+				end
+			end)
+			modifiedHitboxParts[part] = nil
+		end
+	end
+
+	local function getHitboxCandidatePart(model)
+		if not model then return nil end
+		return model:FindFirstChild("HumanoidRootPart")
+			or model:FindFirstChild("Torso")
+			or model:FindFirstChild("UpperRoot")
+			or model.PrimaryPart
+			or model:FindFirstChildWhichIsA("BasePart", true)
+	end
+
+	local function updateNpcHitboxes()
+		if not hitboxExpandEnabled or not alive then
+			restoreAllHitboxes()
+			return
+		end
+
+		local scale = math.clamp(tonumber(hitboxScaleValue) or 6, 2, 25)
+		local targetNpcSet = buildMarkedLowerSet(npcList, selectedHitboxNpcs)
+		local allNpcs = collectAllNpcModels(targetNpcSet)
+		local activeSet = {}
+
+		for _, entry in ipairs(allNpcs) do
+			if entry.humanoid and entry.humanoid.Health > 0 then
+				local part = getHitboxCandidatePart(entry.model)
+				if part and part:IsA("BasePart") then
+					activeSet[part] = true
+					if not modifiedHitboxParts[part] then
+						modifiedHitboxParts[part] = {
+							Size = part.Size,
+							Transparency = part.Transparency,
+							CanCollide = part.CanCollide,
+							Color = part.Color,
+							HadColor = true,
+							Material = part.Material,
+							HadMaterial = true,
+						}
+					end
+
+					local baseSize = modifiedHitboxParts[part].Size
+					part.Size = baseSize * scale
+					part.CanCollide = false
+
+					if selectedHitboxColor ~= nil then
+						part.Color = selectedHitboxColor
+						part.Material = Enum.Material.Neon
+						part.Transparency = 0.65
+					else
+						part.Material = modifiedHitboxParts[part].Material
+						part.Color = modifiedHitboxParts[part].Color
+						part.Transparency = 1
+					end
 				end
 			end
-		end)
+		end
+
+		for part, _ in pairs(modifiedHitboxParts) do
+			if not activeSet[part] then
+				pcall(function()
+					if part and part.Parent then
+						local orig = modifiedHitboxParts[part]
+						part.Size = orig.Size
+						part.Transparency = orig.Transparency
+						part.CanCollide = orig.CanCollide
+						part.Color = orig.Color
+						part.Material = orig.Material
+					end
+				end)
+				modifiedHitboxParts[part] = nil
+			end
+		end
 	end
 
 	local function closePopupGui()
@@ -1033,98 +891,63 @@ local function Init(Window, WindUI, SignalAPI)
 		activePopupGui = nil
 	end
 
-	local function destroyRingGroup(mode)
-		if mode == "kill" then
-			if killRingConn then
-				pcall(function() killRingConn:Disconnect() end)
-				killRingConn = nil
-			end
-			table.clear(killRingSegments)
-			if killRingFolder and killRingFolder.Parent then
-				pcall(function() killRingFolder:Destroy() end)
-			end
-			killRingFolder = nil
-		else
-			if treeRingConn then
-				pcall(function() treeRingConn:Disconnect() end)
-				treeRingConn = nil
-			end
-			table.clear(treeRingSegments)
-			if treeRingFolder and treeRingFolder.Parent then
-				pcall(function() treeRingFolder:Destroy() end)
-			end
-			treeRingFolder = nil
+	local function destroyKillRing()
+		if killRingConn then
+			pcall(function() killRingConn:Disconnect() end)
+			killRingConn = nil
 		end
+		table.clear(killRingSegments)
+		if killRingFolder and killRingFolder.Parent then
+			pcall(function() killRingFolder:Destroy() end)
+		end
+		killRingFolder = nil
 	end
 
-	local function applyRingGroupStyleAndPosition(mode)
-		local isKill = (mode == "kill")
-		local enabled = isKill and killVisualEffectEnabled or treeVisualRangeEnabled
-		local folder = isKill and killRingFolder or treeRingFolder
-		local segments = isKill and killRingSegments or treeRingSegments
-		local colorVal = isKill and selectedKillCircleColor or selectedTreeCircleColor
-		local radius = isKill and getKillEffectiveRange() or getTreeEffectiveRange()
-
-		if not enabled or not alive or not folder or #segments == 0 then return end
+	local function applyKillRingStyleAndPosition()
+		if not killVisualEffectEnabled or not alive or not killRingFolder or #killRingSegments == 0 then return end
 		local _, root = getCharacterAndRoot()
 		if not root then return end
 
-		local count = #segments
-		local r = math.max(0.5, radius)
-		local yPos = isKill and (root.Position.Y - 2.65) or (root.Position.Y - 2.15)
+		local count = #killRingSegments
+		local r = math.max(0.5, getKillEffectiveRange())
+		local yPos = root.Position.Y - 2.65
 		local centerX = root.Position.X
 		local centerZ = root.Position.Z
 
 		local arcLen = (2 * math.pi * r) / count
-		local segLen = isKill
-			and math.clamp(arcLen * 1.12, 0.25, 18)
-			or math.clamp(arcLen * 1.24, 0.3, 18)
-		local segThick = isKill
-			and math.clamp(r * 0.012, 0.14, 0.55)
-			or math.clamp(r * 0.013, 0.16, 0.58)
+		local segLen = math.clamp(arcLen * 1.12, 0.25, 18)
+		local segThick = math.clamp(r * 0.012, 0.14, 0.55)
 
-		for idx, seg in ipairs(segments) do
+		for idx, seg in ipairs(killRingSegments) do
 			if seg and seg.Parent then
 				local theta = ((idx - 1) / count) * (2 * math.pi)
 				local px = centerX + math.cos(theta) * r
 				local pz = centerZ + math.sin(theta) * r
 				seg.Size = Vector3.new(segThick, segThick, segLen)
-				seg.Color = colorVal
+				seg.Color = selectedKillCircleColor
 				seg.CFrame = CFrame.new(px, yPos, pz) * CFrame.Angles(0, -theta, 0)
 			end
 		end
 	end
 
-	local function setRingGroupEnabled(mode, enabled)
-		local isKill = (mode == "kill")
-		if isKill then
-			killVisualEffectEnabled = enabled == true
-		else
-			treeVisualRangeEnabled = enabled == true
-		end
-
-		local activeNow = isKill and killVisualEffectEnabled or treeVisualRangeEnabled
-		if not activeNow then
-			destroyRingGroup(mode)
+	local function setKillRingEnabled(enabled)
+		killVisualEffectEnabled = enabled == true
+		if not killVisualEffectEnabled then
+			destroyKillRing()
 			return
 		end
 
-		destroyRingGroup(mode)
+		destroyKillRing()
 		local folder = Instance.new("Folder")
-		folder.Name = isKill and "EV_KillAuraVisualRing" or "EV_TreeAuraVisualRing"
+		folder.Name = "EV_KillAuraVisualRing"
 		folder.Parent = workspace
 
-		local targetList = isKill and killRingSegments or treeRingSegments
-		local colorVal = isKill and selectedKillCircleColor or selectedTreeCircleColor
-		local segCount = isKill and KILL_RING_SEGMENTS or TREE_RING_SEGMENTS
-		local transparencyVal = isKill and 0.08 or 0.06
-
-		for i = 1, segCount do
+		for i = 1, KILL_RING_SEGMENTS do
 			local seg = Instance.new("Part")
 			seg.Name = "RingSeg_" .. tostring(i)
 			seg.Material = Enum.Material.Neon
-			seg.Color = colorVal
-			seg.Transparency = transparencyVal
+			seg.Color = selectedKillCircleColor
+			seg.Transparency = 0.08
 			seg.Anchored = true
 			seg.CanCollide = false
 			seg.CanTouch = false
@@ -1133,46 +956,14 @@ local function Init(Window, WindUI, SignalAPI)
 			seg.TopSurface = Enum.SurfaceType.Smooth
 			seg.BottomSurface = Enum.SurfaceType.Smooth
 			seg.Parent = folder
-			table.insert(targetList, seg)
+			table.insert(killRingSegments, seg)
 		end
 
-		if isKill then
-			killRingFolder = folder
-			applyRingGroupStyleAndPosition("kill")
-			killRingConn = RunService.RenderStepped:Connect(function()
-				if not alive or not killVisualEffectEnabled then return end
-				applyRingGroupStyleAndPosition("kill")
-			end)
-		else
-			treeRingFolder = folder
-			applyRingGroupStyleAndPosition("tree")
-			treeRingConn = RunService.RenderStepped:Connect(function()
-				if not alive or not treeVisualRangeEnabled then return end
-				applyRingGroupStyleAndPosition("tree")
-			end)
-		end
-	end
-
-	local function playTreeChopVisualEffect(pos)
-		if not treeChopEffectEnabled or not pos then return end
-		pcall(function()
-			local p = Instance.new("Part")
-			p.Name = "EV_ChopEffectPart"
-			p.Size = Vector3.new(0.45, 0.45, 0.45)
-			p.Shape = Enum.PartType.Ball
-			p.Material = Enum.Material.Neon
-			p.Color = selectedTreeCircleColor
-			p.Anchored = true
-			p.CanCollide = false
-			p.CanTouch = false
-			p.CanQuery = false
-			p.Position = pos + Vector3.new(0, 1.5, 0)
-			p.Parent = workspace
-			task.delay(0.16, function()
-				if p and p.Parent then
-					p:Destroy()
-				end
-			end)
+		killRingFolder = folder
+		applyKillRingStyleAndPosition()
+		killRingConn = RunService.RenderStepped:Connect(function()
+			if not alive or not killVisualEffectEnabled then return end
+			applyKillRingStyleAndPosition()
 		end)
 	end
 
@@ -1245,7 +1036,7 @@ local function Init(Window, WindUI, SignalAPI)
 		searchBox.Parent = box
 		Instance.new("UICorner", searchBox).CornerRadius = UDim.new(0, 7)
 
-		local isMultiCheck = (mode == "npc" or mode == "tree" or mode == "sapling" or mode == "plant_spot")
+		local isMultiCheck = (mode == "npc" or mode == "hitbox_npc")
 		local scrollTop = isMultiCheck and 72 or 44
 		local scrollH = isMultiCheck and -78 or -52
 
@@ -1303,11 +1094,9 @@ local function Init(Window, WindUI, SignalAPI)
 
 			local query = trimStr(searchBox.Text):lower()
 
-			if mode == "npc" or mode == "tree" or mode == "sapling" then
-				local srcList = (mode == "npc") and npcList or ((mode == "tree") and treeList or saplingList)
-				local srcMap = (mode == "npc") and selectedNpcs or ((mode == "tree") and selectedTrees or selectedSaplings)
-
-				for idx, itemName in ipairs(srcList) do
+			if mode == "npc" or mode == "hitbox_npc" then
+				local srcMap = (mode == "npc") and selectedNpcs or selectedHitboxNpcs
+				for idx, itemName in ipairs(npcList) do
 					if query == "" or tostring(itemName):lower():find(query, 1, true) then
 						local row = Instance.new("TextButton")
 						row.LayoutOrder = idx
@@ -1326,45 +1115,16 @@ local function Init(Window, WindUI, SignalAPI)
 							srcMap[itemName] = not srcMap[itemName]
 							row.BackgroundColor3 = srcMap[itemName] and Color3.fromRGB(45, 92, 62) or Color3.fromRGB(30, 33, 40)
 							row.Text = (srcMap[itemName] and "  [✓] " or "  [ ] ") .. tostring(itemName)
-						end)
-					end
-				end
-			elseif mode == "plant_spot" then
-				for idx, opt in ipairs(PLANT_SPOT_OPTIONS) do
-					if query == "" or opt.Label:lower():find(query, 1, true) then
-						local active = selectedPlantSpots[opt.Id] == true
-						local row = Instance.new("TextButton")
-						row.LayoutOrder = idx
-						row.Size = UDim2.new(1, -6, 0, 30)
-						row.BackgroundColor3 = active and Color3.fromRGB(45, 92, 62) or Color3.fromRGB(30, 33, 40)
-						row.BorderSizePixel = 0
-						row.Font = Enum.Font.Gotham
-						row.TextSize = 12
-						row.TextXAlignment = Enum.TextXAlignment.Left
-						row.TextColor3 = Color3.fromRGB(245, 245, 248)
-						row.Text = (active and "  [✓] " or "  [ ] ") .. opt.Label
-						row.Parent = scroll
-						Instance.new("UICorner", row).CornerRadius = UDim.new(0, 6)
-
-						row.MouseButton1Click:Connect(function()
-							selectedPlantSpots[opt.Id] = not selectedPlantSpots[opt.Id]
-							if opt.Id == "campfire" and selectedPlantSpots.campfire and not campfireCoords then
-								campfireCoords = findCampfirePosition()
+							if mode == "hitbox_npc" and hitboxExpandEnabled then
+								updateNpcHitboxes()
 							end
-							local nowActive = selectedPlantSpots[opt.Id] == true
-							row.BackgroundColor3 = nowActive and Color3.fromRGB(45, 92, 62) or Color3.fromRGB(30, 33, 40)
-							row.Text = (nowActive and "  [✓] " or "  [ ] ") .. opt.Label
 						end)
 					end
 				end
-			elseif mode == "kill_color" or mode == "tree_color" then
-				local isKillColor = (mode == "kill_color")
+			elseif mode == "kill_color" then
 				for idx, cOpt in ipairs(CIRCLE_COLOR_OPTIONS) do
 					if query == "" or cOpt.Name:lower():find(query, 1, true) then
-						local isSelected = isKillColor
-							and (selectedKillCircleColorName == cOpt.Name)
-							or (selectedTreeCircleColorName == cOpt.Name)
-
+						local isSelected = selectedKillCircleColorName == cOpt.Name
 						local row = Instance.new("TextButton")
 						row.LayoutOrder = idx
 						row.Size = UDim2.new(1, -6, 0, 30)
@@ -1387,18 +1147,47 @@ local function Init(Window, WindUI, SignalAPI)
 						Instance.new("UICorner", swatch).CornerRadius = UDim.new(1, 0)
 
 						row.MouseButton1Click:Connect(function()
-							if isKillColor then
-								selectedKillCircleColor = cOpt.Color
-								selectedKillCircleColorName = cOpt.Name
-								if killVisualEffectEnabled then
-									applyRingGroupStyleAndPosition("kill")
-								end
-							else
-								selectedTreeCircleColor = cOpt.Color
-								selectedTreeCircleColorName = cOpt.Name
-								if treeVisualRangeEnabled then
-									applyRingGroupStyleAndPosition("tree")
-								end
+							selectedKillCircleColor = cOpt.Color
+							selectedKillCircleColorName = cOpt.Name
+							if killVisualEffectEnabled then
+								applyKillRingStyleAndPosition()
+							end
+							closePopupGui()
+						end)
+					end
+				end
+			elseif mode == "hitbox_color" then
+				for idx, cOpt in ipairs(HITBOX_COLOR_OPTIONS) do
+					if query == "" or cOpt.Name:lower():find(query, 1, true) then
+						local isSelected = selectedHitboxColorName == cOpt.Name
+						local row = Instance.new("TextButton")
+						row.LayoutOrder = idx
+						row.Size = UDim2.new(1, -6, 0, 30)
+						row.BackgroundColor3 = isSelected and Color3.fromRGB(48, 54, 68) or Color3.fromRGB(30, 33, 40)
+						row.BorderSizePixel = 0
+						row.Font = Enum.Font.GothamMedium
+						row.TextSize = 12
+						row.TextXAlignment = Enum.TextXAlignment.Left
+						row.TextColor3 = Color3.fromRGB(245, 245, 248)
+						row.Text = (isSelected and "  ● " or "  ○ ") .. cOpt.Name
+						row.Parent = scroll
+						Instance.new("UICorner", row).CornerRadius = UDim.new(0, 6)
+
+						if cOpt.Color then
+							local swatch = Instance.new("Frame")
+							swatch.Size = UDim2.fromOffset(18, 18)
+							swatch.Position = UDim2.new(1, -26, 0.5, -9)
+							swatch.BackgroundColor3 = cOpt.Color
+							swatch.BorderSizePixel = 0
+							swatch.Parent = row
+							Instance.new("UICorner", swatch).CornerRadius = UDim.new(1, 0)
+						end
+
+						row.MouseButton1Click:Connect(function()
+							selectedHitboxColor = cOpt.Color
+							selectedHitboxColorName = cOpt.Name
+							if hitboxExpandEnabled then
+								updateNpcHitboxes()
 							end
 							closePopupGui()
 						end)
@@ -1409,33 +1198,27 @@ local function Init(Window, WindUI, SignalAPI)
 
 		if btnAll then
 			btnAll.MouseButton1Click:Connect(function()
-				if mode == "npc" then
-					for _, n in ipairs(npcList) do selectedNpcs[n] = true end
-				elseif mode == "tree" then
-					for _, n in ipairs(treeList) do selectedTrees[n] = true end
-				elseif mode == "sapling" then
-					for _, n in ipairs(saplingList) do selectedSaplings[n] = true end
-				elseif mode == "plant_spot" then
-					selectedPlantSpots.campfire = true
-					selectedPlantSpots.where_tree_was = true
+				local targetMap = (mode == "npc") and selectedNpcs or selectedHitboxNpcs
+				for _, n in ipairs(npcList) do
+					targetMap[n] = true
 				end
 				rebuildRows()
+				if mode == "hitbox_npc" and hitboxExpandEnabled then
+					updateNpcHitboxes()
+				end
 			end)
 		end
 
 		if btnClear then
 			btnClear.MouseButton1Click:Connect(function()
-				if mode == "npc" then
-					for _, n in ipairs(npcList) do selectedNpcs[n] = false end
-				elseif mode == "tree" then
-					for _, n in ipairs(treeList) do selectedTrees[n] = false end
-				elseif mode == "sapling" then
-					for _, n in ipairs(saplingList) do selectedSaplings[n] = false end
-				elseif mode == "plant_spot" then
-					selectedPlantSpots.campfire = false
-					selectedPlantSpots.where_tree_was = false
+				local targetMap = (mode == "npc") and selectedNpcs or selectedHitboxNpcs
+				for _, n in ipairs(npcList) do
+					targetMap[n] = false
 				end
 				rebuildRows()
+				if mode == "hitbox_npc" and hitboxExpandEnabled then
+					updateNpcHitboxes()
+				end
 			end)
 		end
 
@@ -1469,11 +1252,11 @@ local function Init(Window, WindUI, SignalAPI)
 		Value = false,
 		Callback = function(state)
 			killAuraEnabled = state == true
-			if killAuraEnabled then
-				local wName = resolveKillAuraWeapon()
-				if not wName then
-					notifyUser(txt.meleeWarningTitle, txt.meleeWarningDesc)
-				end
+			if not killAuraEnabled then
+				table.clear(sleepingNpcs)
+				table.clear(awakeNpcs)
+			elseif not resolveKillAuraWeapon() then
+				notifyUser(txt.meleeWarningTitle, txt.meleeWarningDesc)
 			end
 		end,
 	})
@@ -1486,15 +1269,16 @@ local function Init(Window, WindUI, SignalAPI)
 		end,
 	})
 
-	addRangeSliderOnly(combatSection, {
+	addRangeSlider(combatSection, {
 		Title = txt.rangeSlider,
 		Min = 1,
 		Max = 100,
+		Step = 1,
 		Default = killSliderValue,
 		Callback = function(val)
 			killSliderValue = tonumber(val) or killSliderValue
 			if killVisualEffectEnabled then
-				applyRingGroupStyleAndPosition("kill")
+				applyKillRingStyleAndPosition()
 			end
 		end,
 	})
@@ -1511,7 +1295,7 @@ local function Init(Window, WindUI, SignalAPI)
 		Title = txt.visualEffectToggle,
 		Value = false,
 		Callback = function(state)
-			setRingGroupEnabled("kill", state == true)
+			setKillRingEnabled(state == true)
 		end,
 	})
 
@@ -1523,94 +1307,71 @@ local function Init(Window, WindUI, SignalAPI)
 		end,
 	})
 
-	local treeSection = safeUiCall(Tab, "Section", {
-		Title = txt.treeSectionTitle,
+	local hitboxSection = safeUiCall(Tab, "Section", {
+		Title = txt.hitboxSectionTitle,
 		Side = "Right",
 		Opened = true,
 	}) or Tab
 
-	safeUiCall(treeSection, "Toggle", {
-		Title = txt.treeAuraToggle,
+	safeUiCall(hitboxSection, "Toggle", {
+		Title = txt.hitboxExpandToggle,
 		Value = false,
 		Callback = function(state)
-			treeAuraEnabled = state == true
-			if treeAuraEnabled and not resolveHeldOldAxe() then
-				notifyUser(txt.treeWarningTitle, txt.treeWarningDesc)
+			hitboxExpandEnabled = state == true
+			if hitboxExpandEnabled then
+				updateNpcHitboxes()
+			else
+				restoreAllHitboxes()
 			end
 		end,
 	})
 
-	safeUiCall(treeSection, "Button", {
-		Title = txt.treeListButton,
-		Callback = function()
-			local btn = findButtonByTitle(txt.treeListButton)
-			openPopupList(btn, "tree")
-		end,
-	})
-
-	addRangeSliderOnly(treeSection, {
-		Title = txt.treeRangeSlider,
-		Min = 1,
-		Max = 100,
-		Default = treeSliderValue,
+	addRangeSlider(hitboxSection, {
+		Title = txt.hitboxScaleSlider,
+		Min = 2,
+		Max = 25,
+		Step = 1,
+		Default = hitboxScaleValue,
 		Callback = function(val)
-			treeSliderValue = tonumber(val) or treeSliderValue
-			if treeVisualRangeEnabled then
-				applyRingGroupStyleAndPosition("tree")
+			hitboxScaleValue = math.clamp(tonumber(val) or hitboxScaleValue, 2, 25)
+			if hitboxExpandEnabled then
+				updateNpcHitboxes()
 			end
 		end,
 	})
 
-	safeUiCall(treeSection, "Toggle", {
-		Title = txt.treeVisualRangeToggle,
+	safeUiCall(hitboxSection, "Button", {
+		Title = txt.hitboxColorButton,
+		Callback = function()
+			local btn = findButtonByTitle(txt.hitboxColorButton)
+			openPopupList(btn, "hitbox_color")
+		end,
+	})
+
+	safeUiCall(hitboxSection, "Button", {
+		Title = txt.hitboxNpcListButton,
+		Callback = function()
+			local btn = findButtonByTitle(txt.hitboxNpcListButton)
+			openPopupList(btn, "hitbox_npc")
+		end,
+	})
+
+	safeUiCall(hitboxSection, "Toggle", {
+		Title = txt.instantOpenToggle,
 		Value = false,
 		Callback = function(state)
-			setRingGroupEnabled("tree", state == true)
+			instantOpenEnabled = state == true
 		end,
 	})
 
-	safeUiCall(treeSection, "Button", {
-		Title = txt.treeCircleColorButton,
-		Callback = function()
-			local btn = findButtonByTitle(txt.treeCircleColorButton)
-			openPopupList(btn, "tree_color")
-		end,
-	})
+	addParagraphOrLabel(Tab, "Info", txt.footerNote)
 
-	safeUiCall(treeSection, "Toggle", {
-		Title = txt.treeChopEffectToggle,
-		Value = false,
-		Callback = function(state)
-			treeChopEffectEnabled = state == true
-		end,
-	})
-
-	safeUiCall(treeSection, "Toggle", {
-		Title = txt.autoPlantToggle,
-		Value = false,
-		Callback = function(state)
-			autoPlantEnabled = state == true
-			if autoPlantEnabled and not campfireCoords then
-				campfireCoords = findCampfirePosition()
-			end
-		end,
-	})
-
-	safeUiCall(treeSection, "Button", {
-		Title = txt.saplingListButton,
-		Callback = function()
-			local btn = findButtonByTitle(txt.saplingListButton)
-			openPopupList(btn, "sapling")
-		end,
-	})
-
-	safeUiCall(treeSection, "Button", {
-		Title = txt.plantSpotButton,
-		Callback = function()
-			local btn = findButtonByTitle(txt.plantSpotButton)
-			openPopupList(btn, "plant_spot")
-		end,
-	})
+	inputConn = UserInputService.InputBegan:Connect(function(input, gp)
+		if not alive or gp then return end
+		if instantOpenEnabled and input.KeyCode == Enum.KeyCode.E then
+			triggerInstantChestOpen()
+		end
+	end)
 
 	combatConn = RunService.Heartbeat:Connect(function()
 		if not alive then return end
@@ -1625,10 +1386,38 @@ local function Init(Window, WindUI, SignalAPI)
 				local wName, wInst = resolveKillAuraWeapon()
 				if wName and wInst then
 					local npcSet = buildMarkedLowerSet(npcList, selectedNpcs)
-					local targets = collectNpcTargetsInRange(root.Position, getKillEffectiveRange(), npcSet)
-					for _, enemyModel in ipairs(targets) do
-						globalHitStep += 1
-						sendDamagePacketsToTarget(enemyModel, wInst, globalHitStep, nil, false)
+					local allTrackedNpcs = collectAllNpcModels(npcSet)
+					local range = getKillEffectiveRange()
+					local activeSeen = {}
+
+					for _, entry in ipairs(allTrackedNpcs) do
+						local model = entry.model
+						if entry.humanoid and entry.humanoid.Health > 0 then
+							activeSeen[model] = true
+							local dist = (entry.pos - root.Position).Magnitude
+							if dist <= range then
+								-- NPC wszedł do okręgu: wybudzamy i zadajemy obrażenia
+								sleepingNpcs[model] = nil
+								awakeNpcs[model] = true
+								hitCounter += 1
+								sendDamagePacketsToTarget(model, wInst, hitCounter, nil, false)
+							else
+								-- NPC poza okręgiem: pozostaje uśpiony (skrypt nie reaguje)
+								awakeNpcs[model] = nil
+								sleepingNpcs[model] = true
+							end
+						end
+					end
+
+					for model, _ in pairs(awakeNpcs) do
+						if not activeSeen[model] then
+							awakeNpcs[model] = nil
+						end
+					end
+					for model, _ in pairs(sleepingNpcs) do
+						if not activeSeen[model] then
+							sleepingNpcs[model] = nil
+						end
 					end
 				end
 			end
@@ -1638,46 +1427,16 @@ local function Init(Window, WindUI, SignalAPI)
 				if wName and wInst then
 					local iceTargets = collectIceTargetsInRange(root.Position, getKillEffectiveRange())
 					for _, iceObj in ipairs(iceTargets) do
-						globalHitStep += 1
-						sendIceBreakPackets(iceObj, wInst, globalHitStep)
-					end
-				end
-			end
-
-			if treeAuraEnabled then
-				local axeInst = resolveHeldOldAxe()
-				if axeInst then
-					local activeSnowySet = buildActiveSnowySmallTreeSet()
-					local nearbyTrees = findSmallTreesInRange(root.Position, getTreeEffectiveRange(), activeSnowySet)
-
-					for _, treeEntry in ipairs(nearbyTrees) do
-						local inst = treeEntry.inst
-						if inst and inst.Parent and not treeDone[inst] then
-							watchTreeRemoval(inst)
-							local currentHits = treeHitCount[inst] or 0
-							globalHitStep += 1
-							playTreeChopVisualEffect(treeEntry.pos)
-
-							if currentHits < REGULAR_HITS_COUNT then
-								currentHits += 1
-								treeHitCount[inst] = currentHits
-								fireRegularTreeHit(treeEntry, axeInst, globalHitStep)
-							elseif currentHits == REGULAR_HITS_COUNT then
-								treeHitCount[inst] = FINISH_HIT_COUNT
-								treeDone[inst] = true
-								table.insert(choppedTreePositions, treeEntry.pos)
-								fireFinishTreeHit(treeEntry, axeInst, globalHitStep)
-							end
-						end
+						hitCounter += 1
+						sendIceBreakPackets(iceObj, wInst, hitCounter)
 					end
 				end
 			end
 		end
 
-		if autoPlantEnabled and (now - lastPlantTick) >= 1.2 then
-			lastPlantTick = now
-			local saplingSet = buildMarkedLowerSet(saplingList, selectedSaplings)
-			tryPlantSaplings(root.Position, saplingSet, selectedPlantSpots, campfireCoords, choppedTreePositions)
+		if hitboxExpandEnabled and (now - lastHitboxTick) >= 0.25 then
+			lastHitboxTick = now
+			updateNpcHitboxes()
 		end
 	end)
 
@@ -1685,17 +1444,17 @@ local function Init(Window, WindUI, SignalAPI)
 		alive = false
 		killAuraEnabled = false
 		iceAuraEnabled = false
-		treeAuraEnabled = false
-		autoPlantEnabled = false
+		hitboxExpandEnabled = false
+		instantOpenEnabled = false
+		table.clear(sleepingNpcs)
+		table.clear(awakeNpcs)
 		closePopupGui()
-		destroyRingGroup("kill")
-		destroyRingGroup("tree")
-		for _, conn in pairs(treeCleanupConns) do
-			if conn then
-				pcall(function() conn:Disconnect() end)
-			end
+		destroyKillRing()
+		restoreAllHitboxes()
+		if inputConn then
+			pcall(function() inputConn:Disconnect() end)
+			inputConn = nil
 		end
-		table.clear(treeCleanupConns)
 		if combatConn then
 			pcall(function() combatConn:Disconnect() end)
 			combatConn = nil
@@ -1709,12 +1468,12 @@ local function Init(Window, WindUI, SignalAPI)
 			return {
 				killAuraEnabled = killAuraEnabled,
 				iceAuraEnabled = iceAuraEnabled,
-				treeAuraEnabled = treeAuraEnabled,
-				autoPlantEnabled = autoPlantEnabled,
 				killSliderValue = killSliderValue,
-				treeSliderValue = treeSliderValue,
 				selectedKillCircleColorName = selectedKillCircleColorName,
-				selectedTreeCircleColorName = selectedTreeCircleColorName,
+				hitboxExpandEnabled = hitboxExpandEnabled,
+				hitboxScaleValue = hitboxScaleValue,
+				selectedHitboxColorName = selectedHitboxColorName,
+				instantOpenEnabled = instantOpenEnabled,
 			}
 		end,
 	}
