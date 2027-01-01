@@ -2,6 +2,7 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
+local ContextActionService = game:GetService("ContextActionService")
 local CoreGui = game:GetService("CoreGui")
 
 local LocalPlayer = Players.LocalPlayer or Players.PlayerAdded:Wait()
@@ -709,7 +710,7 @@ end
 
 local function findNearestChestInWorkspace(rootPos, maxDist)
 	local bestInst = nil
-	local bestDist = maxDist or 65
+	local bestDist = maxDist or 80
 	local seen = {}
 
 	local function consider(rawObj)
@@ -815,7 +816,7 @@ local function tryInstantPosterPing(remotes, rootPos)
 
 	local bestPoster = nil
 	local bestData = nil
-	local bestDist = 35
+	local bestDist = 45
 
 	for _, pData in ipairs(POSTER_TARGETS) do
 		local pPos = Vector3.new(pData.Position.X, pData.Position.Y, pData.Position.Z)
@@ -847,7 +848,7 @@ local function triggerInstantOpenAll()
 	local remotes = getRemoteEventsFolder()
 	if not remotes then return end
 
-	local chest = findNearestChestInWorkspace(root.Position, 65)
+	local chest = findNearestChestInWorkspace(root.Position, 80)
 	if chest then
 		local openRemote = remotes:FindFirstChild("RequestOpenItemChest")
 		if openRemote and typeof(openRemote.FireServer) == "function" then
@@ -1520,14 +1521,28 @@ local function Init(Window, WindUI, SignalAPI)
 
 	addParagraphOrLabel(Tab, "Info", txt.footerNote)
 
-	inputConn = UserInputService.InputBegan:Connect(function(input)
-		if not alive then return end
-		if instantOpenEnabled and input.KeyCode == Enum.KeyCode.E then
-			local now = os.clock()
-			if (now - lastOpenTick) >= 0.08 then
-				lastOpenTick = now
-				triggerInstantOpenAll()
+	local function handleInstantOpenKey()
+		if not alive or not instantOpenEnabled then return end
+		local now = os.clock()
+		if (now - lastOpenTick) >= 0.08 then
+			lastOpenTick = now
+			triggerInstantOpenAll()
+		end
+	end
+
+	pcall(function()
+		ContextActionService:BindAction("EV_InstantOpenKeyE", function(_, inputState)
+			if inputState == Enum.UserInputState.Begin and instantOpenEnabled and alive then
+				handleInstantOpenKey()
 			end
+			return Enum.ContextActionResult.Pass
+		end, false, Enum.KeyCode.E)
+	end)
+
+	inputConn = UserInputService.InputBegan:Connect(function(input)
+		if not alive or not instantOpenEnabled then return end
+		if input.KeyCode == Enum.KeyCode.E then
+			handleInstantOpenKey()
 		end
 	end)
 
@@ -1603,6 +1618,9 @@ local function Init(Window, WindUI, SignalAPI)
 		iceAuraEnabled = false
 		hitboxExpandEnabled = false
 		instantOpenEnabled = false
+		pcall(function()
+			ContextActionService:UnbindAction("EV_InstantOpenKeyE")
+		end)
 		table.clear(sleepingNpcs)
 		table.clear(awakeNpcs)
 		closePopupGui()
