@@ -538,7 +538,7 @@ local function resolveIceAuraWeapon()
 	return nil, nil
 end
 
--- Sprawdza czy trzymasz Old Axe w ręce i zwraca referencję narzędzia
+-- Sprawdza czy Old Axe jest trzymany w ręce (Character) i zwraca referencję narzędzia z Inventory (lub z ręki)
 local function resolveHeldOldAxe()
 	local char = LocalPlayer and LocalPlayer.Character
 	if not char then return nil end
@@ -609,7 +609,7 @@ local function sendDamagePacketsToTarget(targetInst, weaponInst, hitCounter, sou
 	end
 end
 
--- Hity 1..12 dla Small drzew z Old Axe
+-- Hity 1..12 dla konkretnego drzewa Small z jego własnymi współrzędnymi i Old Axe
 local function sendSmallTreeRegularHit(treeInst, treePos, treeCf, weaponInst, hitCounter)
 	local remotes = getRemoteEventsFolder()
 	if not remotes or not treeInst or not weaponInst then return end
@@ -647,7 +647,7 @@ local function sendSmallTreeRegularHit(treeInst, treePos, treeCf, weaponInst, hi
 	end
 end
 
--- 13. hit kończący dla Small drzewa po 12 wcześniejszych sygnałach
+-- 13. hit kończący dla drzewa Small po 12 wcześniejszych sygnałach (drop drewna / sadzonki)
 local function sendSmallTreeFinishHit(treeInst, treeCf, weaponInst, hitCounter)
 	local remotes = getRemoteEventsFolder()
 	if not remotes or not treeInst or not weaponInst then return end
@@ -918,6 +918,7 @@ local function Init(Window, WindUI, SignalAPI)
 	local choppedTreePositions = {}
 	local treeHitTracker = {}
 	local treeFinishedTracker = {}
+	local treeCleanupConns = {}
 
 	local hitCounter = 1
 
@@ -971,6 +972,20 @@ local function Init(Window, WindUI, SignalAPI)
 
 	local lastCombatTick = 0
 	local lastPlantTick = 0
+
+	local function trackTreeLifecycle(inst)
+		if not inst or treeCleanupConns[inst] then return end
+		treeCleanupConns[inst] = inst.AncestryChanged:Connect(function(_, parent)
+			if parent == nil then
+				treeHitTracker[inst] = nil
+				treeFinishedTracker[inst] = nil
+				if treeCleanupConns[inst] then
+					pcall(function() treeCleanupConns[inst]:Disconnect() end)
+					treeCleanupConns[inst] = nil
+				end
+			end
+		end)
+	end
 
 	local function getKillEffectiveRange()
 		return (math.clamp(killSliderValue, 1, 100) / 100) * 90
@@ -1638,6 +1653,7 @@ local function Init(Window, WindUI, SignalAPI)
 						local cf = entry.cf
 
 						if inst and inst.Parent and not treeFinishedTracker[inst] then
+							trackTreeLifecycle(inst)
 							local hitsDone = treeHitTracker[inst] or 0
 							hitCounter += 1
 							playTreeChopVisualEffect(pos)
@@ -1674,6 +1690,12 @@ local function Init(Window, WindUI, SignalAPI)
 		closePopupGui()
 		destroyRingGroup("kill")
 		destroyRingGroup("tree")
+		for _, conn in pairs(treeCleanupConns) do
+			if conn then
+				pcall(function() conn:Disconnect() end)
+			end
+		end
+		table.clear(treeCleanupConns)
 		if combatConn then
 			pcall(function() combatConn:Disconnect() end)
 			combatConn = nil
