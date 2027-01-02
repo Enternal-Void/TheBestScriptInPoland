@@ -27,6 +27,11 @@ local PREMIUM_ALLOWED_USERNAMES = {
 	["citersonvw"] = true,
 }
 
+local BLOCKED_REMOTE_NAMES = {
+	["ClientTriggerNPCAttack"] = true,
+	["NPCProjectileDamagePlayer"] = true,
+}
+
 local BLOCKED_NPC_NAMES = {
 	["Bunny"] = true,
 	["Wolf"] = true,
@@ -162,26 +167,30 @@ local function Init(Window, WindUI)
 
 	local godmodeNpcEnabled = false
 	local namecallHooked = false
-	local fireServerHooked = false
-	local attackRemote = nil
-	local origFireServer = nil
+	local hookedRemotes = {}
+	local origFireServerMap = {}
 
-	local function resolveAttackRemote()
-		if attackRemote and attackRemote.Parent then
-			return attackRemote
-		end
+	local function resolveTargetRemotes()
 		local remotes = ReplicatedStorage:FindFirstChild("RemoteEvents")
-		local found = remotes and remotes:FindFirstChild("ClientTriggerNPCAttack")
-		if typeof(found) == "Instance" and found:IsA("RemoteEvent") then
-			attackRemote = found
-			return found
+		if not remotes then return {} end
+
+		local found = {}
+		for remoteName, _ in pairs(BLOCKED_REMOTE_NAMES) do
+			local r = remotes:FindFirstChild(remoteName)
+			if typeof(r) == "Instance" and r:IsA("RemoteEvent") then
+				found[r] = true
+			end
 		end
-		return nil
+		return found
+	end
+
+	local function isTargetRemote(inst)
+		return typeof(inst) == "Instance"
+			and BLOCKED_REMOTE_NAMES[inst.Name] == true
+			and inst:IsA("RemoteEvent")
 	end
 
 	local function installHooks()
-		local targetRemote = resolveAttackRemote()
-
 		if not namecallHooked and typeof(hookmetamethod) == "function" and typeof(getnamecallmethod) == "function" then
 			local okMeta = pcall(function()
 				local oldNamecall
@@ -189,8 +198,7 @@ local function Init(Window, WindUI)
 					if not godmodeNpcEnabled then
 						return oldNamecall(self, ...)
 					end
-					local remote = targetRemote or resolveAttackRemote()
-					if remote and self == remote and getnamecallmethod() == "FireServer" then
+					if isTargetRemote(self) and getnamecallmethod() == "FireServer" then
 						if isBlockedNpcPacket(...) then
 							return nil
 						end
@@ -203,23 +211,28 @@ local function Init(Window, WindUI)
 			end
 		end
 
-		if not fireServerHooked and targetRemote and typeof(hookfunction) == "function" and typeof(targetRemote.FireServer) == "function" then
-			local okFn, oldFn = pcall(hookfunction, targetRemote.FireServer, function(self, ...)
-				if godmodeNpcEnabled and self == targetRemote and isBlockedNpcPacket(...) then
-					return nil
+		if typeof(hookfunction) == "function" then
+			local targetMap = resolveTargetRemotes()
+			for remote, _ in pairs(targetMap) do
+				if not hookedRemotes[remote] and typeof(remote.FireServer) == "function" then
+					local okFn, oldFn = pcall(hookfunction, remote.FireServer, function(self, ...)
+						if godmodeNpcEnabled and self == remote and isBlockedNpcPacket(...) then
+							return nil
+						end
+						if typeof(oldFn) == "function" then
+							return oldFn(self, ...)
+						end
+						return nil
+					end)
+					if okFn and typeof(oldFn) == "function" then
+						hookedRemotes[remote] = true
+						origFireServerMap[remote] = oldFn
+					end
 				end
-				if typeof(oldFn) == "function" then
-					return oldFn(self, ...)
-				end
-				return nil
-			end)
-			if okFn and typeof(oldFn) == "function" then
-				origFireServer = oldFn
-				fireServerHooked = true
 			end
 		end
 
-		return namecallHooked or fireServerHooked
+		return namecallHooked or (next(hookedRemotes) ~= nil)
 	end
 
 	local Tab = resolveTab(Window, "Premium")
@@ -255,10 +268,15 @@ local function Init(Window, WindUI)
 
 	local function cleanup()
 		godmodeNpcEnabled = false
-		if fireServerHooked and typeof(origFireServer) == "function" and attackRemote and typeof(hookfunction) == "function" then
-			pcall(hookfunction, attackRemote.FireServer, origFireServer)
-			fireServerHooked = false
+		if typeof(hookfunction) == "function" then
+			for remote, origFn in pairs(origFireServerMap) do
+				if remote and remote.Parent and typeof(origFn) == "function" then
+					pcall(hookfunction, remote.FireServer, origFn)
+				end
+			end
 		end
+		table.clear(hookedRemotes)
+		table.clear(origFireServerMap)
 	end
 
 	EV.Tabs.Premium = {
