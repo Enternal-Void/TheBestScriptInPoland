@@ -19,6 +19,7 @@ _G.EV = Env.EV
 local EV = Env.EV
 EV.Tabs = EV.Tabs or {}
 
+-- Dozwolone konta testowe / premium
 local PREMIUM_ALLOWED_USER_IDS = {
 	[11896119160] = true,
 }
@@ -129,48 +130,6 @@ local function notifyPremiumDenied(WindUI)
 	end
 end
 
-local function sendZeroDamageTakenToServer(npcName)
-	local char = LocalPlayer and LocalPlayer.Character
-	local hum = char and char:FindFirstChildOfClass("Humanoid")
-	local maxHp = hum and hum.MaxHealth or 100
-
-	if hum and hum.Health > 0 then
-		pcall(function()
-			hum.Health = maxHp
-		end)
-	end
-
-	local remotes = ReplicatedStorage:FindFirstChild("RemoteEvents")
-	if not remotes then return end
-
-	local payload = {
-		Player = LocalPlayer,
-		Character = char,
-		NPC = npcName,
-		Damage = 0,
-		DamageTaken = 0,
-		Health = maxHp,
-		MaxHealth = maxHp,
-		NoDamage = true,
-	}
-
-	for _, child in ipairs(remotes:GetChildren()) do
-		local lname = tostring(child.Name):lower()
-		if (lname:find("health", 1, true) or lname:find("heal", 1, true) or lname:find("damage", 1, true))
-			and child.Name ~= "ClientTriggerNPCAttack" then
-			if child:IsA("RemoteEvent") and typeof(child.FireServer) == "function" then
-				pcall(function()
-					child:FireServer(payload)
-				end)
-			elseif child:IsA("RemoteFunction") and typeof(child.InvokeServer) == "function" then
-				pcall(function()
-					child:InvokeServer(payload)
-				end)
-			end
-		end
-	end
-end
-
 local function safeUiCall(parent, fnName, opts)
 	if type(parent) ~= "table" then return nil end
 	local fn = parent[fnName]
@@ -198,57 +157,49 @@ local function Init(Window, WindUI)
 	if type(Window) ~= "table" then return nil end
 
 	local godmodeNpcEnabled = false
-	local alive = true
 	local hookInstalled = false
+	local hookedRemote = nil
 	local origFireServer = nil
-
-	local function isTargetAttackRemote(inst)
-		if typeof(inst) ~= "Instance" then return false end
-		if inst:IsA("RemoteEvent") then
-			if inst.Name == "ClientTriggerNPCAttack" then
-				return true
-			end
-			local lname = inst.Name:lower()
-			if lname:find("npcattack", 1, true) then
-				return true
-			end
-		end
-		return false
-	end
 
 	local function installHooks()
 		if hookInstalled then return true end
 
 		local remotes = ReplicatedStorage:FindFirstChild("RemoteEvents")
 		local attackRemote = remotes and remotes:FindFirstChild("ClientTriggerNPCAttack")
+		if not attackRemote then return false end
 
-		local hookedAny = false
+		hookedRemote = attackRemote
 
+		-- Bezlagowy __namecall: natychmiastowe wyjście dla wszystkiego poza attackRemote
 		if typeof(getnamecallmethod) == "function" and typeof(hookmetamethod) == "function" then
-			local okMeta, oldNamecall = pcall(hookmetamethod, game, "__namecall", function(self, ...)
-				local method = getnamecallmethod()
-				if godmodeNpcEnabled and (method == "FireServer" or method == "fireServer") and isTargetAttackRemote(self) then
-					local blocked, npcName = isBlockedNpcTarget(...)
-					if blocked then
-						sendZeroDamageTakenToServer(npcName)
-						print("[EV Godmode] Zablokowano sygnal ataku od: " .. tostring(npcName))
-						return nil
+			local okMeta, oldNamecall = pcall(function()
+				local old
+				old = hookmetamethod(game, "__namecall", function(self, ...)
+					if not godmodeNpcEnabled or self ~= hookedRemote then
+						return old(self, ...)
 					end
-				end
-				return oldNamecall(self, ...)
+					if getnamecallmethod() == "FireServer" then
+						local blocked = isBlockedNpcTarget(...)
+						if blocked then
+							return nil
+						end
+					end
+					return old(self, ...)
+				end)
+				return old
 			end)
 			if okMeta then
-				hookedAny = true
+				hookInstalled = true
+				return true
 			end
 		end
 
-		if attackRemote and attackRemote:IsA("RemoteEvent") and typeof(hookfunction) == "function" and typeof(attackRemote.FireServer) == "function" then
+		-- Fallback: hookfunction wyłącznie na FireServer tego konkretnego remote'a
+		if typeof(hookfunction) == "function" and typeof(attackRemote.FireServer) == "function" then
 			local okFn, oldFn = pcall(hookfunction, attackRemote.FireServer, function(self, ...)
-				if godmodeNpcEnabled and self == attackRemote then
-					local blocked, npcName = isBlockedNpcTarget(...)
+				if godmodeNpcEnabled and self == hookedRemote then
+					local blocked = isBlockedNpcTarget(...)
 					if blocked then
-						sendZeroDamageTakenToServer(npcName)
-						print("[EV Godmode] Zablokowano FireServer od: " .. tostring(npcName))
 						return nil
 					end
 				end
@@ -256,23 +207,13 @@ local function Init(Window, WindUI)
 			end)
 			if okFn and type(oldFn) == "function" then
 				origFireServer = oldFn
-				hookedAny = true
+				hookInstalled = true
+				return true
 			end
 		end
 
-		if hookedAny then
-			hookInstalled = true
-			return true
-		end
 		return false
 	end
-
-	task.spawn(function()
-		while alive and not hookInstalled do
-			installHooks()
-			task.wait(0.5)
-		end
-	end)
 
 	local Tab = resolveTab(Window, "Premium")
 	if not Tab then return nil end
@@ -293,7 +234,7 @@ local function Init(Window, WindUI)
 				return
 			end
 			godmodeNpcEnabled = (state == true)
-			if godmodeNpcEnabled then
+			if godmodeNpcEnabled and not hookInstalled then
 				installHooks()
 			end
 		end,
@@ -306,14 +247,9 @@ local function Init(Window, WindUI)
 	})
 
 	local function cleanup()
-		alive = false
 		godmodeNpcEnabled = false
-		if origFireServer and typeof(hookfunction) == "function" then
-			local remotes = ReplicatedStorage:FindFirstChild("RemoteEvents")
-			local attackRemote = remotes and remotes:FindFirstChild("ClientTriggerNPCAttack")
-			if attackRemote then
-				pcall(hookfunction, attackRemote.FireServer, origFireServer)
-			end
+		if origFireServer and hookedRemote and typeof(hookfunction) == "function" then
+			pcall(hookfunction, hookedRemote.FireServer, origFireServer)
 		end
 	end
 
