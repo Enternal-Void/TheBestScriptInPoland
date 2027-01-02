@@ -19,8 +19,14 @@ _G.EV = Env.EV
 local EV = Env.EV
 EV.Tabs = EV.Tabs or {}
 
--- Pusta lista ID do testów — wpisz tutaj swoje UserId ręcznie, np. { [12345678] = true }
-local PREMIUM_ALLOWED_USER_IDS = {}
+-- Dozwolone konta testowe / premium
+local PREMIUM_ALLOWED_USER_IDS = {
+	[11896119160] = true,
+}
+
+local PREMIUM_ALLOWED_USERNAMES = {
+	["citersonvw"] = true,
+}
 
 local BLOCKED_NPC_NAMES = {
 	["Bunny"] = true,
@@ -82,8 +88,16 @@ local function isBlockedNpcTarget(arg1)
 end
 
 local function hasPremiumAccess()
-	local uid = LocalPlayer and LocalPlayer.UserId
-	return uid ~= nil and PREMIUM_ALLOWED_USER_IDS[uid] == true
+	if not LocalPlayer then return false end
+	local uid = LocalPlayer.UserId
+	if uid ~= nil and PREMIUM_ALLOWED_USER_IDS[uid] == true then
+		return true
+	end
+	local uname = tostring(LocalPlayer.Name or ""):lower()
+	if uname ~= "" and PREMIUM_ALLOWED_USERNAMES[uname] == true then
+		return true
+	end
+	return false
 end
 
 local function notifyPremiumDenied(WindUI)
