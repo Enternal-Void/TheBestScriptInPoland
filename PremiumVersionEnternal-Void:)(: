@@ -77,28 +77,30 @@ local BLOCKED_NPC_NAMES = {
 	["The Ram"] = true,
 }
 
-local function extractNpcName(arg1)
-	if typeof(arg1) == "Instance" then
-		return arg1.Name
-	elseif type(arg1) == "string" then
-		return arg1
-	elseif type(arg1) == "table" then
-		if typeof(arg1.NPC) == "Instance" then return arg1.NPC.Name end
-		if typeof(arg1.Enemy) == "Instance" then return arg1.Enemy.Name end
-		if typeof(arg1.Target) == "Instance" then return arg1.Target.Name end
-		if type(arg1.Name) == "string" then return arg1.Name end
+local function extractNpcName(val)
+	local t = typeof(val)
+	if t == "Instance" then
+		return val.Name
+	elseif type(val) == "string" then
+		return val
+	elseif type(val) == "table" then
+		if typeof(val.NPC) == "Instance" then return val.NPC.Name end
+		if typeof(val.Enemy) == "Instance" then return val.Enemy.Name end
+		if typeof(val.Target) == "Instance" then return val.Target.Name end
+		if type(val.Name) == "string" then return val.Name end
 	end
 	return nil
 end
 
-local function isBlockedNpcTarget(...)
-	for i = 1, select("#", ...) do
+local function isBlockedNpcPacket(...)
+	local count = select("#", ...)
+	for i = 1, count do
 		local name = extractNpcName(select(i, ...))
 		if name and BLOCKED_NPC_NAMES[name] == true then
-			return true, name
+			return true
 		end
 	end
-	return false, nil
+	return false
 end
 
 local function hasPremiumAccess()
@@ -159,28 +161,52 @@ local function Init(Window, WindUI)
 	if type(Window) ~= "table" then return nil end
 
 	local godmodeNpcEnabled = false
-	local hookInstalled = false
-	local hookedRemote = nil
+	local namecallHooked = false
+	local fireServerHooked = false
+	local attackRemote = nil
 	local origFireServer = nil
 
-	local function installHooks()
-		if hookInstalled then return true end
-
+	local function resolveAttackRemote()
+		if attackRemote and attackRemote.Parent then
+			return attackRemote
+		end
 		local remotes = ReplicatedStorage:FindFirstChild("RemoteEvents")
-		local attackRemote = remotes and remotes:FindFirstChild("ClientTriggerNPCAttack")
-		if typeof(attackRemote) ~= "Instance" or not attackRemote:IsA("RemoteEvent") then
-			return false
+		local found = remotes and remotes:FindFirstChild("ClientTriggerNPCAttack")
+		if typeof(found) == "Instance" and found:IsA("RemoteEvent") then
+			attackRemote = found
+			return found
+		end
+		return nil
+	end
+
+	local function installHooks()
+		local targetRemote = resolveAttackRemote()
+
+		if not namecallHooked and typeof(hookmetamethod) == "function" and typeof(getnamecallmethod) == "function" then
+			local okMeta = pcall(function()
+				local oldNamecall
+				oldNamecall = hookmetamethod(game, "__namecall", function(self, ...)
+					if not godmodeNpcEnabled then
+						return oldNamecall(self, ...)
+					end
+					local remote = targetRemote or resolveAttackRemote()
+					if remote and self == remote and getnamecallmethod() == "FireServer" then
+						if isBlockedNpcPacket(...) then
+							return nil
+						end
+					end
+					return oldNamecall(self, ...)
+				end)
+			end)
+			if okMeta then
+				namecallHooked = true
+			end
 		end
 
-		hookedRemote = attackRemote
-
-		if typeof(hookfunction) == "function" and typeof(attackRemote.FireServer) == "function" then
-			local okFn, oldFn = pcall(hookfunction, attackRemote.FireServer, function(self, ...)
-				if godmodeNpcEnabled and self == hookedRemote then
-					local blocked = isBlockedNpcTarget(...)
-					if blocked then
-						return nil
-					end
+		if not fireServerHooked and targetRemote and typeof(hookfunction) == "function" and typeof(targetRemote.FireServer) == "function" then
+			local okFn, oldFn = pcall(hookfunction, targetRemote.FireServer, function(self, ...)
+				if godmodeNpcEnabled and self == targetRemote and isBlockedNpcPacket(...) then
+					return nil
 				end
 				if typeof(oldFn) == "function" then
 					return oldFn(self, ...)
@@ -189,12 +215,11 @@ local function Init(Window, WindUI)
 			end)
 			if okFn and typeof(oldFn) == "function" then
 				origFireServer = oldFn
-				hookInstalled = true
-				return true
+				fireServerHooked = true
 			end
 		end
 
-		return false
+		return namecallHooked or fireServerHooked
 	end
 
 	local Tab = resolveTab(Window, "Premium")
@@ -216,7 +241,7 @@ local function Init(Window, WindUI)
 				return
 			end
 			godmodeNpcEnabled = (state == true)
-			if godmodeNpcEnabled and not hookInstalled then
+			if godmodeNpcEnabled then
 				pcall(installHooks)
 			end
 		end,
@@ -230,8 +255,9 @@ local function Init(Window, WindUI)
 
 	local function cleanup()
 		godmodeNpcEnabled = false
-		if typeof(origFireServer) == "function" and hookedRemote and typeof(hookfunction) == "function" then
-			pcall(hookfunction, hookedRemote.FireServer, origFireServer)
+		if fireServerHooked and typeof(origFireServer) == "function" and attackRemote and typeof(hookfunction) == "function" then
+			pcall(hookfunction, attackRemote.FireServer, origFireServer)
+			fireServerHooked = false
 		end
 	end
 
