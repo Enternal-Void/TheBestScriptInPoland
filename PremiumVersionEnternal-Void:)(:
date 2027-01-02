@@ -19,7 +19,6 @@ _G.EV = Env.EV
 local EV = Env.EV
 EV.Tabs = EV.Tabs or {}
 
--- Dozwolone konta testowe / premium
 local PREMIUM_ALLOWED_USER_IDS = {
 	[11896119160] = true,
 }
@@ -139,6 +138,7 @@ local function safeUiCall(parent, fnName, opts)
 end
 
 local function resolveTab(Window, titleText)
+	if type(Window) ~= "table" then return nil end
 	for _, fnName in ipairs({ "Tab", "AddTab", "CreateTab" }) do
 		local fn = Window[fnName]
 		if typeof(fn) == "function" then
@@ -147,7 +147,9 @@ local function resolveTab(Window, titleText)
 				Icon = "crown",
 				Locked = false,
 			})
-			if ok and tab then return tab end
+			if ok and type(tab) == "table" then
+				return tab
+			end
 		end
 	end
 	return nil
@@ -166,35 +168,12 @@ local function Init(Window, WindUI)
 
 		local remotes = ReplicatedStorage:FindFirstChild("RemoteEvents")
 		local attackRemote = remotes and remotes:FindFirstChild("ClientTriggerNPCAttack")
-		if not attackRemote then return false end
+		if typeof(attackRemote) ~= "Instance" or not attackRemote:IsA("RemoteEvent") then
+			return false
+		end
 
 		hookedRemote = attackRemote
 
-		-- Bezlagowy __namecall: natychmiastowe wyjście dla wszystkiego poza attackRemote
-		if typeof(getnamecallmethod) == "function" and typeof(hookmetamethod) == "function" then
-			local okMeta, oldNamecall = pcall(function()
-				local old
-				old = hookmetamethod(game, "__namecall", function(self, ...)
-					if not godmodeNpcEnabled or self ~= hookedRemote then
-						return old(self, ...)
-					end
-					if getnamecallmethod() == "FireServer" then
-						local blocked = isBlockedNpcTarget(...)
-						if blocked then
-							return nil
-						end
-					end
-					return old(self, ...)
-				end)
-				return old
-			end)
-			if okMeta then
-				hookInstalled = true
-				return true
-			end
-		end
-
-		-- Fallback: hookfunction wyłącznie na FireServer tego konkretnego remote'a
 		if typeof(hookfunction) == "function" and typeof(attackRemote.FireServer) == "function" then
 			local okFn, oldFn = pcall(hookfunction, attackRemote.FireServer, function(self, ...)
 				if godmodeNpcEnabled and self == hookedRemote then
@@ -203,9 +182,12 @@ local function Init(Window, WindUI)
 						return nil
 					end
 				end
-				return oldFn(self, ...)
+				if typeof(oldFn) == "function" then
+					return oldFn(self, ...)
+				end
+				return nil
 			end)
-			if okFn and type(oldFn) == "function" then
+			if okFn and typeof(oldFn) == "function" then
 				origFireServer = oldFn
 				hookInstalled = true
 				return true
@@ -235,7 +217,7 @@ local function Init(Window, WindUI)
 			end
 			godmodeNpcEnabled = (state == true)
 			if godmodeNpcEnabled and not hookInstalled then
-				installHooks()
+				pcall(installHooks)
 			end
 		end,
 	})
@@ -248,7 +230,7 @@ local function Init(Window, WindUI)
 
 	local function cleanup()
 		godmodeNpcEnabled = false
-		if origFireServer and hookedRemote and typeof(hookfunction) == "function" then
+		if typeof(origFireServer) == "function" and hookedRemote and typeof(hookfunction) == "function" then
 			pcall(hookfunction, hookedRemote.FireServer, origFireServer)
 		end
 	end
