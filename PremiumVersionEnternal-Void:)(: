@@ -115,6 +115,49 @@ local function notifyPremiumDenied(WindUI)
 	end
 end
 
+local function sendZeroDamageTakenToServer(npcArg)
+	local char = LocalPlayer and LocalPlayer.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	local maxHp = hum and hum.MaxHealth or 100
+
+	if hum and hum.Health > 0 then
+		pcall(function()
+			hum.Health = maxHp
+		end)
+	end
+
+	local remotes = ReplicatedStorage:FindFirstChild("RemoteEvents")
+	if not remotes then return end
+
+	local payload = {
+		Player = LocalPlayer,
+		Character = char,
+		SourceNPC = npcArg,
+		Damage = 0,
+		DamageTaken = 0,
+		Health = maxHp,
+		MaxHealth = maxHp,
+		NoDamage = true,
+	}
+
+	for _, child in ipairs(remotes:GetChildren()) do
+		local lname = tostring(child.Name):lower()
+		if lname:find("health", 1, true) or lname:find("heal", 1, true) or lname:find("damage", 1, true) then
+			if child.Name ~= "ClientTriggerNPCAttack" then
+				if child:IsA("RemoteEvent") and typeof(child.FireServer) == "function" then
+					pcall(function()
+						child:FireServer(payload)
+					end)
+				elseif child:IsA("RemoteFunction") and typeof(child.InvokeServer) == "function" then
+					pcall(function()
+						child:InvokeServer(payload)
+					end)
+				end
+			end
+		end
+	end
+end
+
 local function safeUiCall(parent, fnName, opts)
 	if type(parent) ~= "table" then return nil end
 	local fn = parent[fnName]
@@ -156,6 +199,7 @@ local function Init(Window, WindUI)
 				if godmodeNpcEnabled and self == attackRemote then
 					local firstArg = select(1, ...)
 					if isBlockedNpcTarget(firstArg) then
+						sendZeroDamageTakenToServer(firstArg)
 						return nil
 					end
 				end
@@ -173,6 +217,7 @@ local function Init(Window, WindUI)
 				if godmodeNpcEnabled and self == attackRemote and getnamecallmethod() == "FireServer" then
 					local firstArg = select(1, ...)
 					if isBlockedNpcTarget(firstArg) then
+						sendZeroDamageTakenToServer(firstArg)
 						return nil
 					end
 				end
